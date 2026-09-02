@@ -1,7 +1,7 @@
 /**
  * DreamBees Rooms - Studio Web3 Wallet & Treasury Manager
  * Completely unique full-page viewport for crypto treasury, Solana liquidity,
- * token derivatives portfolio, and real-time transaction ledger.
+ * token assets portfolio, and real-time transaction ledger.
  */
 
 import { IEventBus } from '../types/index';
@@ -372,15 +372,15 @@ export class WalletManager {
             </div>
           </div>
 
-          <!-- Derivatives Token Assets -->
+          <!-- Treasury & Tournament Assets -->
           <div class="wallet-metric-card">
             <div class="wallet-metric-header">
-              <span class="wallet-metric-label">Derivatives Portfolio</span>
-              <span class="wallet-metric-icon">🚀</span>
+              <span class="wallet-metric-label">Treasury Assets & Rewards</span>
+              <span class="wallet-metric-icon">🏆</span>
             </div>
             <div class="wallet-metric-value">$${totalAssetsValue.toFixed(2)}</div>
             <div class="wallet-metric-sub">
-              <b class="blue">${assets.length} Active Tokens</b> across rooms
+              <b class="blue">${assets.length} Active Rewards</b> in vault
             </div>
           </div>
 
@@ -518,7 +518,7 @@ export class WalletManager {
               ${assets.length === 0 ? `
                 <tr>
                   <td colspan="7" style="text-align: center; padding: 40px; color: #94a3b8;">
-                    No token derivatives in vault yet. Visit the <a href="#" id="wallet-goto-derivatives" style="color: #38bdf8;">Derivatives Market</a> to swap tokens!
+                    No token rewards in vault yet. Compete in <a href="#" id="wallet-goto-tournaments" style="color: #38bdf8; font-weight: 600;">Battle Royale Tournaments</a> to win prizes & rewards!
                   </td>
                 </tr>
               ` : assets.map(asset => `
@@ -540,8 +540,8 @@ export class WalletManager {
                   <td class="wallet-mono-val" style="color: #ffffff; font-weight: 800;">$${asset.valueUsd.toFixed(2)}</td>
                   <td class="wallet-mono-val" style="color: #94a3b8;">$${(asset.marketCap / 1000).toFixed(0)}K</td>
                   <td style="text-align: right;">
-                    <button class="wallet-trade-btn wallet-token-trade-btn" data-ticker="${asset.ticker}">
-                      <span>⇄</span> Trade
+                    <button class="wallet-trade-btn wallet-token-vault-btn" data-ticker="${asset.ticker}">
+                      <span>🔒</span> Vault
                     </button>
                   </td>
                 </tr>
@@ -748,18 +748,18 @@ export class WalletManager {
       this.deposit(100);
     });
 
-    // 9. Go to Derivatives link
-    this.mountContainer.querySelector('#wallet-goto-derivatives')?.addEventListener('click', (e) => {
+    // 9. Go to Tournaments link
+    this.mountContainer.querySelector('#wallet-goto-tournaments')?.addEventListener('click', (e) => {
       e.preventDefault();
-      navigateTo(ROUTES.derivatives());
+      navigateTo(ROUTES.tournament());
     });
 
-    // 10. Individual Token Trade buttons
-    this.mountContainer.querySelectorAll('.wallet-token-trade-btn').forEach(btn => {
+    // 10. Individual Token Vault buttons
+    this.mountContainer.querySelectorAll('.wallet-token-vault-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        const ticker = btn.getAttribute('data-ticker');
+        const ticker = btn.getAttribute('data-ticker') || 'Token';
         SoundFx.playPop();
-        this.eventBus.emit('open-derivatives', { ticker: ticker || '$QCAT' });
+        this.showToast(`🛡️ ${ticker} is secured in your studio vault.`);
       });
     });
   }

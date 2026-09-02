@@ -47,12 +47,12 @@ export const metadata = {
     default: 'DreamBees Rooms — Collaborative Latent Style Substrate',
     template: '%s | DreamBees'
   },
-  description: 'Collaborative AI style rooms, live esports battle royale tournaments, pump.fun token derivatives exchange, and real-time multiplayer latent generation.',
+  description: 'Collaborative AI style rooms, live esports battle royale tournaments, studio Web3 wallet treasury, and real-time multiplayer latent generation.',
   keywords: [
     'AI generative art',
     'latent style substrate',
     'collaborative prompt rooms',
-    'pump.fun derivatives',
+    'studio web3 wallet',
     'battle royale tournament',
     'solana web3 treasury',
     'dreambees'
@@ -65,7 +65,7 @@ export const metadata = {
   },
   openGraph: {
     title: 'DreamBees Rooms — Collaborative Latent Style Substrate',
-    description: 'Collaborative AI style rooms, live esports battle royale tournaments, pump.fun token derivatives exchange, and real-time multiplayer latent generation.',
+    description: 'Collaborative AI style rooms, live esports battle royale tournaments, studio Web3 wallet treasury, and real-time multiplayer latent generation.',
     url: PRODUCTION_DOMAIN,
     siteName: 'DreamBees AI',
     locale: 'en_US',
@@ -82,7 +82,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'DreamBees Rooms — Collaborative Latent Style Substrate',
-    description: 'Collaborative AI style rooms, live esports battle royale tournaments, pump.fun token derivatives exchange, and real-time multiplayer latent generation.',
+    description: 'Collaborative AI style rooms, live esports battle royale tournaments, studio Web3 wallet treasury, and real-time multiplayer latent generation.',
     site: '@dreambeesai',
     creator: '@dreambeesai',
     images: [`${PRODUCTION_DOMAIN}/assets/biomorphic_orchid_1788289722363.jpg`]

@@ -694,12 +694,12 @@ export class BattleRoyaleManager {
     match.loser = isAWinner ? match.playerB : match.playerA;
 
     this.pushCasterCommentary('Apex', `BUZZER SOUNDS! ${match.winner.name} takes the match with ${Math.max(match.votesA, match.votesB)} votes and advances!`);
-    this.pushCasterCommentary('Nova', `${match.winner.name}'s winner card is now live on the Pump.fun Derivatives Bonding Curve!`);
+    this.pushCasterCommentary('Nova', `${match.winner.name}'s victory card earns prestige and treasury dividends!`);
     setTimeout(() => {
-      this.pushCasterCommentary('Chat', `🔥 xX_DegenWhale_Xx: APEING REP INTO THE NEW WINNER TICKER! 🚀`);
+      this.pushCasterCommentary('Chat', `🔥 Crowd: What an unbelievable visual clash! 🚀`);
     }, 1200);
 
-    // Launch / pump winning card's token on Pump.fun style derivatives bonding curve
+    // Record winner token in background registry
     this.derivativesManager.launchWinnerToken(match.winner.card as unknown as Artwork, match.winner as unknown as Author);
 
     this.advanceBracketNode(match);
@@ -1430,19 +1430,6 @@ export class BattleRoyaleManager {
       }
     });
 
-    // Jump to Dedicated Pump Derivatives Page Button
-    this.mountContainer.querySelector('#btn-jump-to-derivatives')?.addEventListener('click', () => {
-      navigateTo(ROUTES.derivativeToken('$ORCHID'));
-    });
-
-    // Rotating derivatives ticker pills click -> Opens Dedicated Derivatives Page
-    this.mountContainer.querySelectorAll('.ticker-token-pill').forEach(pill => {
-      pill.addEventListener('click', () => {
-        const ticker = pill.getAttribute('data-ticker');
-        SoundFx.playPop();
-        navigateTo(ROUTES.derivativeToken(ticker || '$ORCHID'));
-      });
-    });
 
     // Submit artwork
     this.mountContainer.querySelector('#btn-submit-artwork')?.addEventListener('click', () => {

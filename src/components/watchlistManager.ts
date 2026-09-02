@@ -103,7 +103,7 @@ export class WatchlistManager {
         ${(this.activeTab === 'all' || this.activeTab === 'tokens') ? `
           <div class="watchlist-section">
             <div class="watchlist-section-header">
-              <h3>🪙 Watched Token Derivatives</h3>
+              <h3>🪙 Watched Reward Tokens</h3>
               <span class="section-count">${watchlistTokens.length} active</span>
             </div>
 
@@ -217,15 +217,12 @@ export class WatchlistManager {
       }
     });
 
-    // Click card -> Jump to dedicated coin page
+    // Click card
     this.mountContainer.querySelectorAll('.pump-token-card').forEach(card => {
       card.addEventListener('click', (e) => {
         const target = e.target as HTMLElement | null;
         if (target?.closest('.watchlist-unstar-btn')) return;
-        const ticker = card.getAttribute('data-ticker');
-        if (ticker) {
-          navigateTo(ROUTES.derivativeToken(ticker));
-        }
+        SoundFx.playPop();
       });
     });
 

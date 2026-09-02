@@ -284,20 +284,6 @@ function init(): void {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
-  // 2. Open Dedicated Standalone Pump Derivatives ($MC) Exchange View
-  eventBus.on('open-derivatives', ({ ticker }: { ticker?: string } = {}) => {
-    state.currentViewMode = 'derivatives';
-    hideAllViewports();
-    if (derivativesViewport) {
-      derivativesViewport.style.display = 'block';
-      if (ticker) {
-        derivativesManager.activeTicker = ticker;
-        derivativesManager.viewMode = 'coin';
-      }
-      derivativesManager.render(derivativesViewport);
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
 
   // 3. Open Watchlist View
   eventBus.on('open-watchlist', () => {

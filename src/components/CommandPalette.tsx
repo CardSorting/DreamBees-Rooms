@@ -55,15 +55,6 @@ export function CommandPalette() {
       action: () => navigateTo(ROUTES.tournament()),
     },
     {
-      id: 'nav-derivatives',
-      category: 'Navigate',
-      icon: '📈',
-      title: 'Go to Pump Derivatives Exchange',
-      subtitle: 'Tokenized prompt curves and liquidity',
-      shortcut: 'G D',
-      action: () => navigateTo(ROUTES.derivatives()),
-    },
-    {
       id: 'nav-watchlist',
       category: 'Navigate',
       icon: '⭐',
@@ -275,9 +266,6 @@ export function CommandPalette() {
             } else if (key === 't') {
               e.preventDefault();
               navigateTo(ROUTES.tournament());
-            } else if (key === 'd') {
-              e.preventDefault();
-              navigateTo(ROUTES.derivatives());
             } else if (key === 'w') {
               e.preventDefault();
               navigateTo(ROUTES.wallet());
@@ -392,7 +380,6 @@ export function CommandPalette() {
             <div className="shortcut-row"><span className="key-cap">⌘ K</span> Universal Command Palette</div>
             <div className="shortcut-row"><span className="key-cap">G S</span> Jump to Live Stream</div>
             <div className="shortcut-row"><span className="key-cap">G T</span> Jump to Tournament Arena</div>
-            <div className="shortcut-row"><span className="key-cap">G D</span> Jump to Derivatives Exchange</div>
             <div className="shortcut-row"><span className="key-cap">G B</span> Jump to Watchlist & Bookmarks</div>
             <div className="shortcut-row"><span className="key-cap">G W</span> Jump to Web3 Studio Wallet</div>
             <div className="shortcut-row"><span className="key-cap">G P</span> Jump to Creator Portfolio</div>

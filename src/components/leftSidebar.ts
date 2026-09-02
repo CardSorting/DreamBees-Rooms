@@ -5,7 +5,6 @@
  * - 🌐 Global Stream (/rooms/mainstream)
  * - ⭐ Watchlist (/watchlist)
  * - ⚔️ Battle Royale (/tournament)
- * - 🚀 Derivatives (/derivatives)
  * - 👛 Wallet (/wallet)
  * - 👑 Prestige (Leaderboard Modal)
  * - 🎙️ Spaces (Live stage audio space drawer)
@@ -34,7 +33,6 @@ export function renderLeftSidebar(
   const isStreamActive = path.startsWith('/rooms') || path === '/' || path === '/stream';
   const isWatchlistActive = path.startsWith('/watchlist');
   const isBattleActive = path.startsWith('/tournament');
-  const isDerivativesActive = path.startsWith('/derivatives');
   const isWalletActive = path.startsWith('/wallet');
   const isProfileActive = path.startsWith('/profile') || path.startsWith('/u/');
 
@@ -78,11 +76,6 @@ export function renderLeftSidebar(
             <span class="x-nav-label">Battle Royale</span>
           </a>
 
-          <!-- 4. Pump Derivatives ($MC) -->
-          <a href="${ROUTES.derivatives()}" class="x-nav-link highlight-green ${isDerivativesActive ? 'active' : ''}" id="x-nav-derivatives" title="Pump Derivatives ($MC) Exchange">
-            <span class="x-nav-icon">🚀</span>
-            <span class="x-nav-label">Derivatives</span>
-          </a>
 
           <!-- 5. Studio Web3 Wallet -->
           <a href="${ROUTES.wallet()}" class="x-nav-link ${isWalletActive ? 'active' : ''}" id="x-nav-wallet" title="Studio Web3 Wallet & Treasury">
@@ -200,7 +193,6 @@ export function renderLeftSidebar(
   });
   handleLinkClick('#x-nav-watchlist', ROUTES.watchlist());
   handleLinkClick('#x-nav-battle', ROUTES.tournament());
-  handleLinkClick('#x-nav-derivatives', ROUTES.derivatives());
   handleLinkClick('#x-nav-wallet', ROUTES.wallet());
   handleLinkClick('#x-nav-profile', ROUTES.profile());
   handleLinkClick('#x-account-profile-btn', ROUTES.profile());

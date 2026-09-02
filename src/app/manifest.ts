@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'DreamBees Rooms — Collaborative Latent Style Substrate',
     short_name: 'DreamBees',
-    description: 'Collaborative AI style rooms, live esports battle royale tournaments, and pump.fun token derivatives exchange.',
+    description: 'Collaborative AI style rooms, live esports battle royale tournaments, and studio Web3 wallet treasury.',
     start_url: '/',
     display: 'standalone',
     background_color: '#070a13',
@@ -34,11 +34,6 @@ export default function manifest(): MetadataRoute.Manifest {
         name: 'Tournament Arena',
         url: '/tournament',
         description: 'Single-elimination esports duel tournament arena',
-      },
-      {
-        name: 'Pump Derivatives',
-        url: '/derivatives',
-        description: 'Tokenized prompt curves and live trading exchange',
       },
       {
         name: 'Studio Wallet',

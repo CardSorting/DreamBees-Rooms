@@ -23,7 +23,7 @@ export default function NotFound() {
         <div className="not-found-badge">404 • LATENT VOID</div>
         <h1 className="not-found-title">Sector Lost in Latent Space</h1>
         <p className="not-found-description">
-          The style room, derivative coin, or visual coordinate you are looking for has decayed into unseeded latent entropy.
+          The style room, artwork, or visual coordinate you are looking for has decayed into unseeded latent entropy.
         </p>
 
         <div className="not-found-actions">
@@ -33,8 +33,8 @@ export default function NotFound() {
           <button className="not-found-btn-secondary" onClick={() => navigateTo(ROUTES.tournament())}>
             <span>🏆</span> Tournament Arena
           </button>
-          <button className="not-found-btn-secondary" onClick={() => navigateTo(ROUTES.derivatives())}>
-            <span>📈</span> Derivatives Market
+          <button className="not-found-btn-secondary" onClick={() => navigateTo(ROUTES.wallet())}>
+            <span>👛</span> Studio Wallet
           </button>
         </div>
 

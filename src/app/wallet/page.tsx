@@ -5,13 +5,13 @@ import { JsonLd } from '../../components/seo/JsonLd';
 
 export const metadata: Metadata = {
   title: 'Studio Web3 Wallet & Treasury — Solana Liquidity & Transaction Ledger',
-  description: 'Manage studio crypto treasury, Solana liquidity vaults, token derivatives holdings, and real-time transaction ledger in DreamBees.',
+  description: 'Manage studio crypto treasury, Solana liquidity vaults, studio tournament assets, and real-time transaction ledger in DreamBees.',
   alternates: {
     canonical: TaxonomyService.getCanonicalUrl('/wallet'),
   },
   openGraph: {
     title: 'Studio Web3 Wallet & Treasury | DreamBees',
-    description: 'Manage studio crypto treasury, Solana liquidity vaults, token derivatives holdings, and real-time transaction ledger.',
+    description: 'Manage studio crypto treasury, Solana liquidity vaults, studio tournament assets, and real-time transaction ledger.',
     url: TaxonomyService.getCanonicalUrl('/wallet'),
     images: [
       {
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Studio Web3 Wallet & Treasury | DreamBees',
-    description: 'Manage studio crypto treasury, Solana liquidity vaults, token derivatives holdings, and real-time transaction ledger.',
+    description: 'Manage studio crypto treasury, Solana liquidity vaults, studio tournament assets, and real-time transaction ledger.',
     images: [`${PRODUCTION_DOMAIN}/wallet/twitter-image`],
   },
 };

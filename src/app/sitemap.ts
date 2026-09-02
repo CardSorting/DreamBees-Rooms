@@ -39,12 +39,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     {
-      url: `${PRODUCTION_DOMAIN}/derivatives`,
-      lastModified: now,
-      changeFrequency: 'always',
-      priority: 0.9,
-    },
-    {
       url: `${PRODUCTION_DOMAIN}/watchlist`,
       lastModified: now,
       changeFrequency: 'daily',
@@ -110,13 +104,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
   }
 
-  // 5. Token Derivatives Slugs
-  const tokenRoutes: MetadataRoute.Sitemap = TaxonomyService.getAllTokenTickers().map(ticker => ({
-    url: `${PRODUCTION_DOMAIN}/derivatives/${ticker}`,
-    lastModified: now,
-    changeFrequency: 'always',
-    priority: 0.85,
-  }));
 
   // 6. Creator Profiles & Subtabs
   const creators = TaxonomyService.getAllCreatorHandles();
@@ -141,7 +128,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...tournamentSubRoutes,
     ...roomRoutes,
     ...artRoutes,
-    ...tokenRoutes,
     ...creatorRoutes,
     ...creatorSubRoutes,
   ];

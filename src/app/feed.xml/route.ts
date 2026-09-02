@@ -30,7 +30,7 @@ export async function GET() {
   <channel>
     <title>DreamBees Rooms — Latent Style Substrate</title>
     <link>${PRODUCTION_DOMAIN}</link>
-    <description>Collaborative AI style rooms, live esports battle royale tournaments, and pump.fun token derivatives exchange.</description>
+    <description>Collaborative AI style rooms, live esports battle royale tournaments, and studio Web3 wallet treasury.</description>
     <language>en-us</language>
     <lastBuildDate>Wed, 02 Sep 2026 00:00:00 GMT</lastBuildDate>
     <atom:link href="${PRODUCTION_DOMAIN}/feed.xml" rel="self" type="application/rss+xml"/>

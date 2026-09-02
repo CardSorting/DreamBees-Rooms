@@ -20,18 +20,10 @@ export function proxy(request: NextRequest) {
     needsRedirect = true;
   }
 
-  // 3. Canonicalize Derivatives Ticker (/derivatives/$QCAT or /derivatives/QCAT -> /derivatives/qcat)
-  if (cleanPath.startsWith('/derivatives/')) {
-    const segments = cleanPath.split('/');
-    if (segments.length >= 3) {
-      const rawTicker = segments[2];
-      const normalizedTicker = rawTicker.replace(/^\$/, '').toLowerCase();
-      if (rawTicker !== normalizedTicker) {
-        segments[2] = normalizedTicker;
-        cleanPath = segments.join('/');
-        needsRedirect = true;
-      }
-    }
+  // 3. Redirect deprecated /derivatives route to main gameplay stream
+  if (cleanPath === '/derivatives' || cleanPath.startsWith('/derivatives/')) {
+    url.pathname = '/rooms/mainstream';
+    return NextResponse.redirect(url, 308);
   }
 
   // 4. Lowercase Room Slugs (/rooms/Group-Alpha -> /rooms/group-alpha)

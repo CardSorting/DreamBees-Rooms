@@ -11,7 +11,7 @@ export interface RoomQueryParams {
 }
 
 export interface TournamentQueryParams {
-  tab?: 'clash' | 'bracket' | 'predictions' | 'derivatives' | 'standings' | string;
+  tab?: 'clash' | 'bracket' | 'predictions' | 'standings' | string;
   speed?: 'blitz' | 'rapid' | 'standard' | string;
   match?: string;
   modal?: string;
@@ -134,15 +134,14 @@ export const ROUTES = {
     return `/tournament/ranked/${cleanTab}${buildQueryString(query)}`;
   },
 
-  // 4. Pump Derivatives Market
-  derivatives: (query?: DerivativesQueryParams) => {
-    return `/derivatives${buildQueryString(query)}`;
+  // 4. Pump Derivatives Market (Deprecated -> Redirects to main stream)
+  derivatives: (_query?: DerivativesQueryParams) => {
+    return `/rooms/mainstream`;
   },
 
-  // 5. Dedicated Single Token Terminal
-  derivativeToken: (ticker: string, query?: TokenQueryParams) => {
-    const handle = normalizeTicker(ticker);
-    return `/derivatives/${handle}${buildQueryString(query)}`;
+  // 5. Dedicated Single Token Terminal (Deprecated -> Redirects to main stream)
+  derivativeToken: (_ticker: string, _query?: TokenQueryParams) => {
+    return `/rooms/mainstream`;
   },
 
   // 6. Watchlist & Bookmarks

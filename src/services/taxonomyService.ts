@@ -220,13 +220,13 @@ export class TaxonomyService {
           '@id': `${PRODUCTION_DOMAIN}/#website`,
           url: PRODUCTION_DOMAIN,
           name: 'DreamBees Rooms',
-          description: 'Collaborative AI style rooms, live esports battle royale tournaments, and pump.fun token derivatives exchange.',
+          description: 'Collaborative AI style rooms, live esports battle royale tournaments, and studio Web3 wallet treasury.',
           potentialAction: [
             {
               '@type': 'SearchAction',
               target: {
                 '@type': 'EntryPoint',
-                urlTemplate: `${PRODUCTION_DOMAIN}/derivatives?q={search_term_string}`
+                urlTemplate: `${PRODUCTION_DOMAIN}/rooms/mainstream?q={search_term_string}`
               },
               'query-input': 'required name=search_term_string'
             }
@@ -523,7 +523,7 @@ export class TaxonomyService {
           name: 'What is DreamBees Rooms?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'DreamBees Rooms is a collaborative latent style substrate for real-time generative visual design, featuring single-elimination battle royale tournaments and pump.fun token derivatives.',
+            text: 'DreamBees Rooms is a collaborative latent style substrate for real-time generative visual design, featuring single-elimination battle royale tournaments and studio Web3 wallet treasury.',
           },
         },
         {
@@ -536,10 +536,10 @@ export class TaxonomyService {
         },
         {
           '@type': 'Question',
-          name: 'What are Pump Derivatives ($MC)?',
+          name: 'What is the Studio Web3 Wallet?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Pump Derivatives tokenized prompt bonding curves allow creators to mint, trade, and provide Solana liquidity for winning aesthetic seeds directly in an OHLCV candlestick terminal.',
+            text: 'The Studio Web3 Wallet allows creators to manage studio treasury funds, Solana liquidity, tournament rewards, and latent synthesis compute gas reserves.',
           },
         },
       ],
@@ -585,7 +585,7 @@ export class TaxonomyService {
       { name: 'Live Stream', path: '/stream', description: 'Real-time collaborative latent synthesis stream' },
       { name: 'Style Rooms', path: '/rooms/mainstream', description: 'Co-creation style rooms and prompt canvases' },
       { name: 'Battle Royale', path: '/tournament', description: 'Single elimination esports duel tournament' },
-      { name: 'Pump Derivatives', path: '/derivatives', description: 'Tokenized aesthetic prompt bonding curve market' },
+      { name: 'Watchlist', path: '/watchlist', description: 'Starred coins and saved latent artworks' },
       { name: 'Studio Wallet', path: '/wallet', description: 'Decentralized studio treasury and Solana assets' },
     ];
 
