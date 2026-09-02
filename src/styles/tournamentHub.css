@@ -967,6 +967,62 @@ body.has-right-sidebar .tournament-arena-viewport {
   max-width: 600px;
 }
 
+/* Friendly Lobby Navigation Tabs Switcher */
+.friendly-lobby-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-xl);
+  width: fit-content;
+  flex-wrap: wrap;
+}
+
+.friendly-lobby-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.friendly-lobby-tab:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.friendly-lobby-tab.active {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.25) 0%, rgba(59, 130, 246, 0.25) 100%);
+  border: 1px solid #38bdf8;
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(6, 182, 212, 0.25);
+}
+
+.friendly-tab-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.1);
+  color: #38bdf8;
+}
+
+.friendly-lobby-tab.active .friendly-tab-badge {
+  background: #38bdf8;
+  color: #0f172a;
+}
+
 .friendly-section-heading {
   display: flex;
   align-items: center;

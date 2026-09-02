@@ -80,6 +80,11 @@ export function FriendlyTournamentView() {
     return roomParam || opponentParam ? 'duel' : 'lobby';
   });
 
+  const tabParam = searchParams.get('tab');
+  const [lobbyTab, setLobbyTab] = useState<'challenges' | 'rooms'>(() => {
+    return tabParam === 'rooms' ? 'rooms' : 'challenges';
+  });
+
   const [selectedRoomId, setSelectedRoomId] = useState<string>(() => {
     return roomParam || currentRoomId || (validRooms[0]?.id ?? 'mainstream');
   });
@@ -287,6 +292,54 @@ export function FriendlyTournamentView() {
               <span style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff' }}>
                 {viewMode === 'lobby' ? 'Room Challenges & Selection' : `Versus ${activeOpponent?.name || 'Peer'}`}
               </span>
+
+              {viewMode === 'lobby' && (
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: 'rgba(0, 0, 0, 0.4)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  borderRadius: 'var(--radius-lg)',
+                  padding: '3px',
+                  gap: '3px',
+                  marginLeft: '8px'
+                }}>
+                  <button
+                    type="button"
+                    onClick={() => { setLobbyTab('challenges'); SoundFx.playPop(); }}
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      padding: '4px 10px',
+                      borderRadius: '6px',
+                      border: 'none',
+                      background: lobbyTab === 'challenges' ? 'rgba(6, 182, 212, 0.25)' : 'transparent',
+                      color: lobbyTab === 'challenges' ? '#38bdf8' : 'var(--text-secondary)',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    🔥 Challenges ({existingChallenges.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setLobbyTab('rooms'); SoundFx.playPop(); }}
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      padding: '4px 10px',
+                      borderRadius: '6px',
+                      border: 'none',
+                      background: lobbyTab === 'rooms' ? 'rgba(6, 182, 212, 0.25)' : 'transparent',
+                      color: lobbyTab === 'rooms' ? '#38bdf8' : 'var(--text-secondary)',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    🏰 Select Room ({validRooms.length})
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -341,84 +394,116 @@ export function FriendlyTournamentView() {
               </div>
             </div>
 
-            {/* ------------------------------------------------------------- */}
-            {/* SECTION 1: EXISTING ACTIVE ROOM CHALLENGES */}
-            {/* ------------------------------------------------------------- */}
-            <div className="friendly-section-wrap">
-              <div className="friendly-section-heading">
-                <div className="friendly-section-title">
-                  <span>🔥</span>
-                  <span>Existing Challenges in Your Rooms</span>
-                  <span className="friendly-section-count">{existingChallenges.length} Active</span>
-                </div>
-                <span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>
-                  Jump directly into an open challenge or spectate live duels
-                </span>
-              </div>
+            {/* Friendly Lobby Navigation Tabs Switcher */}
+            <div className="friendly-lobby-tabs-bar">
+              <button
+                type="button"
+                onClick={() => {
+                  setLobbyTab('challenges');
+                  SoundFx.playPop();
+                }}
+                className={`friendly-lobby-tab ${lobbyTab === 'challenges' ? 'active' : ''}`}
+              >
+                <span>🔥</span>
+                <span>Active Room Challenges</span>
+                <span className="friendly-tab-badge">{existingChallenges.length} Active</span>
+              </button>
 
-              <div className="active-challenges-grid">
-                {existingChallenges.map((c) => (
-                  <div key={c.id} className="active-challenge-card">
-                    <div className="challenge-card-top">
-                      <div className="challenge-room-pill">
-                        <span>{c.roomEmoji}</span>
-                        <span>{c.roomTitle}</span>
-                      </div>
-                      <span className={`challenge-status-badge ${c.status}`}>
-                        <span>{c.status === 'open' ? '🟢' : '⚡'}</span>
-                        <span>{c.statusLabel}</span>
-                      </span>
-                    </div>
-
-                    <div className="challenge-challenger-row">
-                      <div className="challenger-avatar-circle" style={{ background: c.challengerColor }}>
-                        {c.challengerAvatar}
-                      </div>
-                      <div>
-                        <h4 className="challenge-title-text">{c.challengerArtworkTitle}</h4>
-                        <span className="challenge-meta-text">
-                          By <strong>{c.challengerName}</strong> • {c.timeAgo}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="challenge-preview-box">
-                      <img
-                        src={c.challengerArtworkImage}
-                        alt={c.challengerArtworkTitle}
-                        className="challenge-art-thumb"
-                      />
-                      <span className="challenge-prompt-snippet">
-                        &ldquo;{c.themePrompt}&rdquo;
-                      </span>
-                    </div>
-
-                    {c.status === 'open' ? (
-                      <button
-                        type="button"
-                        onClick={() => handleAcceptChallenge(c)}
-                        className="challenge-action-btn enter-btn"
-                      >
-                        <span>⚔️</span> Accept & Enter Duel ➔
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleSpectateChallenge(c)}
-                        className="challenge-action-btn spectate-btn"
-                      >
-                        <span>👁️</span> Spectate & Cheer Duel ➔
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setLobbyTab('rooms');
+                  SoundFx.playPop();
+                }}
+                className={`friendly-lobby-tab ${lobbyTab === 'rooms' ? 'active' : ''}`}
+              >
+                <span>🏰</span>
+                <span>Select Room to Challenge</span>
+                <span className="friendly-tab-badge">{validRooms.length} Rooms</span>
+              </button>
             </div>
 
             {/* ------------------------------------------------------------- */}
-            {/* SECTION 2: SELECT WHAT ROOM YOU WANT TO CHALLENGE */}
+            {/* TAB 1: EXISTING ACTIVE ROOM CHALLENGES */}
             {/* ------------------------------------------------------------- */}
-            <div className="friendly-section-wrap">
+            {lobbyTab === 'challenges' && (
+              <div className="friendly-section-wrap">
+                <div className="friendly-section-heading">
+                  <div className="friendly-section-title">
+                    <span>🔥</span>
+                    <span>Existing Challenges in Your Rooms</span>
+                    <span className="friendly-section-count">{existingChallenges.length} Active</span>
+                  </div>
+                  <span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>
+                    Jump directly into an open challenge or spectate live duels
+                  </span>
+                </div>
+
+                <div className="active-challenges-grid">
+                  {existingChallenges.map((c) => (
+                    <div key={c.id} className="active-challenge-card">
+                      <div className="challenge-card-top">
+                        <div className="challenge-room-pill">
+                          <span>{c.roomEmoji}</span>
+                          <span>{c.roomTitle}</span>
+                        </div>
+                        <span className={`challenge-status-badge ${c.status}`}>
+                          <span>{c.status === 'open' ? '🟢' : '⚡'}</span>
+                          <span>{c.statusLabel}</span>
+                        </span>
+                      </div>
+
+                      <div className="challenge-challenger-row">
+                        <div className="challenger-avatar-circle" style={{ background: c.challengerColor }}>
+                          {c.challengerAvatar}
+                        </div>
+                        <div>
+                          <h4 className="challenge-title-text">{c.challengerArtworkTitle}</h4>
+                          <span className="challenge-meta-text">
+                            By <strong>{c.challengerName}</strong> • {c.timeAgo}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="challenge-preview-box">
+                        <img
+                          src={c.challengerArtworkImage}
+                          alt={c.challengerArtworkTitle}
+                          className="challenge-art-thumb"
+                        />
+                        <span className="challenge-prompt-snippet">
+                          &ldquo;{c.themePrompt}&rdquo;
+                        </span>
+                      </div>
+
+                      {c.status === 'open' ? (
+                        <button
+                          type="button"
+                          onClick={() => handleAcceptChallenge(c)}
+                          className="challenge-action-btn enter-btn"
+                        >
+                          <span>⚔️</span> Accept & Enter Duel ➔
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleSpectateChallenge(c)}
+                          className="challenge-action-btn spectate-btn"
+                        >
+                          <span>👁️</span> Spectate & Cheer Duel ➔
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ------------------------------------------------------------- */}
+            {/* TAB 2: SELECT WHAT ROOM YOU WANT TO CHALLENGE */}
+            {/* ------------------------------------------------------------- */}
+            {lobbyTab === 'rooms' && (
+              <div className="friendly-section-wrap">
               <div className="friendly-section-heading">
                 <div className="friendly-section-title">
                   <span>🏰</span>
@@ -499,6 +584,7 @@ export function FriendlyTournamentView() {
                 })}
               </div>
             </div>
+            )}
           </div>
         ) : (
           /* =============================================================== */
