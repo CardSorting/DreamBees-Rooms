@@ -115,6 +115,11 @@ export function RoomView({ slug }: { slug: string }) {
     };
   }, [currentRoom, eventBus]);
 
+  // Notify substrate components that RoomView has mounted
+  useEffect(() => {
+    eventBus.emit('room-view-mounted');
+  }, [eventBus, currentRoom.id]);
+
   const handleFilterClick = (filter: string) => {
     SoundFx.playPop();
     updateSearchParam('filter', filter === 'all' ? null : filter);
@@ -128,12 +133,12 @@ export function RoomView({ slug }: { slug: string }) {
   return (
     <div className="room-page-layout">
       {/* Top Room Theme Header */}
-      <header className="room-top-header" id="room-top-header" ref={headerRef} />
+      <header className="room-top-header" id="room-top-header" ref={headerRef} suppressHydrationWarning />
 
       {/* Main Live Masonry Grid Area */}
       <main className="masonry-viewport" id="masonry-viewport">
         {/* Live Incoming Activity Bar */}
-        <div className="live-activity-bar" id="live-activity-bar" style={{ display: 'none' }} />
+        <div className="live-activity-bar" id="live-activity-bar" style={{ display: 'none' }} suppressHydrationWarning />
 
         {/* Room Style Hero Banner */}
         <div className="room-style-hero">
@@ -207,7 +212,7 @@ export function RoomView({ slug }: { slug: string }) {
         </div>
 
         {/* Masonry Grid Container */}
-        <div className="masonry-grid" id="masonry-grid" ref={gridRef} />
+        <div className="masonry-grid" id="masonry-grid" ref={gridRef} suppressHydrationWarning />
       </main>
     </div>
   );

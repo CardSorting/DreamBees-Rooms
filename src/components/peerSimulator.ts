@@ -23,7 +23,7 @@ export function setupPeerSimulator(
   inspectionManager: any,
   prestigeManager: any
 ): void {
-  const activityBar = document.getElementById('live-activity-bar');
+  const getActivityBar = (): HTMLElement | null => document.getElementById('live-activity-bar');
   const toastContainer = document.getElementById('multiplayer-toast-container');
 
   // Initial Activity Feed Ticker Events
@@ -37,6 +37,7 @@ export function setupPeerSimulator(
   ];
 
   function renderScrollingTicker(): void {
+    const activityBar = getActivityBar();
     if (!activityBar) return;
     activityBar.style.display = 'flex';
 
@@ -77,8 +78,18 @@ export function setupPeerSimulator(
     renderScrollingTicker();
   }
 
-  // Mount ticker immediately
-  renderScrollingTicker();
+  // Safely mount ticker asynchronously after hydration
+  if (typeof window !== 'undefined') {
+    setTimeout(renderScrollingTicker, 100);
+  }
+
+  eventBus.on('room-view-mounted', () => {
+    setTimeout(renderScrollingTicker, 50);
+  });
+
+  eventBus.on('room-changed', () => {
+    setTimeout(renderScrollingTicker, 100);
+  });
 
   // ------------------------------------------------------------------------
   // 1. Peer Reactions, Director Favor & Chained Remixes on User Generation
