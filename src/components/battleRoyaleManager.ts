@@ -1132,45 +1132,6 @@ export class BattleRoyaleManager {
 
     return `
       <div style="display: flex; flex-direction: column; gap: 16px;">
-        <!-- Multi-Caster Studio Desk & Streaming Play-by-Play Feed -->
-        <div class="esports-broadcast-subbar">
-          <div class="caster-desk-hud">
-            <div class="caster-desk-top-row">
-              <div class="caster-duo-speakers">
-                <div class="caster-speaker-pill ${this.activeSpeaker === 'Apex' ? 'active-speaker' : ''}" id="speaker-pill-apex">
-                  <span>🎙️ Apex</span>
-                  <div class="caster-wave-eq">
-                    <div class="caster-wave-bar"></div>
-                    <div class="caster-wave-bar"></div>
-                    <div class="caster-wave-bar"></div>
-                    <div class="caster-wave-bar"></div>
-                  </div>
-                </div>
-
-                <div class="caster-speaker-pill speaker-nova ${this.activeSpeaker === 'Nova' ? 'active-speaker' : ''}" id="speaker-pill-nova">
-                  <span>🎧 Nova</span>
-                  <div class="caster-wave-eq">
-                    <div class="caster-wave-bar" style="background: #38bdf8;"></div>
-                    <div class="caster-wave-bar" style="background: #38bdf8;"></div>
-                    <div class="caster-wave-bar" style="background: #38bdf8;"></div>
-                    <div class="caster-wave-bar" style="background: #38bdf8;"></div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="caster-on-air-badge">
-                <span class="caster-on-air-dot"></span>
-                <span>ON AIR</span>
-              </div>
-            </div>
-
-            <!-- Streaming Play-by-Play Feed -->
-            <div class="caster-feed-stream" id="caster-feed-stream">
-              ${this.renderCasterFeedHtml()}
-            </div>
-          </div>
-        </div>
-
         ${isReadyMatch && playerA && playerB ? `
           <div class="battle-royale-main-grid">
             <!-- MAIN CLASH ARENA STAGE (Left / Center) -->
