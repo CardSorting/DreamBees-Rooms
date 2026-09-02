@@ -76,7 +76,9 @@ export class SpacesStageManager {
     ];
 
     this.raisedHands = [];
-    this.startSpeakingSimulation();
+    if (typeof window !== 'undefined') {
+      this.startSpeakingSimulation();
+    }
   }
 
   setRoom(room: Room | null): void {
@@ -234,6 +236,7 @@ export class SpacesStageManager {
   }
 
   startSpeakingSimulation(): void {
+    if (typeof window === 'undefined') return;
     // Alternates active speaker ring every 4-6s
     setInterval(() => {
       if (!this.speakers.length) return;

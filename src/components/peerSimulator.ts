@@ -23,6 +23,7 @@ export function setupPeerSimulator(
   inspectionManager: any,
   prestigeManager: any
 ): void {
+  if (typeof window === 'undefined') return;
   const getActivityBar = (): HTMLElement | null => document.getElementById('live-activity-bar');
   const toastContainer = document.getElementById('multiplayer-toast-container');
 

@@ -307,7 +307,9 @@ export class DerivativesManager {
       }
     };
 
-    this.startLivePriceTicker();
+    if (typeof window !== 'undefined') {
+      this.startLivePriceTicker();
+    }
   }
 
   getActiveToken(): PumpToken {
@@ -323,6 +325,8 @@ export class DerivativesManager {
 
   // Live price fluctuation ticker
   startLivePriceTicker(): void {
+    if (typeof window === 'undefined') return;
+
     setInterval(() => {
       const keys = Object.keys(this.tokens);
       const randKey = keys[Math.floor(Math.random() * keys.length)];
@@ -337,6 +341,8 @@ export class DerivativesManager {
   }
 
   updateLiveUi(token: PumpToken): void {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
     if (this.viewMode === 'grid') {
       const cardEl = document.querySelector(`.pump-token-card[data-ticker="${token.ticker}"]`);
       if (cardEl) {
