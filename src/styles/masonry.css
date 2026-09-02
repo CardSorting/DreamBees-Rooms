@@ -1,0 +1,569 @@
+/* ==========================================================================
+   DreamBees Rooms - Responsive Live Masonry Grid with In-Stream Project Ranking
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   0. In-Stream Project Filter & Ranking Bar
+   -------------------------------------------------------------------------- */
+.stream-project-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.project-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.project-filter-pill {
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  gap: 6px;
+  white-space: nowrap;
+  transition: all var(--transition-fast);
+}
+
+.project-filter-pill:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border-color: var(--border-medium);
+}
+
+.project-filter-pill.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4);
+}
+
+.project-pill-count {
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.8;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+}
+
+.stream-sort-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stream-sort-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dimmed);
+}
+
+.stream-sort-select {
+  height: 30px;
+  padding: 0 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-header);
+  font-size: 12px;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+}
+
+.stream-sort-select:hover, .stream-sort-select:focus {
+  border-color: var(--theme-accent);
+}
+
+/* --------------------------------------------------------------------------
+   Masonry Grid Columns
+   -------------------------------------------------------------------------- */
+.masonry-grid {
+  column-count: 4;
+  column-gap: 20px;
+  width: 100%;
+}
+
+@media (max-width: 1400px) {
+  .masonry-grid { column-count: 3; }
+}
+
+@media (max-width: 992px) {
+  .masonry-grid { column-count: 2; column-gap: 16px; }
+}
+
+@media (max-width: 600px) {
+  .masonry-grid { column-count: 1; }
+}
+
+/* --------------------------------------------------------------------------
+   Masonry Item Card
+   -------------------------------------------------------------------------- */
+.masonry-card {
+  break-inside: avoid;
+  margin-bottom: 20px;
+  position: relative;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition-normal);
+  cursor: pointer;
+}
+
+.masonry-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--border-bright);
+  box-shadow: var(--shadow-lg), 0 0 20px rgba(0, 0, 0, 0.6);
+}
+
+.masonry-card.incoming-new {
+  animation: popIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  border-color: var(--theme-accent);
+  box-shadow: 0 0 24px var(--theme-accent-glow);
+}
+
+.masonry-card.spotlighted {
+  border-color: #f59e0b;
+  box-shadow: 0 0 30px rgba(245, 158, 11, 0.5);
+  transform: translateY(-6px);
+}
+
+.masonry-card.tier-s-winner {
+  border-color: #fbbf24;
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.35);
+}
+
+/* Collaborative Sticky Note Pin on Cards */
+.card-sticky-pin {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 10px;
+  background: rgba(245, 158, 11, 0.92);
+  color: #1e1f24;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  z-index: 20;
+  animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+
+.card-sticky-pin:hover {
+  transform: scale(1.08);
+}
+
+/* Aspect Ratio Media Container */
+.card-media-wrapper {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #0d0f14;
+}
+
+.aspect-1-1 { aspect-ratio: 1 / 1; }
+.aspect-4-5 { aspect-ratio: 4 / 5; }
+.aspect-3-4 { aspect-ratio: 3 / 4; }
+.aspect-16-9 { aspect-ratio: 16 / 9; }
+.aspect-9-16 { aspect-ratio: 9 / 16; }
+
+.card-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform var(--transition-smooth);
+}
+
+.masonry-card:hover .card-image {
+  transform: scale(1.03);
+}
+
+/* --------------------------------------------------------------------------
+   Card Hover Action Overlay
+   -------------------------------------------------------------------------- */
+.card-hover-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.1) 40%, rgba(0, 0, 0, 0.88) 100%);
+  opacity: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px;
+  transition: opacity var(--transition-normal);
+  z-index: 10;
+}
+
+.masonry-card:hover .card-hover-overlay {
+  opacity: 1;
+}
+
+/* Card Top Bar */
+.card-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-author-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px);
+  padding: 4px 10px 4px 4px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.author-mini-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.author-mini-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.card-badges-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.card-project-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  background: rgba(99, 102, 241, 0.3);
+  border: 1px solid rgba(99, 102, 241, 0.5);
+  color: #a5b4fc;
+}
+
+.card-fork-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--color-remix);
+  background: rgba(168, 85, 247, 0.25);
+  border: 1px solid rgba(168, 85, 247, 0.5);
+  padding: 2px 6px;
+  border-radius: var(--radius-full);
+}
+
+/* Card Bottom Info & Actions */
+.card-bottom-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card-prompt-text {
+  font-size: 12px;
+  color: #ffffff;
+  line-height: 1.35;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-tokens-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.card-token-pill {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(6px);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  color: #f1f5f9;
+}
+
+.card-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.card-action-remix {
+  background: var(--brand);
+  color: #ffffff;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  font-size: 11.5px;
+  font-weight: 700;
+  gap: 4px;
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4);
+}
+
+.card-action-remix:hover {
+  background: var(--brand-hover);
+  transform: scale(1.05);
+}
+
+/* Silo Stream: Publish to Mainstream Button */
+.card-action-publish {
+  background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%);
+  color: #ffffff;
+  padding: 5px 10px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 700;
+  gap: 4px;
+  box-shadow: 0 2px 8px rgba(168, 85, 247, 0.4);
+  transition: all var(--transition-fast);
+}
+
+.card-action-publish:hover {
+  transform: scale(1.06);
+  box-shadow: 0 4px 14px rgba(168, 85, 247, 0.6);
+}
+
+.card-published-pill {
+  font-size: 10px;
+  font-weight: 700;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  padding: 2px 6px;
+  border-radius: var(--radius-full);
+}
+
+.card-origin-tag {
+  font-size: 10px;
+  font-weight: 600;
+  color: #c7d2fe;
+  background: rgba(99, 102, 241, 0.18);
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  padding: 2px 6px;
+  border-radius: var(--radius-full);
+}
+
+.card-action-cluster {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.card-icon-btn {
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  font-size: 11.5px;
+  gap: 4px;
+  transition: all var(--transition-fast);
+}
+
+.card-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.card-icon-btn.ranked-tier {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.6);
+  background: rgba(245, 158, 11, 0.2);
+}
+
+.card-icon-btn.liked {
+  color: var(--color-like);
+  border-color: var(--color-like);
+  background: rgba(244, 63, 94, 0.2);
+}
+
+/* --------------------------------------------------------------------------
+   Live Denoising Card in Masonry Grid
+   -------------------------------------------------------------------------- */
+.masonry-card.denoising-active {
+  border-color: var(--theme-accent);
+  box-shadow: 0 0 24px var(--theme-accent-glow);
+}
+
+.denoising-media-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #090a0f;
+  overflow: hidden;
+}
+
+.denoising-canvas-element {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.denoising-live-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  gap: 10px;
+}
+
+.denoising-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(255, 255, 255, 0.15);
+  border-top-color: var(--theme-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.denoising-bar-wrap {
+  width: 85%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.denoising-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--brand) 0%, var(--theme-accent) 100%);
+  transition: width 0.1s linear;
+}
+
+.denoising-label {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   Collaborative Card Inspection Highlight ("Who is inspecting what")
+   -------------------------------------------------------------------------- */
+.masonry-card.is-being-inspected {
+  border-color: var(--inspect-color, #06b6d4) !important;
+  box-shadow: 0 0 0 2px var(--inspect-color, #06b6d4), 0 8px 32px rgba(6, 182, 212, 0.35) !important;
+  transform: translateY(-4px) scale(1.01);
+  z-index: 25;
+}
+
+.card-inspecting-stack {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  background: rgba(15, 17, 23, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid var(--inspect-color, #06b6d4);
+  border-radius: var(--radius-full);
+  z-index: 30;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+  animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.inspecting-avatars-cluster {
+  display: flex;
+  align-items: center;
+  margin-left: -2px;
+}
+
+.mini-inspector-bubble {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  margin-left: -4px;
+  border: 1.5px solid rgba(15, 17, 23, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.mini-inspector-bubble:first-child {
+  margin-left: 0;
+}
+
+.inspecting-label-text {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+
+.inspecting-pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  animation: pulseGlow 1.2s infinite;
+}
+
+/* Lightbox Active Spectator Presence Shelf */
+.lightbox-spectators-shelf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: rgba(6, 182, 212, 0.12);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+  border-radius: var(--radius-md);
+  gap: 8px;
+}
+
+.lightbox-spectator-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #cffafe;
+  font-weight: 600;
+}

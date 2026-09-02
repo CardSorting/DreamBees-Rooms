@@ -1,0 +1,396 @@
+/* ==========================================================================
+   DreamBees Rooms - Twitter / X (x.com) Style Left Sidebar Navigation
+   Rock-Solid Row Alignment, Consistent Heights & 54px Header Baseline
+   ========================================================================== */
+
+.app-left-sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 210px;
+  z-index: 120;
+  background: #000000;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  user-select: none;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
+  box-sizing: border-box;
+}
+
+.x-sidebar-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+.x-sidebar-container::-webkit-scrollbar {
+  display: none;
+}
+
+.x-sidebar-top {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   1. Brand Logo Header Row (54px Baseline Alignment)
+   -------------------------------------------------------------------------- */
+.x-sidebar-header {
+  height: 54px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.x-logo-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+  padding: 0;
+}
+
+.x-logo-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: scale(1.06);
+}
+
+/* --------------------------------------------------------------------------
+   2. Navigation Menu Links (Rock-Solid Row Alignment)
+   -------------------------------------------------------------------------- */
+.x-nav-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.x-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-full);
+  background: transparent;
+  border: none;
+  color: #e7e9ea;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  text-decoration: none;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  position: relative;
+}
+
+.x-nav-link:hover {
+  background: rgba(239, 243, 244, 0.1);
+  color: #ffffff;
+}
+
+.x-nav-link.active {
+  color: #ffffff;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.x-nav-icon {
+  font-size: 18px;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.x-nav-label {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+
+.x-nav-badge-pill {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.x-nav-badge-pill.live {
+  background: rgba(168, 85, 247, 0.18);
+  color: #d8b4fe;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+}
+
+.x-chat-unread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3b82f6;
+  box-shadow: 0 0 6px #3b82f6;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.x-nav-link.highlight-red:hover {
+  color: #f87171;
+}
+
+.x-nav-link.highlight-green:hover {
+  color: #4ade80;
+}
+
+/* --------------------------------------------------------------------------
+   3. Bottom User Profile & Collaborators Pill (Anchored 54px Section)
+   -------------------------------------------------------------------------- */
+.x-sidebar-bottom {
+  position: relative;
+  width: 100%;
+  height: 54px;
+  padding: 0 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.x-account-row-pill {
+  width: 100%;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.18s ease;
+  box-sizing: border-box;
+  gap: 8px;
+}
+
+.x-account-row-pill:hover {
+  background: rgba(239, 243, 244, 0.1);
+}
+
+.x-account-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  flex: 1;
+}
+
+.x-account-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  flex-shrink: 0;
+}
+
+.x-account-crown {
+  position: absolute;
+  top: -4px;
+  right: -3px;
+  font-size: 9px;
+  filter: drop-shadow(0 0 3px rgba(251, 191, 36, 0.8));
+}
+
+.x-account-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  overflow: hidden;
+  line-height: 1.15;
+}
+
+.x-account-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.x-account-handle {
+  font-size: 10px;
+  color: #71767b;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.x-account-more-icon {
+  font-size: 12px;
+  color: #71767b;
+  letter-spacing: 1px;
+  flex-shrink: 0;
+}
+
+/* Collaborators Dropup Menu */
+.x-collaborators-dropup {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 6px;
+  width: 198px;
+  background: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.9);
+  z-index: 200;
+  animation: slideUp 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  box-sizing: border-box;
+}
+
+.x-dropup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.x-dropup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.x-dropup-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.x-dropup-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.x-dropup-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.x-dropup-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.x-dropup-role {
+  font-size: 9px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* --------------------------------------------------------------------------
+   Layout Offset Adjustments for X-Style Sidebar (3-Column Architecture)
+   -------------------------------------------------------------------------- */
+@media (min-width: 900px) {
+  .room-top-header {
+    margin-left: 210px;
+    width: calc(100% - 210px);
+    transition: width 0.22s ease, margin-right 0.22s ease, margin-left 0.22s ease;
+  }
+
+  .masonry-viewport,
+  .tournament-arena-viewport,
+  .derivatives-exchange-viewport,
+  .watchlist-viewport,
+  .profile-viewport,
+  .wallet-viewport {
+    margin-left: 210px !important;
+    width: calc(100% - 210px) !important;
+    padding-left: 20px !important;
+    padding-right: 20px !important;
+    transition: width 0.22s ease, margin-right 0.22s ease, margin-left 0.22s ease;
+    box-sizing: border-box;
+  }
+
+  body.has-right-sidebar .room-top-header {
+    margin-right: 280px;
+    width: calc(100% - 210px - 280px);
+  }
+
+  body.has-right-sidebar .masonry-viewport,
+  body.has-right-sidebar .tournament-arena-viewport,
+  body.has-right-sidebar .derivatives-exchange-viewport,
+  body.has-right-sidebar .watchlist-viewport,
+  body.has-right-sidebar .profile-viewport,
+  body.has-right-sidebar .wallet-viewport {
+    margin-right: 280px !important;
+    width: calc(100% - 210px - 280px) !important;
+  }
+
+  body.has-right-sidebar .floating-dock-wrapper {
+    left: 210px;
+    right: 280px;
+    justify-content: center;
+  }
+}

@@ -1,0 +1,489 @@
+/* ==========================================================================
+   DreamBees Rooms - X Spaces / Live Audio Stage Styles (Ultra-Compressed Height)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Header Sticky Mini-Spaces Pill
+   -------------------------------------------------------------------------- */
+.header-space-pill {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px 2px 4px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.header-space-pill:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--color-online);
+}
+
+.header-space-pill.connected {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: var(--color-online);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.25);
+}
+
+.space-live-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--color-online);
+  border-radius: 50%;
+  box-shadow: 0 0 5px var(--color-online);
+  animation: pulseGlow 1.5s infinite;
+}
+
+.space-pill-speakers {
+  display: flex;
+  align-items: center;
+  margin-left: -2px;
+}
+
+.mini-speaker-avatar {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  margin-left: -3px;
+  border: 1px solid var(--bg-surface-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.mini-speaker-avatar:first-child {
+  margin-left: 0;
+}
+
+/* --------------------------------------------------------------------------
+   2. Dedicated Spaces Stage Panel in Side Drawer
+   -------------------------------------------------------------------------- */
+.drawer-tab-switcher {
+  display: flex;
+  height: 28px;
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.4);
+  border-bottom: 1px solid var(--border-subtle);
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.drawer-tab-btn {
+  flex: 1;
+  padding: 0 6px;
+  height: 22px;
+  border-radius: var(--radius-sm);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: all var(--transition-fast);
+  border: 1px solid transparent;
+}
+
+.drawer-tab-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.drawer-tab-btn.active {
+  background: var(--bg-surface-elevated);
+  color: #ffffff;
+  border-color: var(--border-medium);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+/* Spaces Stage View Container (Ultra-Compact Height) */
+.space-stage-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 8px;
+  gap: 6px;
+  background: radial-gradient(circle at top, rgba(99, 102, 241, 0.05) 0%, transparent 60%);
+}
+
+.stage-section-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 4px 6px;
+}
+
+.stage-section-block.audience-block {
+  background: rgba(0, 0, 0, 0.15);
+}
+
+/* Section Header Bar */
+.stage-section-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--text-dimmed);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stage-status-tag {
+  font-size: 8.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.stage-status-tag.broadcasting {
+  color: var(--color-online);
+}
+
+.stage-status-tag.listening {
+  color: var(--text-secondary);
+}
+
+.stage-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-online);
+  box-shadow: 0 0 4px var(--color-online);
+  animation: pulseGlow 1.5s infinite;
+}
+
+/* --------------------------------------------------------------------------
+   3. Compressed Stage Speakers Layout (Ultra-Compact Height)
+   -------------------------------------------------------------------------- */
+.stage-speakers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+}
+
+.stage-speaker-bubble {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 5px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+  position: relative;
+}
+
+.stage-speaker-bubble:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--border-medium);
+}
+
+.speaker-avatar-wrap {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.speaker-avatar-circle {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  transition: all var(--transition-fast);
+}
+
+/* Speaking Wave Pulsating Ring */
+.stage-speaker-bubble.speaking .speaker-avatar-circle {
+  border-color: var(--color-online);
+  box-shadow: 0 0 0 1.5px rgba(16, 185, 129, 0.35), 0 0 6px rgba(16, 185, 129, 0.5);
+  animation: scaleBounce 1.2s infinite ease-in-out;
+}
+
+.speaker-role-badge {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  font-size: 7px;
+  font-weight: 800;
+  padding: 0 2px;
+  border-radius: var(--radius-full);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-medium);
+  color: #e2e8f0;
+  line-height: 1;
+}
+
+.speaker-role-badge.host {
+  background: #f59e0b;
+  color: #000;
+  border-color: #fbbf24;
+}
+
+.speaker-meta-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+}
+
+.speaker-name {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-header);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.speaker-mic-state {
+  font-size: 8.5px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  line-height: 1.1;
+}
+
+.mic-speaking {
+  color: var(--color-online);
+  font-weight: 700;
+}
+
+.mic-on {
+  color: var(--text-secondary);
+}
+
+.mic-muted {
+  color: var(--text-dimmed);
+}
+
+/* Host Manage Speaker Button */
+.speaker-manage-btn {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.85);
+  border: 1px solid var(--border-subtle);
+  color: #fff;
+  font-size: 7px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage-speaker-bubble:hover .speaker-manage-btn {
+  display: flex;
+}
+
+/* --------------------------------------------------------------------------
+   4. Compressed Audience Section (Ultra-Compact Height)
+   -------------------------------------------------------------------------- */
+.space-audience-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+}
+
+.audience-member-bubble {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1px;
+  padding: 2px;
+  border-radius: var(--radius-xs);
+  transition: background var(--transition-fast);
+}
+
+.audience-member-bubble:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.audience-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  position: relative;
+}
+
+.audience-raised-hand-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  font-size: 9px;
+  animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+}
+
+.audience-name {
+  font-size: 8px;
+  color: var(--text-dimmed);
+  max-width: 45px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------------------------------
+   5. Hand Raise Request Bar for Host
+   -------------------------------------------------------------------------- */
+.host-requests-shelf {
+  padding: 4px 6px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: var(--radius-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: slideDown 0.15s ease-out;
+}
+
+.host-requests-title {
+  font-size: 9px;
+  font-weight: 700;
+  color: #fef3c7;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.host-request-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 9.5px;
+  color: #ffffff;
+}
+
+.accept-speaker-btn {
+  padding: 1px 5px;
+  border-radius: var(--radius-xs);
+  background: #10b981;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.accept-speaker-btn:hover {
+  background: #059669;
+}
+
+/* --------------------------------------------------------------------------
+   6. Compressed Spaces Bottom Control Bar (Ultra-Compact Height)
+   -------------------------------------------------------------------------- */
+.spaces-bottom-controls {
+  height: 36px;
+  padding: 0 8px;
+  background: var(--bg-glass-heavy);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.spaces-active-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.space-hop-btn {
+  flex: 1;
+  height: 26px;
+  border-radius: var(--radius-full);
+  font-size: 10.5px;
+  font-weight: 700;
+  gap: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.space-hop-btn.join {
+  background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+  color: #ffffff;
+  box-shadow: 0 1px 6px rgba(16, 185, 129, 0.35);
+}
+
+.space-hop-btn.join:hover {
+  transform: scale(1.02);
+  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.5);
+}
+
+.space-hop-btn.leave {
+  background: rgba(239, 68, 68, 0.18);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+  height: 24px;
+}
+
+.space-hop-btn.leave:hover {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.space-action-icon-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-subtle);
+  color: #ffffff;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.space-action-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  transform: scale(1.06);
+}
+
+.space-action-icon-btn.active-mic {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: var(--color-online);
+}
+
+.space-action-icon-btn.active-hand {
+  background: rgba(245, 158, 11, 0.25);
+  border-color: #f59e0b;
+  color: #fbbf24;
+}

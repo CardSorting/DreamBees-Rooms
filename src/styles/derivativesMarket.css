@@ -1,0 +1,1052 @@
+/* ==========================================================================
+   DreamBees Rooms - Pump.fun Latent Derivatives & Bonding Curve Exchange
+   State-of-the-Art Dark Glassmorphic Design System
+   ========================================================================== */
+
+.derivatives-exchange-viewport {
+  width: 100%;
+  min-height: calc(100vh - 54px);
+  padding: 18px 24px 80px;
+  background: #000000;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  animation: fadeIn 0.22s ease-out;
+}
+
+.pump-derivatives-page-container,
+.coin-terminal-page-container,
+.cb-trade-page-wrapper,
+.coin-page-wrapper {
+  width: 100%;
+  max-width: 1380px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+}
+
+/* --------------------------------------------------------------------------
+   1. Grid View Top Header & Search Navigation Bar
+   -------------------------------------------------------------------------- */
+.pump-grid-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 2px;
+}
+
+.pump-brand-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pump-brand-icon {
+  font-size: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pump-brand-text {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+/* Central Search Input */
+.cb-search-input-wrap {
+  flex: 1;
+  max-width: 440px;
+  min-width: 240px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-full);
+  padding: 6px 14px;
+  transition: all var(--transition-fast);
+}
+
+.cb-search-input-wrap:focus-within {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: #3b82f6;
+  box-shadow: 0 0 14px rgba(59, 130, 246, 0.3);
+}
+
+.cb-search-icon {
+  font-size: 13px;
+  color: var(--text-tertiary);
+}
+
+.cb-search-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  font-family: var(--font-body);
+  color: #ffffff;
+}
+
+.cb-search-input::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.cb-search-clear {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.cb-search-clear:hover {
+  color: #ffffff;
+}
+
+/* Nav Action Buttons */
+.cb-nav-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.cb-nav-action-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------------------------
+   2. Continuous Rotating Header Ticker Strip
+   -------------------------------------------------------------------------- */
+.derivatives-rotating-ticker-strip,
+.tournament-rotating-ticker-strip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  height: 36px;
+  background: rgba(12, 13, 20, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-sizing: border-box;
+  margin: 2px 0;
+  flex-shrink: 0;
+}
+
+.rotating-ticker-label,
+.ticker-strip-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #f59e0b;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.rotating-ticker-track,
+.ticker-marquee-track {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+}
+
+.rotating-ticker-content,
+.ticker-marquee-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  animation: marqueeTicker 28s linear infinite;
+  white-space: nowrap;
+}
+
+.rotating-ticker-content:hover,
+.ticker-marquee-content:hover {
+  animation-play-state: paused;
+}
+
+@keyframes marqueeTicker {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.ticker-token-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+  flex-shrink: 0;
+  outline: none;
+}
+
+.ticker-token-pill:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: #3b82f6;
+  transform: translateY(-1px);
+}
+
+.ticker-pill-emblem {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid #f59e0b;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ticker-pill-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ticker-pill-symbol,
+.ticker-token-name {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.ticker-pill-price,
+.ticker-token-mcap {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+
+.ticker-pill-change,
+.ticker-token-delta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.ticker-pill-change.pos,
+.delta-up {
+  color: #10b981;
+}
+
+.ticker-pill-change.neg,
+.delta-down {
+  color: #ef4444;
+}
+
+/* --------------------------------------------------------------------------
+   3. Filter Pills Bar (Grid View)
+   -------------------------------------------------------------------------- */
+.pump-filter-tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 2px 0;
+}
+
+.cb-filter-pills-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.cb-filter-pill {
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.cb-filter-pill:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.cb-filter-pill.active {
+  background: #ffffff !important;
+  color: #000000 !important;
+  font-weight: 800;
+  border-color: #ffffff;
+  box-shadow: 0 2px 8px rgba(255, 255, 255, 0.25);
+}
+
+/* --------------------------------------------------------------------------
+   4. Pump.fun Card Grid Tiles
+   -------------------------------------------------------------------------- */
+.pump-token-grid,
+.pump-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+
+.pump-token-card {
+  display: flex;
+  flex-direction: column;
+  background: #0d0e15;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  user-select: none;
+}
+
+.pump-token-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(99, 102, 241, 0.45);
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.22);
+}
+
+.pump-card-thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #141520;
+}
+
+.pump-card-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+
+.pump-token-card:hover .pump-card-thumb-img {
+  transform: scale(1.04);
+}
+
+.pump-card-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #fbbf24;
+}
+
+.pump-card-info-col {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pump-card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pump-token-name-text {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pump-star-icon {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.25);
+  transition: color var(--transition-fast);
+}
+
+.pump-star-icon.starred {
+  color: #fbbf24;
+}
+
+.pump-creator-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.pump-creator-avatar {
+  font-size: 12px;
+}
+
+.pump-creator-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pump-prompt-snippet {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  font-style: italic;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.pump-card-metrics-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.pump-mcap-label {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.pump-mcap-val {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.pump-delta-val {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pump-delta-val.up {
+  color: #10b981;
+}
+
+.pump-delta-val.down {
+  color: #ef4444;
+}
+
+/* --------------------------------------------------------------------------
+   5. Dedicated Coin Trading Terminal Page
+   -------------------------------------------------------------------------- */
+.coin-terminal-top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px;
+  background: rgba(12, 13, 20, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  flex-wrap: wrap;
+  box-sizing: border-box;
+}
+
+.coin-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.coin-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.coin-back-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  transform: translateX(-2px);
+}
+
+.coin-header-avatar-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  flex-shrink: 0;
+}
+
+.coin-header-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.coin-header-title-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.coin-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.coin-title-symbol {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 800;
+  color: #fbbf24;
+}
+
+.coin-title-full {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.coin-age-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+}
+
+.coin-contract-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.contract-copy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+
+.contract-copy-chip:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.coin-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.coin-mcap-giant-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.coin-mcap-sub-label {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.coin-mcap-giant-val {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 800;
+  color: #10b981;
+}
+
+.coin-quick-buy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: var(--radius-full);
+  background: #10b981;
+  color: #000000;
+  font-size: 12.5px;
+  font-weight: 800;
+  border: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.coin-quick-buy-btn:hover {
+  background: #34d399;
+  transform: translateY(-1px);
+}
+
+.coin-header-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.coin-header-icon-btn.starred {
+  color: #fbbf24;
+}
+
+.coin-header-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* --------------------------------------------------------------------------
+   6. Dual Panel Terminal Layout (Chart + Order Flow & Trade Widget)
+   -------------------------------------------------------------------------- */
+.coin-terminal-main-grid {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 14px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1020px) {
+  .coin-terminal-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Left Chart Panel */
+.coin-chart-left-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #0d0e15;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  padding: 14px;
+  box-sizing: border-box;
+}
+
+.coin-chart-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.chart-timeframe-group {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 2px;
+  border-radius: 6px;
+}
+
+.tf-btn {
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.tf-btn.active {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+}
+
+.bubble-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.bubble-toggle-btn.active {
+  background: rgba(168, 85, 247, 0.2);
+  border-color: #a855f7;
+  color: #d8b4fe;
+}
+
+.coin-candle-chart-stage {
+  position: relative;
+  width: 100%;
+  height: 300px;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.synthetic-candle-graph {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.candle-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.floating-buyer-bubble {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid #10b981;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+  animation: pulseGlow 1.5s infinite;
+}
+
+/* Bottom Subtabs: Holders / Trades */
+.coin-bottom-subtabs-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 12px;
+}
+
+.coin-subtabs-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.coin-subtab-btn {
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.coin-subtab-btn.active {
+  background: var(--bg-surface-elevated);
+  color: #ffffff;
+  border-color: var(--border-medium);
+}
+
+.holders-table-list,
+.trades-table-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.holders-row,
+.trades-row {
+  display: grid;
+  grid-template-columns: 50px 1fr 90px 100px;
+  align-items: center;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 6px;
+  font-size: 11.5px;
+}
+
+.trades-row {
+  grid-template-columns: 60px 90px 90px 1fr 70px;
+}
+
+.holders-row.header,
+.trades-row.header {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.curve-badge {
+  font-size: 8px;
+  padding: 1px 4px;
+  border-radius: var(--radius-xs);
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.trade-type-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.trade-type-tag.buy {
+  color: #10b981;
+}
+
+.trade-type-tag.sell {
+  color: #ef4444;
+}
+
+/* Right Panel: Trade Execution Box */
+.coin-trade-right-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trade-widget-box {
+  background: #0d0e15;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  padding: 14px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trade-mode-segmented-bar {
+  display: flex;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 2px;
+  border-radius: 8px;
+}
+
+.trade-mode-btn {
+  flex: 1;
+  padding: 7px 0;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.trade-mode-btn.active-buy {
+  background: #10b981;
+  color: #000000;
+}
+
+.trade-mode-btn.active-sell {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.trade-inner-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trade-amount-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.dollar-sign {
+  font-size: 16px;
+  font-weight: 800;
+  color: #10b981;
+  margin-right: 6px;
+}
+
+.trade-numeric-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffffff;
+  width: 100%;
+}
+
+.trade-preset-chips-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.preset-chip {
+  padding: 5px 0;
+  text-align: center;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.preset-chip:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.execute-coin-trade-btn {
+  width: 100%;
+  padding: 10px 0;
+  border-radius: var(--radius-full);
+  font-size: 13.5px;
+  font-weight: 800;
+  border: none;
+  cursor: pointer;
+  margin-top: 6px;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.execute-coin-trade-btn.buy-btn {
+  background: #10b981;
+  color: #000000;
+}
+
+.execute-coin-trade-btn.sell-btn {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.execute-coin-trade-btn:hover {
+  transform: translateY(-1px);
+  opacity: 0.95;
+}
+
+.trade-stats-audit-box {
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  margin-top: 4px;
+}
+
+.stats-metrics-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stats-metric-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.stats-metric-col.right {
+  align-items: flex-end;
+}
+
+.stat-lbl {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.stat-val-green {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #10b981;
+}
+
+.stat-val-white {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+}

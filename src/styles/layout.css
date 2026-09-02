@@ -1,0 +1,582 @@
+/* ==========================================================================
+   DreamBees Rooms - Layout & Navigation Architecture
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Twitter / X (x.com) Style Top Horizontal Header
+   -------------------------------------------------------------------------- */
+.room-top-header.x-top-header {
+  position: sticky;
+  top: 0;
+  height: 54px;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 100;
+  box-sizing: border-box;
+}
+
+@media (min-width: 900px) {
+  .room-top-header.x-top-header {
+    margin-left: 210px;
+    width: calc(100% - 210px);
+  }
+}
+
+/* Horizontal Tabs Track */
+.x-top-tabs-track {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 2px;
+}
+
+.x-top-tabs-track::-webkit-scrollbar {
+  display: none;
+}
+
+.x-top-tab {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 0 18px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #71767b;
+  font-size: 15px;
+  font-weight: 700;
+  transition: color 0.15s, background 0.15s;
+  white-space: nowrap;
+  outline: none;
+}
+
+.x-top-tab:hover {
+  background: rgba(239, 243, 244, 0.08);
+  color: #e7e9ea;
+}
+
+.x-top-tab.active {
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.x-tab-indicator {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 54px;
+  height: 4px;
+  border-radius: 9999px;
+  background: #1d9bf0;
+  box-shadow: 0 0 12px rgba(29, 155, 240, 0.6);
+}
+
+/* Right Tools */
+.x-top-right-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.x-top-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: #71767b;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.x-top-icon-btn:hover {
+  background: rgba(239, 243, 244, 0.1);
+  color: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   2. Hero Banner & Style Context
+   -------------------------------------------------------------------------- */
+/* Header Right Actions */
+.header-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-btn {
+  height: 36px;
+  padding: 0 14px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  gap: 6px;
+  transition: all var(--transition-fast);
+}
+
+.header-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-header);
+  border-color: var(--border-medium);
+}
+
+/* Collaborators Avatar Stack */
+.collaborators-wrap {
+  position: relative;
+}
+
+.header-avatars-stack {
+  display: flex;
+  align-items: center;
+  padding: 3px 10px 3px 6px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  gap: 6px;
+  transition: all var(--transition-fast);
+}
+
+.header-avatars-stack:hover {
+  border-color: var(--theme-accent);
+  background: var(--bg-card-hover);
+}
+
+.avatar-stack-bubbles {
+  display: flex;
+  align-items: center;
+}
+
+.avatar-stack-item {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  margin-left: -6px;
+  border: 2px solid var(--bg-surface-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  position: relative;
+  transition: transform var(--transition-fast);
+}
+
+.avatar-stack-item:first-child {
+  margin-left: 0;
+}
+
+.avatar-stack-item:hover {
+  transform: scale(1.2) translateY(-2px);
+  z-index: 10;
+}
+
+.header-live-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-online);
+}
+
+.live-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-online);
+  box-shadow: 0 0 8px var(--color-online);
+  animation: pulseGlow 2s infinite ease-in-out;
+}
+
+/* Collaborators Dropdown Drawer */
+.collaborators-drawer-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 320px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 150;
+  animation: slideDown 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.drawer-header {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dimmed);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0 4px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.drawer-member-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  transition: background var(--transition-fast);
+}
+
+.drawer-member-row:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.drawer-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.drawer-member-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.drawer-member-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-header);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.drawer-member-status {
+  font-size: 11px;
+  color: var(--text-dimmed);
+}
+
+.status-text-remixing { color: var(--color-remix); font-weight: 500; }
+.status-text-generating { color: var(--color-star); font-weight: 500; }
+
+/* --------------------------------------------------------------------------
+   Live Multiplayer Floating Toast Stream (Disabled per user request)
+   -------------------------------------------------------------------------- */
+.multiplayer-toast-container {
+  display: none !important;
+  pointer-events: none;
+}
+
+.multiplayer-toast-item {
+  display: none !important;
+}
+
+.toast-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+}
+
+/* --------------------------------------------------------------------------
+   2. Main Masonry Viewport Area
+   -------------------------------------------------------------------------- */
+.masonry-viewport {
+  flex: 1;
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 24px 32px 140px 32px; /* Generous bottom padding for floating bar */
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Room Style Hero Banner */
+.room-style-hero {
+  padding: 20px 24px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0%, rgba(0, 0, 0, 0.3) 100%);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.hero-left-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 680px;
+}
+
+.hero-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-header);
+  letter-spacing: -0.01em;
+}
+
+.hero-theme-tag {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  background: rgba(6, 182, 212, 0.15);
+  color: var(--theme-accent);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+}
+
+.return-mainstream-btn {
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: rgba(99, 102, 241, 0.2);
+  border: 1px solid rgba(99, 102, 241, 0.45);
+  color: #c7d2fe;
+  font-size: 11px;
+  font-weight: 600;
+  gap: 5px;
+  transition: all var(--transition-fast);
+}
+
+.return-mainstream-btn:hover {
+  background: var(--brand);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.drawer-jump-silo-btn {
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  background: rgba(168, 85, 247, 0.2);
+  border: 1px solid rgba(168, 85, 247, 0.4);
+  color: #e9d5ff;
+  font-size: 10.5px;
+  font-weight: 700;
+  transition: all var(--transition-fast);
+}
+
+.drawer-jump-silo-btn:hover {
+  background: #a855f7;
+  color: #ffffff;
+}
+
+.hero-desc {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.hero-active-dna {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.hero-dna-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dimmed);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.hero-tokens-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hero-token-chip {
+  padding: 3px 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
+
+/* --------------------------------------------------------------------------
+   Live Multiplayer Activity Scrolling Ticker Strip
+   -------------------------------------------------------------------------- */
+.live-activity-bar {
+  margin: 0 0 16px 0;
+  width: 100%;
+  height: 40px;
+  background: rgba(13, 14, 20, 0.75);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  display: flex !important;
+  align-items: center;
+  overflow: hidden;
+  z-index: 80;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.multiplayer-ticker-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.04);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #10b981;
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: 0.03em;
+}
+
+.multiplayer-ticker-track {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent);
+}
+
+.multiplayer-ticker-content {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  width: max-content;
+  animation: multiplayerTickerMarquee 85s linear infinite;
+}
+
+.multiplayer-ticker-content:hover {
+  animation-play-state: paused;
+}
+
+@keyframes multiplayerTickerMarquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.ticker-activity-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  color: #e2e8f0;
+  white-space: nowrap;
+  transition: all var(--transition-fast);
+}
+
+.ticker-activity-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(99, 102, 241, 0.4);
+}
+
+.ticker-peer-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.ticker-peer-name {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.ticker-action {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.ticker-token {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: rgba(99, 102, 241, 0.18);
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  color: #a5b4fc;
+}
+
+.ticker-time {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.35);
+  font-family: var(--font-mono);
+}
+
+/* --------------------------------------------------------------------------
+   3. Floating Bottom Dock Wrapper
+   -------------------------------------------------------------------------- */
+.floating-dock-wrapper {
+  position: fixed;
+  bottom: 24px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 20px;
+  pointer-events: none; /* Allows clicks through empty margin */
+  z-index: 200;
+}
+
+.floating-dock-container {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 820px;
+}

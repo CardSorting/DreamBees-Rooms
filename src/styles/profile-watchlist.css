@@ -1,0 +1,766 @@
+/* ==========================================================================
+   DreamBees Rooms - Watchlist & Twitter / X Style Profile Page Styles
+   ========================================================================== */
+
+.watchlist-viewport,
+.profile-viewport {
+  width: 100%;
+  min-height: calc(100vh - 64px);
+  padding: 16px 28px 80px;
+  background: #000000;
+  display: flex;
+  flex-direction: column;
+  animation: fadeIn 0.25s ease-out;
+  box-sizing: border-box;
+}
+
+@media (min-width: 900px) {
+  .watchlist-viewport,
+  .profile-viewport {
+    margin-left: 210px;
+    width: calc(100% - 210px);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+  }
+}
+
+.watchlist-page-wrapper,
+.x-profile-page-wrapper {
+  max-width: 960px;
+  margin: 0 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ==========================================================================
+   1. Watchlist Page Styles
+   ========================================================================== */
+.watchlist-header-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px;
+  background: #0e0f16;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 20px;
+  margin-bottom: 20px;
+}
+
+.watchlist-title {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0 0 4px 0;
+  letter-spacing: -0.01em;
+}
+
+.watchlist-subtitle {
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.55);
+  margin: 0;
+}
+
+.watchlist-stats-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--radius-full);
+  background: rgba(251, 191, 36, 0.1);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  color: #fde68a;
+  font-size: 13px;
+}
+
+.watchlist-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.watchlist-tab {
+  padding: 8px 18px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.watchlist-tab:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
+}
+
+.watchlist-tab.active {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+}
+
+.watchlist-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.watchlist-section-header h3 {
+  font-size: 17px;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0;
+}
+
+.section-count {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.watchlist-unstar-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s;
+}
+
+.watchlist-unstar-btn:hover {
+  transform: scale(1.15);
+}
+
+.watchlist-empty-box {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 40px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 14px;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 14px;
+}
+
+/* Saved Artworks Grid */
+.watchlist-art-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 18px;
+}
+
+.watchlist-art-card {
+  display: flex;
+  flex-direction: column;
+  background: #0e0f16;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: transform 0.2s;
+}
+
+.watchlist-art-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.watchlist-art-thumb-wrap {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  position: relative;
+  overflow: hidden;
+}
+
+.watchlist-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.watchlist-art-likes {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.watchlist-art-meta {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.art-meta-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+}
+
+.art-meta-prompt {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+  font-style: italic;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.art-meta-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.art-creator {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.art-remix-btn {
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: rgba(99, 102, 241, 0.2);
+  border: 1px solid rgba(99, 102, 241, 0.4);
+  color: #a5b4fc;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.art-remix-btn:hover {
+  background: #6366f1;
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   2. Twitter / X (x.com) Style User Profile Styles
+   ========================================================================== */
+.x-profile-top-bar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 8px 16px;
+  position: sticky;
+  top: 0;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(12px);
+  z-index: 50;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.x-profile-back-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 18px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.x-profile-back-btn:hover {
+  background: rgba(239, 243, 244, 0.1);
+}
+
+.x-profile-top-meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.x-profile-top-name {
+  font-size: 19px;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0;
+}
+
+.x-profile-top-count {
+  font-size: 12px;
+  color: #71767b;
+}
+
+/* Cover Banner */
+.x-profile-cover-banner {
+  width: 100%;
+  height: 200px;
+  position: relative;
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #064e3b 100%);
+  overflow: hidden;
+}
+
+.cover-gradient-layer {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 75% 25%, rgba(6, 182, 212, 0.25) 0%, transparent 60%);
+}
+
+.x-edit-cover-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-size: 15px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Profile Details Section */
+.x-profile-details-section {
+  padding: 0 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.x-profile-avatar-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.x-profile-large-avatar {
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  border: 4px solid #000000;
+  margin-top: -64px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 54px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+}
+
+.x-avatar-crown-badge {
+  position: absolute;
+  top: -8px;
+  right: -2px;
+  font-size: 26px;
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.9));
+}
+
+.x-edit-profile-btn {
+  padding: 8px 18px;
+  border-radius: var(--radius-full);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.x-edit-profile-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.x-profile-name-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.x-name-crown-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.x-main-name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0;
+}
+
+.x-sovereign-tag {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  background: rgba(251, 191, 36, 0.15);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  color: #fbbf24;
+}
+
+.x-main-handle {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: #71767b;
+}
+
+.x-profile-bio-text {
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: #e7e9ea;
+  margin: 0;
+}
+
+.x-profile-meta-chips {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  color: #71767b;
+}
+
+.x-meta-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.x-meta-chip.rep {
+  color: #fbbf24;
+}
+
+.x-meta-link {
+  color: #1d9bf0;
+  text-decoration: none;
+}
+
+.x-meta-link:hover {
+  text-decoration: underline;
+}
+
+.x-profile-stats-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: #71767b;
+  padding-top: 4px;
+}
+
+.x-stat-item b {
+  color: #ffffff;
+}
+
+/* X Profile Horizontal Tabs */
+.x-profile-tabs-bar {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.x-profile-tab {
+  flex: 1;
+  height: 52px;
+  background: transparent;
+  border: none;
+  color: #71767b;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s, background 0.15s;
+}
+
+.x-profile-tab:hover {
+  background: rgba(239, 243, 244, 0.06);
+  color: #e7e9ea;
+}
+
+.x-profile-tab.active {
+  color: #ffffff;
+  font-weight: 800;
+}
+
+/* Tab Contents */
+.x-profile-tab-content {
+  padding: 20px 0;
+}
+
+.profile-artworks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 18px;
+}
+
+.profile-art-card {
+  background: #0d0e14;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.profile-art-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  position: relative;
+}
+
+.profile-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-art-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  background: rgba(251, 191, 36, 0.85);
+  font-size: 11px;
+  font-weight: 800;
+  color: #000000;
+}
+
+.profile-art-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.profile-art-body h4 {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0;
+}
+
+.profile-art-prompt {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+  font-style: italic;
+  margin: 0;
+}
+
+.profile-art-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* Portfolio Table */
+.profile-portfolio-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.portfolio-hero-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+  background: #0e0f16;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+}
+
+.portfolio-hero-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.portfolio-hero-col.right {
+  align-items: flex-end;
+}
+
+.p-lbl {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.p-val {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.p-val-green {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: #4ade80;
+}
+
+.profile-holdings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.holding-row {
+  display: grid;
+  grid-template-columns: 200px 1fr 120px 140px 90px;
+  align-items: center;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 12px;
+  font-size: 13.5px;
+  color: #ffffff;
+}
+
+.holding-row.header {
+  background: transparent;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.4);
+  text-transform: uppercase;
+}
+
+.holding-asset-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.holding-asset-thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.holding-asset-meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.holding-asset-name {
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.holding-asset-symbol {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.4);
+  font-family: var(--font-mono);
+}
+
+.holding-count, .holding-price, .holding-val {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.holding-trade-btn {
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: #10b981;
+  border: none;
+  color: #0b0c10;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Trophies Grid */
+.profile-trophies-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trophy-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: #0e0f16;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.trophy-card.gold {
+  border-color: rgba(251, 191, 36, 0.4);
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.08) 0%, rgba(14, 15, 22, 1) 100%);
+}
+
+.trophy-card.cyan {
+  border-color: rgba(6, 182, 212, 0.4);
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.08) 0%, rgba(14, 15, 22, 1) 100%);
+}
+
+.trophy-icon {
+  font-size: 32px;
+}
+
+.trophy-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.trophy-info h3 {
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0;
+}
+
+.trophy-sub {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.trophy-prize {
+  font-size: 12px;
+  font-weight: 700;
+  color: #10b981;
+}
+
+.profile-empty-state {
+  text-align: center;
+  padding: 40px;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 14px;
+}

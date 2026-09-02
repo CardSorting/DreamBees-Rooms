@@ -1,0 +1,229 @@
+/* ==========================================================================
+   DreamBees Rooms - Floating Bottom Creation Dock
+   Frosted glassmorphism floating bar with tokens and aspect ratio controls
+   ========================================================================== */
+
+.floating-dock-container {
+  background: var(--bg-glass-heavy);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-floating);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: all var(--transition-normal);
+}
+
+.floating-dock-container:focus-within {
+  border-color: var(--theme-accent);
+  box-shadow: var(--shadow-floating), 0 0 25px var(--theme-accent-glow);
+}
+
+/* --------------------------------------------------------------------------
+   1. Quoted Remix Preview Shelf (Docked when remixing an artwork)
+   -------------------------------------------------------------------------- */
+.dock-remix-shelf {
+  padding: 8px 16px;
+  background: rgba(168, 85, 247, 0.15);
+  border-bottom: 1px solid rgba(168, 85, 247, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  animation: slideDown 0.2s ease-out;
+}
+
+.dock-remix-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.dock-remix-icon {
+  font-size: 16px;
+  color: var(--color-remix);
+  font-weight: 700;
+}
+
+.dock-remix-thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.dock-remix-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.dock-remix-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dock-remix-prompt {
+  font-size: 11.5px;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 520px;
+}
+
+.dock-remix-close-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.dock-remix-close-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   2. Quick Style Tokens Shelf
+   -------------------------------------------------------------------------- */
+.dock-tokens-shelf {
+  padding: 8px 16px;
+  background: rgba(0, 0, 0, 0.25);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.dock-tokens-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dimmed);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dock-token-pill {
+  padding: 3px 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  font-size: 11.5px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  transition: all var(--transition-fast);
+}
+
+.dock-token-pill:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--theme-accent);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------------------------
+   3. Main Creation Row (Input + Aspect Switcher + Action Button)
+   -------------------------------------------------------------------------- */
+.dock-main-row {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px 8px 18px;
+  gap: 12px;
+  min-height: 54px;
+}
+
+.dock-sparkle-icon {
+  font-size: 18px;
+  color: var(--theme-accent);
+  flex-shrink: 0;
+}
+
+.dock-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 500;
+  outline: none;
+  padding: 4px 0;
+}
+
+.dock-input::placeholder {
+  color: var(--text-dimmed);
+}
+
+/* Aspect Ratio Selector */
+.dock-aspect-selector {
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 3px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.aspect-btn {
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  transition: all var(--transition-fast);
+}
+
+.aspect-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.aspect-btn.active {
+  background: var(--bg-surface-elevated);
+  color: var(--theme-accent);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Submit Action Button */
+.dock-submit-btn {
+  height: 40px;
+  padding: 0 18px;
+  background: linear-gradient(135deg, var(--brand) 0%, var(--theme-accent) 100%);
+  color: #ffffff;
+  border-radius: var(--radius-lg);
+  font-size: 13.5px;
+  font-weight: 700;
+  gap: 6px;
+  box-shadow: 0 4px 14px var(--brand-glow);
+  flex-shrink: 0;
+}
+
+.dock-submit-btn:hover {
+  filter: brightness(1.1);
+  transform: scale(1.02);
+}
+
+.dock-submit-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
