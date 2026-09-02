@@ -1,0 +1,185 @@
+/**
+ * DreamBees Rooms - Centralized Routing Taxonomy & URL Builder
+ * Industry-standard handle-based canonical route definitions.
+ */
+
+export interface RoomQueryParams {
+  filter?: string;
+  sort?: string;
+  art?: string | number;
+  modal?: string;
+}
+
+export interface TournamentQueryParams {
+  tab?: 'clash' | 'bracket' | 'predictions' | 'derivatives' | 'standings' | string;
+  speed?: 'blitz' | 'rapid' | 'standard' | string;
+  match?: string;
+  modal?: string;
+}
+
+export interface DerivativesQueryParams {
+  category?: 'all' | 'recent' | 'featured' | 'picks' | string;
+  sort?: 'volume' | 'marketcap' | 'gainers' | string;
+  q?: string;
+  modal?: string;
+}
+
+export interface TokenQueryParams {
+  timeframe?: '1m' | '5m' | '15m' | '1h' | '1d' | '1w' | string;
+  tab?: 'holders' | 'trades' | string;
+  side?: 'buy' | 'sell' | string;
+  modal?: string;
+}
+
+export interface WatchlistQueryParams {
+  tab?: 'all' | 'tokens' | 'artworks' | string;
+  modal?: string;
+}
+
+export interface ProfileQueryParams {
+  tab?: 'artworks' | 'tokens' | 'trophies' | 'likes' | string;
+  modal?: string;
+}
+
+export interface WalletQueryParams {
+  tab?: 'portfolio' | 'activity' | 'staking' | string;
+  action?: 'deposit' | 'send' | string;
+  modal?: string;
+}
+
+/**
+ * Normalizes a crypto ticker handle for clean, case-insensitive URLs.
+ * e.g. "$QCAT" -> "qcat", "QCAT" -> "qcat"
+ */
+export function normalizeTicker(ticker: string): string {
+  if (!ticker) return 'qcat';
+  return ticker.replace(/^\$/, '').trim().toLowerCase();
+}
+
+/**
+ * Formats a normalized ticker handle back to its display symbol.
+ * e.g. "qcat" -> "$QCAT"
+ */
+export function formatDisplayTicker(handle: string): string {
+  if (!handle) return '$QCAT';
+  const clean = handle.replace(/^\$/, '').trim().toUpperCase();
+  return `$${clean}`;
+}
+
+/**
+ * RFC 3986 Deterministic Canonical Query Builder
+ * Sorts parameters alphabetically and automatically omits default values to prevent crawler traps.
+ */
+export function buildQueryString(params: Record<string, any> = {}): string {
+  const query = new URLSearchParams();
+  const sortedKeys = Object.keys(params).sort();
+
+  for (const key of sortedKeys) {
+    const val = params[key];
+    // Omit undefined, null, empty string, and redundant defaults
+    if (val === undefined || val === null || val === '') continue;
+    if (key === 'filter' && val === 'all') continue;
+    if (key === 'sort' && val === 'incoming') continue;
+    if (key === 'tab' && val === 'all') continue;
+    query.set(key, String(val));
+  }
+
+  const str = query.toString();
+  return str ? `?${str}` : '';
+}
+
+/**
+ * Global URL Route Dictionary
+ */
+export const ROUTES = {
+  // 1. Root & Stream
+  home: () => '/',
+  stream: (query?: RoomQueryParams) => `/stream${buildQueryString(query)}`,
+
+  // 2. Style Rooms
+  room: (slug: string, query?: RoomQueryParams) => {
+    const cleanSlug = encodeURIComponent(slug || 'mainstream');
+    return `/rooms/${cleanSlug}${buildQueryString(query)}`;
+  },
+
+  // 3. Battle Royale Tournament Arena
+  tournament: (query?: TournamentQueryParams) => {
+    return `/tournament${buildQueryString(query)}`;
+  },
+  tournamentTab: (tab: string, query?: TournamentQueryParams) => {
+    const cleanTab = encodeURIComponent(tab || 'clash');
+    return `/tournament/${cleanTab}${buildQueryString(query)}`;
+  },
+  tournamentSubtab: (tab: string, query?: TournamentQueryParams) => {
+    const cleanTab = encodeURIComponent(tab || 'clash');
+    return `/tournament/${cleanTab}${buildQueryString(query)}`;
+  },
+
+  // 4. Pump Derivatives Market
+  derivatives: (query?: DerivativesQueryParams) => {
+    return `/derivatives${buildQueryString(query)}`;
+  },
+
+  // 5. Dedicated Single Token Terminal
+  derivativeToken: (ticker: string, query?: TokenQueryParams) => {
+    const handle = normalizeTicker(ticker);
+    return `/derivatives/${handle}${buildQueryString(query)}`;
+  },
+
+  // 6. Watchlist & Bookmarks
+  watchlist: (query?: WatchlistQueryParams) => {
+    return `/watchlist${buildQueryString(query)}`;
+  },
+
+  // 7. Web3 Studio Wallet & Treasury
+  wallet: (query?: WalletQueryParams) => {
+    return `/wallet${buildQueryString(query)}`;
+  },
+
+  // 8. User Profile & Portfolios
+  profile: (query?: ProfileQueryParams) => {
+    return `/profile${buildQueryString(query)}`;
+  },
+  userProfile: (handle: string, query?: ProfileQueryParams) => {
+    const cleanHandle = encodeURIComponent((handle || 'LeadDesigner').replace(/^@/, ''));
+    return `/u/${cleanHandle}${buildQueryString(query)}`;
+  },
+  userProfileTab: (handle: string, tab: string, query?: ProfileQueryParams) => {
+    const cleanHandle = encodeURIComponent((handle || 'LeadDesigner').replace(/^@/, ''));
+    const cleanTab = encodeURIComponent(tab || 'artworks');
+    return `/u/${cleanHandle}/${cleanTab}${buildQueryString(query)}`;
+  },
+  creatorProfile: (handle: string, tab?: string, query?: ProfileQueryParams) => {
+    const cleanHandle = encodeURIComponent((handle || 'LeadDesigner').replace(/^@/, ''));
+    if (tab) {
+      return `/u/${cleanHandle}/${encodeURIComponent(tab)}${buildQueryString(query)}`;
+    }
+    return `/u/${cleanHandle}${buildQueryString(query)}`;
+  },
+
+  // 9. Dedicated Artwork Permalinks
+  artwork: (id: string | number) => {
+    return `/art/${encodeURIComponent(String(id))}`;
+  },
+
+  // 10. URL-Driven Modal Helper
+  withModal: (currentPath: string, modalType: string, extraParams: Record<string, string> = {}) => {
+    const [pathname, search] = currentPath.split('?');
+    const params = new URLSearchParams(search || '');
+    params.set('modal', modalType);
+    for (const [k, v] of Object.entries(extraParams)) {
+      params.set(k, v);
+    }
+    return `${pathname}?${params.toString()}`;
+  },
+
+  withoutModal: (currentPath: string) => {
+    const [pathname, search] = currentPath.split('?');
+    if (!search) return pathname;
+    const params = new URLSearchParams(search);
+    params.delete('modal');
+    params.delete('art');
+    const remaining = params.toString();
+    return remaining ? `${pathname}?${remaining}` : pathname;
+  }
+};

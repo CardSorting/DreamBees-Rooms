@@ -8,6 +8,7 @@
 
 import { Room, Artwork, IEventBus } from '../types/index';
 import { SoundFx } from './soundFx';
+import { closeModalFromUrl } from '../lib/navigation';
 
 export function setupModalSystem(
   eventBus: IEventBus,
@@ -69,6 +70,7 @@ export function setupModalSystem(
       inspectionManager?.stopInspection(data.art.id, 'user');
     }
     if (modalRoot) modalRoot.innerHTML = '';
+    closeModalFromUrl();
   }
 
   function attachModalBaseListeners(

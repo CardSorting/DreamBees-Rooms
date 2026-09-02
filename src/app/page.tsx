@@ -1,5 +1,5 @@
-import DreamBeesRoomsApp from './DreamBeesRoomsApp';
+import { redirect } from 'next/navigation';
 
 export default function HomePage() {
-  return <DreamBeesRoomsApp />;
+  redirect('/rooms/mainstream');
 }

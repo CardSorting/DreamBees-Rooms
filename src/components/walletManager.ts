@@ -8,6 +8,8 @@ import { IEventBus } from '../types/index';
 import { SoundFx } from './soundFx';
 import { DerivativesManager } from './derivativesManager';
 import { PrestigeManager } from './prestigeManager';
+import { ROUTES } from '../lib/routes';
+import { navigateTo, updateSearchParam } from '../lib/navigation';
 
 export interface WalletTransaction {
   id: string;
@@ -285,6 +287,14 @@ export class WalletManager {
     if (container) this.mountContainer = container;
     if (!this.mountContainer) return;
 
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search);
+      const tab = urlParams.get('tab');
+      if (tab && ['portfolio', 'activity', 'staking'].includes(tab)) {
+        this.activeTab = tab as any;
+      }
+    }
+
     const { assets, totalAssetsValue, totalNetWorth } = this.getPortfolioDetails();
     const solBalance = this.getSolBalance();
     const userRep = this.prestigeManager?.getUser ? this.prestigeManager.getUser('user')?.rep || 890 : 890;
@@ -310,6 +320,9 @@ export class WalletManager {
 
             <!-- Header Right Controls -->
             <div class="wallet-hero-actions-right">
+              <button class="x-share-profile-btn" id="btn-share-wallet" title="Copy Canonical Treasury Permalink">
+                <span>🔗 Share</span>
+              </button>
               <!-- Network Badge -->
               <div class="wallet-network-badge">
                 <span class="x-wallet-live-dot"></span>
@@ -621,8 +634,10 @@ export class WalletManager {
     if (!this.mountContainer) return;
 
     // 1. Back to Stream Button
-    this.mountContainer.querySelector('#wallet-back-stream-btn')?.addEventListener('click', () => {
+    this.mountContainer.querySelector('#wallet-back-stream-btn')?.addEventListener('click', (e) => {
+      e.preventDefault();
       this.eventBus.emit('exit-tournament');
+      navigateTo(ROUTES.room('mainstream'));
     });
 
     // 2. Copy Full Public Key
@@ -640,8 +655,9 @@ export class WalletManager {
       const target = e.target as HTMLSelectElement;
       this.provider = target.value as any;
       SoundFx.playPop();
-      this.showToast(`Switched provider to ${this.provider}`);
       this.eventBus.emit('wallet-updated', this.getWalletState());
+      this.render();
+      this.showToast(`Provider switched to ${this.provider}`);
     });
 
     // 4. Quick Deposit Preset Chips
@@ -677,6 +693,43 @@ export class WalletManager {
       }
     });
 
+    // 6b. Focus Send Input Helper
+    const focusSendInput = () => {
+      const input = this.mountContainer?.querySelector('#wallet-send-recipient-input') as HTMLInputElement | null;
+      if (input) {
+        input.focus();
+        input.scrollIntoView({ behavior: 'smooth' });
+      }
+    };
+    this.mountContainer.querySelector('#btn-wallet-quick-send')?.addEventListener('click', focusSendInput);
+
+    // 6. Network Switcher Selector
+    const netSelect = this.mountContainer.querySelector('#wallet-network-select') as HTMLSelectElement | null;
+    netSelect?.addEventListener('change', (e) => {
+      const target = e.target as HTMLSelectElement;
+      this.network = target.value as any;
+      SoundFx.playPop();
+      this.render();
+      this.showToast(`Network switched to ${this.network}`);
+    });
+
+    // Share Treasury Permalink
+    this.mountContainer.querySelector('#btn-share-wallet')?.addEventListener('click', () => {
+      const canonical = `https://dreambeesai.com${ROUTES.wallet({ tab: this.activeTab === 'portfolio' ? undefined : this.activeTab })}`;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(canonical);
+        SoundFx.playSuccess();
+        const toast = document.querySelector('#multiplayer-toast-container');
+        if (toast) {
+          const item = document.createElement('div');
+          item.className = 'collab-toast active';
+          item.innerHTML = `<span>🔗</span> Treasury Link Copied!`;
+          toast.appendChild(item);
+          setTimeout(() => item.remove(), 2500);
+        }
+      }
+    });
+
     // 7. Tabs Switching
     this.mountContainer.querySelectorAll('.wallet-tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -684,6 +737,7 @@ export class WalletManager {
         if (tab) {
           this.activeTab = tab;
           SoundFx.playPop();
+          updateSearchParam('tab', tab === 'portfolio' ? null : tab, false);
           this.render();
         }
       });
@@ -697,7 +751,7 @@ export class WalletManager {
     // 9. Go to Derivatives link
     this.mountContainer.querySelector('#wallet-goto-derivatives')?.addEventListener('click', (e) => {
       e.preventDefault();
-      this.eventBus.emit('open-derivatives');
+      navigateTo(ROUTES.derivatives());
     });
 
     // 10. Individual Token Trade buttons

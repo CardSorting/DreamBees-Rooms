@@ -13,6 +13,8 @@ import { DerivativesManager } from './derivativesManager';
 import { HighOctaneFx } from './highOctaneFx';
 import { IEventBus, Room, Artwork, Author } from '../types/index';
 import { PrestigeManager } from './prestigeManager';
+import { ROUTES } from '../lib/routes';
+import { navigateTo, updateSearchParam } from '../lib/navigation';
 
 export interface BattleChallenger {
   id: string;
@@ -1092,6 +1094,9 @@ export class BattleRoyaleManager {
           <button class="tournament-nav-tab ${this.activeTab === 'standings' ? 'active' : ''}" data-tab="standings">
             <span>👑 Pro Standings & MVPs</span>
           </button>
+          <button class="tournament-nav-tab share-tournament-tab-btn" id="btn-share-tournament" title="Copy Canonical Tournament Permalink">
+            <span>🔗 Share Arena</span>
+          </button>
           <button class="tournament-nav-tab launch-derivatives-tab-btn" id="btn-jump-to-derivatives" title="Open Dedicated Pump Derivatives Trading Exchange Page">
             <span>🚀 Open Pump Derivatives Page ($MC) ➔</span>
           </button>
@@ -1491,17 +1496,38 @@ export class BattleRoyaleManager {
     });
 
     // Tab switching
-    this.mountContainer.querySelectorAll('.tournament-nav-tab').forEach(tabBtn => {
+    this.mountContainer.querySelectorAll('.tournament-nav-tab[data-tab]').forEach(tabBtn => {
       tabBtn.addEventListener('click', () => {
-        const tab = tabBtn.getAttribute('data-tab') || 'clash';
-        this.activeTab = tab;
-        this.render();
+        const tab = tabBtn.getAttribute('data-tab');
+        if (tab === 'clash' || tab === 'bracket' || tab === 'standings') {
+          this.activeTab = tab;
+          SoundFx.playPop();
+          navigateTo(ROUTES.tournamentSubtab(tab));
+          this.render();
+        }
       });
+    });
+
+    // Share Tournament
+    this.mountContainer.querySelector('#btn-share-tournament')?.addEventListener('click', () => {
+      const canonical = `https://dreambeesai.com${ROUTES.tournamentSubtab(this.activeTab as any)}`;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(canonical);
+        SoundFx.playSuccess();
+        const toast = document.querySelector('#multiplayer-toast-container');
+        if (toast) {
+          const item = document.createElement('div');
+          item.className = 'collab-toast active';
+          item.innerHTML = `<span>🔗</span> Tournament Link Copied!`;
+          toast.appendChild(item);
+          setTimeout(() => item.remove(), 2500);
+        }
+      }
     });
 
     // Jump to Dedicated Pump Derivatives Page Button
     this.mountContainer.querySelector('#btn-jump-to-derivatives')?.addEventListener('click', () => {
-      this.eventBus.emit('open-derivatives', { ticker: '$ORCHID' });
+      navigateTo(ROUTES.derivativeToken('$ORCHID'));
     });
 
     // Rotating derivatives ticker pills click -> Opens Dedicated Derivatives Page
@@ -1509,7 +1535,7 @@ export class BattleRoyaleManager {
       pill.addEventListener('click', () => {
         const ticker = pill.getAttribute('data-ticker');
         SoundFx.playPop();
-        this.eventBus.emit('open-derivatives', { ticker: ticker || '$ORCHID' });
+        navigateTo(ROUTES.derivativeToken(ticker || '$ORCHID'));
       });
     });
 
@@ -1654,6 +1680,7 @@ export class BattleRoyaleManager {
       if (this.nitroIntervalB) clearInterval(this.nitroIntervalB);
       if (this.highOctaneFx) this.highOctaneFx.stop();
       this.eventBus.emit('exit-tournament');
+      navigateTo(ROUTES.room('mainstream'));
     });
   }
 }

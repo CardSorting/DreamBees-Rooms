@@ -4,6 +4,7 @@
 
 import { Artwork, IEventBus } from '../types/index';
 import { SoundFx } from './soundFx';
+import { updateSearchParam } from '../lib/navigation';
 
 export function renderMasonryGrid(
   container: HTMLElement | null,
@@ -53,7 +54,9 @@ export function createMasonryCard(
 
   card.innerHTML = `
     <div class="card-media-wrapper ${aspectClass}">
-      <img src="${art.image}" alt="${escapeHtml(art.prompt)}" class="card-image" loading="lazy" />
+      <a href="/art/${art.id}" class="card-media-anchor" data-art-id="${art.id}">
+        <img src="${art.image}" alt="${escapeHtml(art.prompt)}" class="card-image" loading="lazy" />
+      </a>
 
       <!-- Art Director Curator Favor Seal -->
       ${hasFavor ? `
@@ -167,16 +170,27 @@ export function createMasonryCard(
     eventBus.emit('bestow-favor', { art });
   });
 
-  // 4. Lightbox Zoom
+  // 4. Hybrid Lightbox Modal / Standalone Permalink Navigation
+  const openArtwork = (e: MouseEvent) => {
+    // If Cmd/Ctrl key is held or middle click, preserve native browser new-tab behavior to /art/[id]!
+    if (e.metaKey || e.ctrlKey || e.button === 1) {
+      return;
+    }
+    e.preventDefault();
+    updateSearchParam('art', String(art.id), false);
+    eventBus.emit('open-modal', { modal: 'lightbox', art });
+  };
+
+  card.querySelector('.card-media-anchor')?.addEventListener('click', openArtwork as any);
   card.querySelector('.zoom-btn')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    eventBus.emit('open-modal', { modal: 'lightbox', art });
+    openArtwork(e as any);
   });
 
   card.addEventListener('click', (e) => {
     const target = e.target as HTMLElement | null;
-    if (!target?.closest('button')) {
-      eventBus.emit('open-modal', { modal: 'lightbox', art });
+    if (!target?.closest('button') && !target?.closest('a')) {
+      openArtwork(e);
     }
   });
 

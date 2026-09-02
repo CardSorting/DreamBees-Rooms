@@ -6,6 +6,8 @@
 import { SoundFx } from './soundFx';
 import { IEventBus } from '../types/index';
 import { DerivativesManager } from './derivativesManager';
+import { ROUTES } from '../lib/routes';
+import { navigateTo, updateSearchParam } from '../lib/navigation';
 
 export interface WatchedArtwork {
   id: string;
@@ -32,6 +34,14 @@ export class WatchlistManager {
   render(container?: HTMLElement): void {
     if (container) this.mountContainer = container;
     if (!this.mountContainer) return;
+
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search);
+      const tab = urlParams.get('tab');
+      if (tab && ['all', 'tokens', 'artworks'].includes(tab)) {
+        this.activeTab = tab as any;
+      }
+    }
 
     const allTokens = Object.values(this.derivativesManager?.tokens || {});
     const watchlistTokens = allTokens.filter(t => this.derivativesManager?.watchlist?.has(t.ticker));
@@ -65,9 +75,14 @@ export class WatchlistManager {
             <h1 class="watchlist-title">🔖 Watchlist & Bookmarks</h1>
             <p class="watchlist-subtitle">Real-time live monitoring of your starred tokens, winning coins, and saved latent artworks.</p>
           </div>
-          <div class="watchlist-stats-pill">
-            <span class="star-icon">⭐</span>
-            <span><b>${watchlistTokens.length}</b> Watched Coins</span>
+          <div class="watchlist-header-actions" style="display: flex; align-items: center; gap: 10px;">
+            <button class="x-share-profile-btn" id="btn-share-watchlist" title="Copy Canonical Watchlist Permalink">
+              <span>🔗 Share</span>
+            </button>
+            <div class="watchlist-stats-pill">
+              <span class="star-icon">⭐</span>
+              <span><b>${watchlistTokens.length}</b> Watched Coins</span>
+            </div>
           </div>
         </div>
 
@@ -175,13 +190,31 @@ export class WatchlistManager {
   attachHandlers(): void {
     if (!this.mountContainer) return;
 
-    // Tabs
+    // Filter Tabs
     this.mountContainer.querySelectorAll('.watchlist-tab').forEach(tab => {
       tab.addEventListener('click', () => {
         this.activeTab = (tab.getAttribute('data-tab') as 'all' | 'tokens' | 'artworks') || 'all';
         SoundFx.playPop();
+        updateSearchParam('tab', this.activeTab === 'all' ? null : this.activeTab, false);
         this.render();
       });
+    });
+
+    // Share Watchlist
+    this.mountContainer.querySelector('#btn-share-watchlist')?.addEventListener('click', () => {
+      const canonical = `https://dreambeesai.com${ROUTES.watchlist({ tab: this.activeTab === 'all' ? undefined : this.activeTab })}`;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(canonical);
+        SoundFx.playSuccess();
+        const toast = document.querySelector('#multiplayer-toast-container');
+        if (toast) {
+          const item = document.createElement('div');
+          item.className = 'collab-toast active';
+          item.innerHTML = `<span>🔗</span> Watchlist Link Copied!`;
+          toast.appendChild(item);
+          setTimeout(() => item.remove(), 2500);
+        }
+      }
     });
 
     // Click card -> Jump to dedicated coin page
@@ -191,7 +224,7 @@ export class WatchlistManager {
         if (target?.closest('.watchlist-unstar-btn')) return;
         const ticker = card.getAttribute('data-ticker');
         if (ticker) {
-          this.eventBus.emit('open-derivatives', { ticker });
+          navigateTo(ROUTES.derivativeToken(ticker));
         }
       });
     });

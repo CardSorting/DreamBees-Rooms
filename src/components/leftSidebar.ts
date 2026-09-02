@@ -2,30 +2,42 @@
  * DreamBees Rooms - Twitter/X Style Left Navigation Sidebar
  * 
  * Clean Primary Navigation:
- * - 🌐 Global Stream (Main public feed)
- * - ⭐ Watchlist (Bookmarked coins & saved art)
- * - ⚔️ Battle Royale (Tournament arena)
- * - 🚀 Derivatives (Pump.fun exchange)
- * - 👛 Wallet (Web3 Studio Vault & Treasury)
- * - 👑 Prestige (890 REP • Sovereign #2)
- * - 🎙️ Spaces (Live stage audio space)
+ * - 🌐 Global Stream (/rooms/mainstream)
+ * - ⭐ Watchlist (/watchlist)
+ * - ⚔️ Battle Royale (/tournament)
+ * - 🚀 Derivatives (/derivatives)
+ * - 👛 Wallet (/wallet)
+ * - 👑 Prestige (Leaderboard Modal)
+ * - 🎙️ Spaces (Live stage audio space drawer)
  * - 💬 Chat / Stage (Team drawer toggle)
- * - 👤 Profile (User portfolio & artworks)
+ * - 👤 Profile (/profile / /u/LeadDesigner)
  * - Left-Sidebar Interactive Wallet Card Widget
  * - Bottom User Profile & Collaborator Pill
  */
 
 import { Room, IEventBus } from '../types/index';
+import { ROUTES } from '../lib/routes';
+import { navigateTo, updateSearchParam } from '../lib/navigation';
 
 export function renderLeftSidebar(
   container: HTMLElement | null,
   room: Room | null,
   eventBus: IEventBus,
-  walletManager?: any
+  walletManager?: any,
+  currentPath = '/rooms/mainstream'
 ): void {
   if (!container) return;
 
   const currentRoomId = room?.id || 'mainstream';
+  const path = currentPath || (typeof window !== 'undefined' ? window.location.pathname : '/rooms/mainstream');
+
+  const isStreamActive = path.startsWith('/rooms') || path === '/' || path === '/stream';
+  const isWatchlistActive = path.startsWith('/watchlist');
+  const isBattleActive = path.startsWith('/tournament');
+  const isDerivativesActive = path.startsWith('/derivatives');
+  const isWalletActive = path.startsWith('/wallet');
+  const isProfileActive = path.startsWith('/profile') || path.startsWith('/u/');
+
   const collaborators = room?.collaborators || [
     { name: 'Kai Takahashi', role: '3D Artist', avatarEmoji: '🧑‍🚀', avatarColor: '#6366f1', status: 'exploring', tag: 'kai' },
     { name: 'Elena Vance', role: 'Art Director', avatarEmoji: '👩‍🎨', avatarColor: '#ec4899', status: 'remixing', tag: 'elena' },
@@ -41,43 +53,43 @@ export function renderLeftSidebar(
       <!-- 1. Top Brand Logo & Header Row (54px Baseline) -->
       <div class="x-sidebar-top">
         <div class="x-sidebar-header">
-          <button class="x-logo-btn" id="x-nav-brand-logo" title="DreamBees Global Public Stream">
+          <a href="${ROUTES.room('mainstream')}" class="x-logo-btn" id="x-nav-brand-logo" title="DreamBees Global Public Stream">
             <span class="x-logo-icon">🐝</span>
-          </button>
+          </a>
         </div>
 
-        <!-- 2. Primary Navigation Links -->
+        <!-- 2. Primary Navigation Links (Semantic Anchors with Full Routing) -->
         <nav class="x-nav-menu">
           <!-- 1. Global Public Stream -->
-          <button class="x-nav-link ${currentRoomId === 'mainstream' ? 'active' : ''}" id="x-nav-global-stream" title="Global Public Stream">
+          <a href="${ROUTES.room('mainstream')}" class="x-nav-link ${isStreamActive ? 'active' : ''}" id="x-nav-global-stream" title="Global Public Stream">
             <span class="x-nav-icon">🌐</span>
             <span class="x-nav-label">Global Stream</span>
-          </button>
+          </a>
 
           <!-- 2. Watchlist -->
-          <button class="x-nav-link" id="x-nav-watchlist" title="Starred Coins & Saved Artworks">
+          <a href="${ROUTES.watchlist()}" class="x-nav-link ${isWatchlistActive ? 'active' : ''}" id="x-nav-watchlist" title="Starred Coins & Saved Artworks">
             <span class="x-nav-icon">⭐</span>
             <span class="x-nav-label">Watchlist</span>
-          </button>
+          </a>
 
           <!-- 3. Battle Royale -->
-          <button class="x-nav-link highlight-red" id="x-nav-battle" title="Single Elimination Battle Royale Arena">
+          <a href="${ROUTES.tournament()}" class="x-nav-link highlight-red ${isBattleActive ? 'active' : ''}" id="x-nav-battle" title="Single Elimination Battle Royale Arena">
             <span class="x-nav-icon">⚔️</span>
             <span class="x-nav-label">Battle Royale</span>
-          </button>
+          </a>
 
           <!-- 4. Pump Derivatives ($MC) -->
-          <button class="x-nav-link highlight-green" id="x-nav-derivatives" title="Pump Derivatives ($MC) Exchange">
+          <a href="${ROUTES.derivatives()}" class="x-nav-link highlight-green ${isDerivativesActive ? 'active' : ''}" id="x-nav-derivatives" title="Pump Derivatives ($MC) Exchange">
             <span class="x-nav-icon">🚀</span>
             <span class="x-nav-label">Derivatives</span>
-          </button>
+          </a>
 
           <!-- 5. Studio Web3 Wallet -->
-          <button class="x-nav-link" id="x-nav-wallet" title="Studio Web3 Wallet & Treasury">
+          <a href="${ROUTES.wallet()}" class="x-nav-link ${isWalletActive ? 'active' : ''}" id="x-nav-wallet" title="Studio Web3 Wallet & Treasury">
             <span class="x-nav-icon">👛</span>
             <span class="x-nav-label">Wallet</span>
             <span class="x-nav-badge-pill wallet-badge" id="x-nav-wallet-badge">${walletState ? `$${Math.round(walletState.cashBalanceUsd).toLocaleString()}` : '$2,450'}</span>
-          </button>
+          </a>
 
           <!-- 6. Prestige & REP -->
           <button class="x-nav-link" id="x-nav-prestige" title="Social Hierarchy & Reputation Favor">
@@ -101,10 +113,10 @@ export function renderLeftSidebar(
           </button>
 
           <!-- 9. User Profile -->
-          <button class="x-nav-link" id="x-nav-profile" title="View Your Profile & Portfolio">
+          <a href="${ROUTES.profile()}" class="x-nav-link ${isProfileActive ? 'active' : ''}" id="x-nav-profile" title="View Your Profile & Portfolio">
             <span class="x-nav-icon">👤</span>
             <span class="x-nav-label">Profile</span>
-          </button>
+          </a>
         </nav>
 
         <!-- 3. Left-Sidebar Interactive Wallet Card Widget -->
@@ -139,7 +151,7 @@ export function renderLeftSidebar(
 
       <!-- 4. Bottom User Profile & Collaborators Pill (X.com Account Row Style) -->
       <div class="x-sidebar-bottom">
-        <div class="x-account-row-pill" id="x-account-profile-btn" title="View Profile">
+        <a href="${ROUTES.profile()}" class="x-account-row-pill" id="x-account-profile-btn" title="View Profile">
           <div class="x-account-left">
             <div class="x-account-avatar" style="background: #0284c7;">
               <span>🧑</span>
@@ -151,7 +163,7 @@ export function renderLeftSidebar(
             </div>
           </div>
           <span class="x-account-more-icon" id="x-collaborators-dots-btn" title="Toggle Active Mesh List">•••</span>
-        </div>
+        </a>
 
         <!-- Collaborators Dropup Menu -->
         <div class="x-collaborators-dropup" id="x-collaborators-dropup" style="display: none;">
@@ -177,48 +189,45 @@ export function renderLeftSidebar(
     </div>
   `;
 
-  // Attach Navigation Event Handlers
-  container.querySelector('#x-nav-brand-logo')?.addEventListener('click', () => {
+  // Attach Navigation Event Handlers with Client-Side Smooth Routing
+  const handleLinkClick = (selector: string, url: string, extraAction?: () => void) => {
+    const el = container.querySelector(selector);
+    el?.addEventListener('click', (e: any) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return; // Allow native open in new tab
+      e.preventDefault();
+      navigateTo(url);
+      if (extraAction) extraAction();
+    });
+  };
+
+  handleLinkClick('#x-nav-brand-logo', ROUTES.room('mainstream'));
+  handleLinkClick('#x-nav-global-stream', ROUTES.room('mainstream'), () => {
     eventBus.emit('switch-room', { roomId: 'mainstream' });
     eventBus.emit('exit-tournament');
   });
+  handleLinkClick('#x-nav-watchlist', ROUTES.watchlist());
+  handleLinkClick('#x-nav-battle', ROUTES.tournament());
+  handleLinkClick('#x-nav-derivatives', ROUTES.derivatives());
+  handleLinkClick('#x-nav-wallet', ROUTES.wallet());
+  handleLinkClick('#x-nav-profile', ROUTES.profile());
+  handleLinkClick('#x-account-profile-btn', ROUTES.profile());
 
-  container.querySelector('#x-nav-global-stream')?.addEventListener('click', () => {
-    eventBus.emit('switch-room', { roomId: 'mainstream' });
-    eventBus.emit('exit-tournament');
-  });
-
-  container.querySelector('#x-nav-watchlist')?.addEventListener('click', () => {
-    eventBus.emit('open-watchlist');
-  });
-
-  container.querySelector('#x-nav-battle')?.addEventListener('click', () => {
-    eventBus.emit('open-tournament');
-  });
-
-  container.querySelector('#x-nav-derivatives')?.addEventListener('click', () => {
-    eventBus.emit('open-derivatives', { ticker: '$QCAT' });
-  });
-
-  // Wallet Nav Click
-  container.querySelector('#x-nav-wallet')?.addEventListener('click', () => {
-    eventBus.emit('open-wallet');
-  });
-
-  container.querySelector('#x-nav-prestige')?.addEventListener('click', () => {
+  // Prestige Nav -> URL-driven leaderboard modal
+  container.querySelector('#x-nav-prestige')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    updateSearchParam('modal', 'leaderboard', false);
     eventBus.emit('open-modal', { modal: 'leaderboard' });
   });
 
-  container.querySelector('#x-nav-spaces')?.addEventListener('click', () => {
+  // Drawer toggles
+  container.querySelector('#x-nav-spaces')?.addEventListener('click', (e) => {
+    e.preventDefault();
     eventBus.emit('toggle-side-chat');
   });
 
-  container.querySelector('#x-nav-chat')?.addEventListener('click', () => {
+  container.querySelector('#x-nav-chat')?.addEventListener('click', (e) => {
+    e.preventDefault();
     eventBus.emit('toggle-side-chat');
-  });
-
-  container.querySelector('#x-nav-profile')?.addEventListener('click', () => {
-    eventBus.emit('open-profile');
   });
 
   // Wallet Card Click -> Opens full Wallet Page
@@ -227,20 +236,20 @@ export function renderLeftSidebar(
     if (target?.closest('#x-wallet-card-copy-addr') || target?.closest('#x-wallet-card-deposit-btn') || target?.closest('#x-wallet-card-send-btn')) {
       return;
     }
-    eventBus.emit('open-wallet');
+    navigateTo(ROUTES.wallet());
   });
 
   // Wallet Card Deposit Button -> Opens wallet page and deposits simulated funds
   container.querySelector('#x-wallet-card-deposit-btn')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    eventBus.emit('open-wallet');
+    navigateTo(ROUTES.wallet({ action: 'deposit' }));
     eventBus.emit('wallet-deposit-request', { amount: 100 });
   });
 
-  // Wallet Card Send Button -> Opens wallet page
+  // Wallet Card Send Button -> Opens wallet page with send action
   container.querySelector('#x-wallet-card-send-btn')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    eventBus.emit('open-wallet');
+    navigateTo(ROUTES.wallet({ action: 'send' }));
   });
 
   // Copy Address Button
@@ -284,17 +293,11 @@ export function renderLeftSidebar(
     }
   });
 
-  // User Profile Account row click
-  container.querySelector('#x-account-profile-btn')?.addEventListener('click', (e) => {
-    const target = e.target as HTMLElement | null;
-    if (target?.closest('#x-collaborators-dots-btn')) return;
-    eventBus.emit('open-profile');
-  });
-
   const dotsBtn = container.querySelector('#x-collaborators-dots-btn');
   const dropup = container.querySelector('#x-collaborators-dropup') as HTMLElement | null;
 
   dotsBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
     e.stopPropagation();
     if (dropup) {
       dropup.style.display = dropup.style.display === 'none' ? 'flex' : 'none';

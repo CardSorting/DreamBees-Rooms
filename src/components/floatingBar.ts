@@ -4,6 +4,8 @@
  */
 
 import { Room, Artwork, Author, IEventBus } from '../types/index';
+import { ROUTES } from '../lib/routes';
+import { SoundFx } from './soundFx';
 
 export function renderFloatingBar(
   container: HTMLElement | null,
@@ -83,6 +85,11 @@ export function renderFloatingBar(
             <button class="aspect-btn ${selectedAspect === '9:16' ? 'active' : ''}" data-aspect="9:16">9:16</button>
           </div>
 
+          <!-- Share Prompt Seed Button -->
+          <button class="dock-share-seed-btn" id="dock-share-seed-btn" title="Copy Shareable Prompt Seed URL">
+            <span>🔗</span>
+          </button>
+
           <!-- Submit Button -->
           <button class="dock-submit-btn" id="dock-submit-btn">
             <span>${activeRemixArt ? '⚡ Remix' : '🚀 Generate'}</span>
@@ -95,6 +102,36 @@ export function renderFloatingBar(
     const input = container.querySelector('#dock-prompt-input') as HTMLInputElement | null;
     const submitBtn = container.querySelector('#dock-submit-btn') as HTMLButtonElement | null;
     const dismissBtn = container.querySelector('#dismiss-dock-remix') as HTMLButtonElement | null;
+
+    // URL Seed Prompt Ingestion (?prompt=...)
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search);
+      const seedPrompt = urlParams.get('prompt');
+      if (seedPrompt && input && !input.value) {
+        input.value = decodeURIComponent(seedPrompt);
+      }
+    }
+
+    // Share Seed URL
+    container.querySelector('#dock-share-seed-btn')?.addEventListener('click', () => {
+      if (!input || !room) return;
+      const text = input.value.trim();
+      const shareUrl = text
+        ? `https://dreambeesai.com${ROUTES.room(room.id)}?prompt=${encodeURIComponent(text)}`
+        : `https://dreambeesai.com${ROUTES.room(room.id)}`;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(shareUrl);
+        SoundFx.playSuccess();
+        const toast = document.querySelector('#multiplayer-toast-container');
+        if (toast) {
+          const item = document.createElement('div');
+          item.className = 'collab-toast active';
+          item.innerHTML = `<span>🔗</span> Seed Link Copied!`;
+          toast.appendChild(item);
+          setTimeout(() => item.remove(), 2500);
+        }
+      }
+    });
 
     // Dismiss remix
     dismissBtn?.addEventListener('click', () => {

@@ -16,6 +16,8 @@
 import { SoundFx } from './soundFx';
 import { IEventBus, Artwork, Author } from '../types/index';
 import { PrestigeManager } from './prestigeManager';
+import { ROUTES, normalizeTicker } from '../lib/routes';
+import { navigateTo, updateSearchParam } from '../lib/navigation';
 
 export interface TokenHolder {
   rank: number;
@@ -309,7 +311,14 @@ export class DerivativesManager {
   }
 
   getActiveToken(): PumpToken {
-    return this.tokens[this.activeTicker] || this.tokens['$QCAT'] || this.tokens['$AI'];
+    if (this.tokens[this.activeTicker]) return this.tokens[this.activeTicker];
+    const normalized = (this.activeTicker || '').replace(/^\$/, '').toLowerCase();
+    for (const [k, v] of Object.entries(this.tokens)) {
+      if (k.replace(/^\$/, '').toLowerCase() === normalized || v.symbol.toLowerCase() === normalized) {
+        return v;
+      }
+    }
+    return this.tokens['$QCAT'] || this.tokens['$AI'];
   }
 
   // Live price fluctuation ticker
@@ -442,6 +451,26 @@ export class DerivativesManager {
   render(container?: HTMLElement): void {
     if (container) this.mountContainer = container;
     if (!this.mountContainer) return;
+
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search);
+      const tf = urlParams.get('timeframe');
+      if (tf && ['1m', '1D', '5D', '1M'].includes(tf)) {
+        this.coinChartTimeframe = tf;
+      }
+      const st = urlParams.get('subtab');
+      if (st && ['holders', 'trades'].includes(st)) {
+        this.coinBottomTab = st as any;
+      }
+      const q = urlParams.get('q');
+      if (q) {
+        this.searchQuery = q;
+      }
+      const filter = urlParams.get('filter');
+      if (filter && ['volume', 'picks', 'gainers', 'watchlist'].includes(filter)) {
+        this.activeFilter = filter;
+      }
+    }
 
     if (this.viewMode === 'coin') {
       this.mountContainer.innerHTML = this.renderCoinPageView();
@@ -583,6 +612,9 @@ export class DerivativesManager {
             </button>
             <button class="coin-header-icon-btn ${isStarred ? 'starred' : ''}" id="btn-coin-star" title="Add to Watchlist">
               ${isStarred ? '★' : '☆'}
+            </button>
+            <button class="coin-header-icon-btn" id="btn-coin-share" title="Copy Canonical Terminal Permalink">
+              🔗
             </button>
           </div>
         </div>
@@ -827,6 +859,7 @@ export class DerivativesManager {
     searchInput?.addEventListener('input', (e) => {
       const target = e.target as HTMLInputElement;
       this.searchQuery = target.value;
+      updateSearchParam('q', this.searchQuery ? this.searchQuery : null, false);
       this.render();
       const newInput = this.mountContainer?.querySelector('#cb-search-input') as HTMLInputElement | null;
       if (newInput) {
@@ -835,13 +868,29 @@ export class DerivativesManager {
       }
     });
 
+    this.mountContainer.querySelector('#btn-clear-search')?.addEventListener('click', () => {
+      this.searchQuery = '';
+      updateSearchParam('q', null, false);
+      SoundFx.playPop();
+      this.render();
+    });
+
     // 2. Filter Pills in Grid
     this.mountContainer.querySelectorAll('.cb-filter-pill').forEach(pill => {
       pill.addEventListener('click', () => {
         this.activeFilter = pill.getAttribute('data-filter') || 'volume';
         SoundFx.playPop();
+        updateSearchParam('filter', this.activeFilter === 'volume' ? null : this.activeFilter, false);
         this.render();
       });
+    });
+
+    // 2b. Quick Navigation Return Buttons
+    this.mountContainer.querySelector('#btn-return-tournament')?.addEventListener('click', () => {
+      navigateTo(ROUTES.tournament());
+    });
+    this.mountContainer.querySelector('#btn-return-rooms')?.addEventListener('click', () => {
+      navigateTo(ROUTES.room('mainstream'));
     });
 
     // 3. Trending Pill Click -> Opens Dedicated Coin Page
@@ -853,6 +902,7 @@ export class DerivativesManager {
           this.activeTicker = ticker;
           this.viewMode = 'coin';
           SoundFx.playPop();
+          navigateTo(ROUTES.derivativeToken(ticker));
           this.render();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         } else if (search) {
@@ -871,6 +921,7 @@ export class DerivativesManager {
           this.activeTicker = ticker;
           this.viewMode = 'coin';
           SoundFx.playPop();
+          navigateTo(ROUTES.derivativeToken(ticker));
           this.render();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -878,9 +929,11 @@ export class DerivativesManager {
     });
 
     // 5. Coin Page: Back to Grid Button
-    this.mountContainer.querySelector('#coin-back-to-grid-btn')?.addEventListener('click', () => {
+    this.mountContainer.querySelector('#coin-back-to-grid-btn')?.addEventListener('click', (e) => {
+      e.preventDefault();
       this.viewMode = 'grid';
       SoundFx.playPop();
+      navigateTo(ROUTES.derivatives());
       this.render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
@@ -916,11 +969,31 @@ export class DerivativesManager {
       this.render();
     });
 
+    // 8b. Coin Page: Share Terminal Link Action
+    this.mountContainer.querySelector('#btn-coin-share')?.addEventListener('click', () => {
+      const token = this.getActiveToken();
+      const cleanTicker = normalizeTicker(token.ticker);
+      const canonical = `https://dreambeesai.com${ROUTES.derivativeToken(cleanTicker, { timeframe: this.coinChartTimeframe as any })}`;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(canonical);
+        SoundFx.playSuccess();
+        const toast = document.querySelector('#multiplayer-toast-container');
+        if (toast) {
+          const item = document.createElement('div');
+          item.className = 'collab-toast active';
+          item.innerHTML = `<span>🔗</span> Terminal Link Copied!`;
+          toast.appendChild(item);
+          setTimeout(() => item.remove(), 2500);
+        }
+      }
+    });
+
     // 9. Coin Page: Timeframe Selector
     this.mountContainer.querySelectorAll('.tf-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         this.coinChartTimeframe = btn.getAttribute('data-tf') || '1m';
         SoundFx.playPop();
+        updateSearchParam('timeframe', this.coinChartTimeframe, false);
         this.render();
       });
     });
@@ -930,6 +1003,7 @@ export class DerivativesManager {
       btn.addEventListener('click', () => {
         this.coinBottomTab = (btn.getAttribute('data-subtab') as 'holders' | 'trades') || 'holders';
         SoundFx.playPop();
+        updateSearchParam('subtab', this.coinBottomTab, false);
         this.render();
       });
     });

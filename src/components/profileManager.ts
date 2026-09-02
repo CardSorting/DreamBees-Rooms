@@ -7,6 +7,8 @@ import { SoundFx } from './soundFx';
 import { IEventBus } from '../types/index';
 import { PrestigeManager } from './prestigeManager';
 import { DerivativesManager } from './derivativesManager';
+import { ROUTES } from '../lib/routes';
+import { navigateTo, updateSearchParam } from '../lib/navigation';
 
 export class ProfileManager {
   eventBus: IEventBus;
@@ -79,6 +81,9 @@ export class ProfileManager {
             </div>
             
             <div class="x-profile-actions">
+              <button class="x-share-profile-btn" id="btn-share-profile" title="Copy Canonical Profile Link">
+                <span>🔗 Share</span>
+              </button>
               <button class="x-edit-profile-btn" id="btn-edit-profile">
                 Edit profile
               </button>
@@ -104,7 +109,7 @@ export class ProfileManager {
               <span>📍</span> <span>DreamBees Studio Mesh</span>
             </div>
             <div class="x-meta-chip">
-              <span>🔗</span> <a href="#" class="x-meta-link">dreambees.ai/@you</a>
+              <span>🔗</span> <a href="/u/LeadDesigner" class="x-meta-link">dreambeesai.com/u/LeadDesigner</a>
             </div>
             <div class="x-meta-chip">
               <span>📅</span> <span>Joined August 2026</span>
@@ -277,15 +282,37 @@ export class ProfileManager {
     if (!this.mountContainer) return;
 
     // Back button
-    this.mountContainer.querySelector('#profile-back-btn')?.addEventListener('click', () => {
+    this.mountContainer.querySelector('#profile-back-btn')?.addEventListener('click', (e) => {
+      e.preventDefault();
       this.eventBus.emit('exit-tournament');
+      navigateTo(ROUTES.room('mainstream'));
+    });
+
+    // Share Profile Action
+    this.mountContainer.querySelector('#btn-share-profile')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      const canonical = `https://dreambeesai.com${ROUTES.creatorProfile('LeadDesigner', this.activeProfileTab)}`;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(canonical);
+        SoundFx.playSuccess();
+        const toast = document.querySelector('#multiplayer-toast-container');
+        if (toast) {
+          const item = document.createElement('div');
+          item.className = 'collab-toast active';
+          item.innerHTML = `<span>🔗</span> Profile Link Copied!`;
+          toast.appendChild(item);
+          setTimeout(() => item.remove(), 2500);
+        }
+      }
     });
 
     // Profile Tabs
     this.mountContainer.querySelectorAll('.x-profile-tab').forEach(tab => {
       tab.addEventListener('click', () => {
-        this.activeProfileTab = (tab.getAttribute('data-tab') as 'artworks' | 'tokens' | 'trophies' | 'likes') || 'artworks';
+        const selectedTab = (tab.getAttribute('data-tab') as 'artworks' | 'tokens' | 'trophies' | 'likes') || 'artworks';
+        this.activeProfileTab = selectedTab;
         SoundFx.playPop();
+        updateSearchParam('tab', selectedTab);
         this.render();
       });
     });
@@ -295,7 +322,7 @@ export class ProfileManager {
       btn.addEventListener('click', () => {
         const ticker = btn.getAttribute('data-trade-ticker');
         if (ticker) {
-          this.eventBus.emit('open-derivatives', { ticker });
+          navigateTo(ROUTES.derivativeToken(ticker));
         }
       });
     });
