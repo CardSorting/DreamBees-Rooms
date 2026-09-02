@@ -351,46 +351,52 @@
 
 /* --------------------------------------------------------------------------
    Layout Offset Adjustments for X-Style Sidebar (3-Column Architecture)
+   Unconditionally offset by 210px fixed sidebar across all viewports
    -------------------------------------------------------------------------- */
-@media (min-width: 900px) {
-  .room-top-header {
-    margin-left: 210px;
-    width: calc(100% - 210px);
-    transition: width 0.22s ease, margin-right 0.22s ease, margin-left 0.22s ease;
-  }
+.room-top-header {
+  margin-left: 210px;
+  width: calc(100% - 210px);
+  transition: width 0.22s ease, margin-right 0.22s ease, margin-left 0.22s ease;
+  box-sizing: border-box;
+}
 
-  .masonry-viewport,
-  .tournament-arena-viewport,
-  .derivatives-exchange-viewport,
-  .watchlist-viewport,
-  .profile-viewport,
-  .wallet-viewport {
-    margin-left: 210px !important;
-    width: calc(100% - 210px) !important;
-    padding-left: 20px !important;
-    padding-right: 20px !important;
-    transition: width 0.22s ease, margin-right 0.22s ease, margin-left 0.22s ease;
-    box-sizing: border-box;
-  }
+.masonry-viewport,
+.tournament-arena-viewport,
+.tournament-hub-viewport,
+.friendly-arena-viewport,
+.derivatives-exchange-viewport,
+.watchlist-viewport,
+.profile-viewport,
+.wallet-viewport {
+  margin-left: 210px !important;
+  width: calc(100% - 210px) !important;
+  max-width: calc(100vw - 210px) !important;
+  padding-left: 20px !important;
+  padding-right: 20px !important;
+  transition: width 0.22s ease, margin-right 0.22s ease, margin-left 0.22s ease;
+  box-sizing: border-box;
+}
 
-  body.has-right-sidebar .room-top-header {
-    margin-right: 280px;
-    width: calc(100% - 210px - 280px);
-  }
+body.has-right-sidebar .room-top-header {
+  margin-right: 280px;
+  width: calc(100% - 210px - 280px);
+}
 
-  body.has-right-sidebar .masonry-viewport,
-  body.has-right-sidebar .tournament-arena-viewport,
-  body.has-right-sidebar .derivatives-exchange-viewport,
-  body.has-right-sidebar .watchlist-viewport,
-  body.has-right-sidebar .profile-viewport,
-  body.has-right-sidebar .wallet-viewport {
-    margin-right: 280px !important;
-    width: calc(100% - 210px - 280px) !important;
-  }
+body.has-right-sidebar .masonry-viewport,
+body.has-right-sidebar .tournament-arena-viewport,
+body.has-right-sidebar .tournament-hub-viewport,
+body.has-right-sidebar .friendly-arena-viewport,
+body.has-right-sidebar .derivatives-exchange-viewport,
+body.has-right-sidebar .watchlist-viewport,
+body.has-right-sidebar .profile-viewport,
+body.has-right-sidebar .wallet-viewport {
+  margin-right: 280px !important;
+  width: calc(100% - 210px - 280px) !important;
+  max-width: calc(100vw - 210px - 280px) !important;
+}
 
-  body.has-right-sidebar .floating-dock-wrapper {
-    left: 210px;
-    right: 280px;
-    justify-content: center;
-  }
+body.has-right-sidebar .floating-dock-wrapper {
+  left: 210px;
+  right: 280px;
+  justify-content: center;
 }

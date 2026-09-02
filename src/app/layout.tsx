@@ -12,6 +12,7 @@ import '../styles/side-chat.css';
 import '../styles/spaces.css';
 import '../styles/prestige.css';
 import '../styles/battleRoyale.css';
+import '../styles/tournamentHub.css';
 import '../styles/derivativesMarket.css';
 import '../styles/left-sidebar.css';
 import '../styles/profile-watchlist.css';

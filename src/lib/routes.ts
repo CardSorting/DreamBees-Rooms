@@ -11,11 +11,13 @@ export interface RoomQueryParams {
 }
 
 export interface TournamentQueryParams {
-  tab?: 'clash' | 'bracket' | 'standings' | 'analysis' | string;
-  speed?: 'bullet' | 'blitz' | 'rapid' | string;
-  round?: 'quarterFinals' | 'semiFinals' | 'grandFinal' | string;
-  match?: string | number;
+  tab?: 'clash' | 'bracket' | 'predictions' | 'derivatives' | 'standings' | string;
+  speed?: 'blitz' | 'rapid' | 'standard' | string;
+  match?: string;
   modal?: string;
+  room?: string;
+  opponent?: string;
+  role?: 'audience' | 'challenger' | string;
 }
 
 export interface DerivativesQueryParams {
@@ -107,13 +109,29 @@ export const ROUTES = {
   tournament: (query?: TournamentQueryParams) => {
     return `/tournament${buildQueryString(query)}`;
   },
+  tournamentRanked: (tab?: string, query?: TournamentQueryParams) => {
+    if (tab) {
+      const cleanTab = encodeURIComponent(tab);
+      return `/tournament/ranked/${cleanTab}${buildQueryString(query)}`;
+    }
+    return `/tournament/ranked${buildQueryString(query)}`;
+  },
+  tournamentRankedTheme: (query?: TournamentQueryParams) => {
+    return `/tournament/ranked/theme${buildQueryString(query)}`;
+  },
+  tournamentRankedFreestyle: (query?: TournamentQueryParams) => {
+    return `/tournament/ranked/freestyle${buildQueryString(query)}`;
+  },
+  tournamentFriendly: (query?: { room?: string; opponent?: string; [key: string]: any }) => {
+    return `/tournament/friendly${buildQueryString(query)}`;
+  },
   tournamentTab: (tab: string, query?: TournamentQueryParams) => {
     const cleanTab = encodeURIComponent(tab || 'clash');
-    return `/tournament/${cleanTab}${buildQueryString(query)}`;
+    return `/tournament/ranked/${cleanTab}${buildQueryString(query)}`;
   },
   tournamentSubtab: (tab: string, query?: TournamentQueryParams) => {
     const cleanTab = encodeURIComponent(tab || 'clash');
-    return `/tournament/${cleanTab}${buildQueryString(query)}`;
+    return `/tournament/ranked/${cleanTab}${buildQueryString(query)}`;
   },
 
   // 4. Pump Derivatives Market

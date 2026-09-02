@@ -27,6 +27,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     {
+      url: `${PRODUCTION_DOMAIN}/tournament/ranked`,
+      lastModified: now,
+      changeFrequency: 'hourly',
+      priority: 0.9,
+    },
+    {
+      url: `${PRODUCTION_DOMAIN}/tournament/friendly`,
+      lastModified: now,
+      changeFrequency: 'hourly',
+      priority: 0.9,
+    },
+    {
       url: `${PRODUCTION_DOMAIN}/derivatives`,
       lastModified: now,
       changeFrequency: 'always',

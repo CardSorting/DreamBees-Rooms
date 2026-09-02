@@ -36,6 +36,7 @@ export interface CuratorFavor {
 
 export interface Artwork {
   id: number | string;
+  title?: string;
   prompt: string;
   image: string;
   author: Author;

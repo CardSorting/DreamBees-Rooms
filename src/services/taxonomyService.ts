@@ -56,14 +56,13 @@ export class TaxonomyService {
   /** Canonical Static Route Parameter Registries */
   static readonly CREATOR_HANDLES = ['LeadDesigner', 'elena', 'kai', 'mira', 'ren'] as const;
   static readonly TOKEN_TICKERS = ['qcat', 'ai', 'orchid', 'press', 'qi', 'crystal', 'neo', 'cyber'] as const;
-  static readonly TOURNAMENT_TABS = ['clash', 'bracket', 'standings', 'analysis'] as const;
+  static readonly TOURNAMENT_TABS = ['clash', 'bracket', 'standings'] as const;
   static readonly PROFILE_TABS = ['artworks', 'tokens', 'trophies', 'likes'] as const;
 
   static readonly TOURNAMENT_TAB_LABELS: Record<string, string> = {
     clash: 'Live Duel Clash',
     bracket: 'Elimination Bracket & Seeds',
-    standings: 'Grandmaster Leaderboard & APM',
-    analysis: 'Game Review & Prompt Accuracy',
+    standings: 'Esports Mesh Leaderboard & APM Gauge',
   };
 
   static readonly PROFILE_TAB_LABELS: Record<string, string> = {
@@ -390,14 +389,27 @@ export class TaxonomyService {
   /**
    * Battle Royale Tournament Schema (SportsEvent)
    */
-  static getTournamentJsonLd(subtab?: string): SchemaNode {
+  static getTournamentJsonLd(subtab?: string, mode?: string): SchemaNode {
     const cleanSubtab = subtab ? subtab.toLowerCase() : '';
-    const path = cleanSubtab ? `/tournament/${cleanSubtab}` : '/tournament';
+    const cleanMode = mode ? mode.toLowerCase() : '';
+    
+    let path = '/tournament';
+    let eventName = 'Esports Battle Royale Tournament Arena — Challenger Coliseum';
+    let description = 'Single elimination AI latent clashes, friendly room head-to-head duels, and live multi-caster arena.';
+
+    if (cleanMode === 'friendly') {
+      path = '/tournament/friendly';
+      eventName = 'Friendly Head-to-Head Arena — Casual Room Sparring';
+      description = '1v1 peer-to-peer latent generation clashes with creators and collaborators from your style rooms.';
+    } else if (cleanMode === 'ranked' || cleanSubtab) {
+      const tab = cleanSubtab || 'clash';
+      path = `/tournament/ranked/${tab}`;
+      const tabLabel = this.TOURNAMENT_TAB_LABELS[tab] || 'Ranked Pro Match';
+      eventName = `${tabLabel} — Ranked Battle Royale Championship (Paid Credits)`;
+      description = 'High stakes single elimination AI latent championship with 100 Credits entry fee and REP prize pool.';
+    }
+
     const canonical = this.getCanonicalUrl(path);
-    const tabLabel = this.TOURNAMENT_TAB_LABELS[cleanSubtab];
-    const eventName = tabLabel 
-      ? `${tabLabel} — Esports Battle Royale Tournament Arena`
-      : 'Esports Battle Royale Tournament Arena — Single Elimination';
 
     return {
       '@context': 'https://schema.org',
@@ -405,7 +417,7 @@ export class TaxonomyService {
       '@id': `${canonical}#event`,
       url: canonical,
       name: eventName,
-      description: 'Single elimination live duel clashes, real-time APM voting gauge, and esports multi-caster commentary.',
+      description: description,
       startDate: '2026-09-02T00:00:00Z',
       eventStatus: 'https://schema.org/EventScheduled',
       eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',

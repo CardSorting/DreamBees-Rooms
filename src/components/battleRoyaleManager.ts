@@ -405,39 +405,9 @@ export class BattleRoyaleManager {
   }
 
   getSpeedDuration(): number {
-    if (this.roundSpeed === 'bullet') return 10;
-    if (this.roundSpeed === 'blitz') return 25;
-    if (this.roundSpeed === 'rapid') return 60;
-    return 25;
-  }
-
-  setSpeed(speed: string): void {
-    this.roundSpeed = speed;
-    this.timeLeft = this.getSpeedDuration();
-    this.eventBus.emit('battle-royale-updated');
-  }
-
-  startNitroLaser(side: 'A' | 'B'): void {
-    const nitroKey = side === 'A' ? 'nitroIntervalA' : 'nitroIntervalB';
-    if (this[nitroKey]) clearInterval(this[nitroKey]!);
-    SoundFx.playNitroRev();
-
-    this[nitroKey] = setInterval(() => {
-      this.castVote(side);
-      SoundFx.playLaserFire(side === 'A' ? 1.1 : 0.9);
-    }, 100);
-  }
-
-  stopNitroLaser(): void {
-    if (this.nitroIntervalA) {
-      clearInterval(this.nitroIntervalA);
-      this.nitroIntervalA = null;
-    }
-    if (this.nitroIntervalB) {
-      clearInterval(this.nitroIntervalB);
-      this.nitroIntervalB = null;
-    }
-    SoundFx.playShockwaveImpact();
+    if (this.roundSpeed === 'blitz') return 5;
+    if (this.roundSpeed === 'rapid') return 8;
+    return 12;
   }
 
   getCurrentMatch(): BattleMatch | undefined {
@@ -1076,63 +1046,7 @@ export class BattleRoyaleManager {
 
     this.mountContainer.innerHTML = `
       <div class="tournament-arena-wrapper">
-        <!-- 1. Tournament Top Header -->
-        <div class="tournament-top-bar">
-          <div class="tournament-title-group">
-            <span class="tournament-logo-icon">⚔️</span>
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <span class="tournament-title-text">Creative Esports Championship Arena</span>
-                <span class="vote-combo-badge" id="vote-combo-val" style="display: ${this.comboCount >= 2 ? 'inline-flex' : 'none'};">
-                  ⚡ COMBO x${this.comboCount}!
-                </span>
-              </div>
-              <span style="font-size: 11.5px; color: var(--text-secondary);">8 Seeded Pro Visualists • Rapid-Tap Combo Multipliers • High-Frequency Trading</span>
-            </div>
-          </div>
-
-          <div class="tournament-actions-group">
-            <!-- Velocity Speed Mode Selector -->
-            <div class="velocity-speed-shelf">
-              <button class="velocity-speed-btn ${this.roundSpeed === 'blitz' ? 'active' : ''}" data-speed="blitz" title="5-Second Blitz Rounds">⚡ 5s Blitz</button>
-              <button class="velocity-speed-btn ${this.roundSpeed === 'rapid' ? 'active' : ''}" data-speed="rapid" title="8-Second Rapid Rounds">🔥 8s Rapid</button>
-              <button class="velocity-speed-btn ${this.roundSpeed === 'standard' ? 'active' : ''}" data-speed="standard" title="12-Second Standard Match">⏳ 12s Match</button>
-            </div>
-
-            <button class="tournament-submit-art-btn" id="btn-submit-artwork">
-              <span>🛡️</span> Submit My Artwork
-            </button>
-            <span class="tournament-round-pill">${match?.label || 'Match Active'}</span>
-            <button class="tournament-exit-btn" id="tournament-exit-btn">
-              ✕ Exit Arena
-            </button>
-          </div>
-        </div>
-
-        <!-- 3. Continuous Rotating Derivatives Ticker (DexScreener / Pump.fun Style) -->
-        ${this.derivativesManager.renderRotatingTickerHtml()}
-
-        <!-- 4. Tournament Sub-Navigation Tabs Bar (Page Switcher) -->
-        <div class="tournament-nav-tabs-bar">
-          <button class="tournament-nav-tab ${this.activeTab === 'clash' ? 'active' : ''}" data-tab="clash">
-            <span class="tournament-tab-live-dot"></span>
-            <span>⚔️ Live Match Clash</span>
-          </button>
-          <button class="tournament-nav-tab ${this.activeTab === 'bracket' ? 'active' : ''}" data-tab="bracket">
-            <span>🛡️ Bracket Tree (8 Seeded)</span>
-          </button>
-          <button class="tournament-nav-tab ${this.activeTab === 'standings' ? 'active' : ''}" data-tab="standings">
-            <span>👑 Pro Standings & MVPs</span>
-          </button>
-          <button class="tournament-nav-tab share-tournament-tab-btn" id="btn-share-tournament" title="Copy Canonical Tournament Permalink">
-            <span>🔗 Share Arena</span>
-          </button>
-          <button class="tournament-nav-tab launch-derivatives-tab-btn" id="btn-jump-to-derivatives" title="Open Dedicated Pump Derivatives Trading Exchange Page">
-            <span>🚀 Open Pump Derivatives Page ($MC) ➔</span>
-          </button>
-        </div>
-
-        <!-- 5. Dynamic Page Content Body -->
+        <!-- Dynamic Page Content Body -->
         <div class="tournament-page-body">
           ${this.renderActivePageContent(match)}
         </div>
@@ -1671,7 +1585,7 @@ export class BattleRoyaleManager {
       if (this.nitroIntervalB) clearInterval(this.nitroIntervalB);
       if (this.highOctaneFx) this.highOctaneFx.stop();
       this.eventBus.emit('exit-tournament');
-      navigateTo(ROUTES.room('mainstream'));
+      navigateTo(ROUTES.tournament());
     });
   }
 }
