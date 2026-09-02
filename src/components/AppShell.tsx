@@ -29,6 +29,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
+  // Floating dock is only visible on room streams
+  const isRoomPage = pathname.startsWith('/rooms') || pathname === '/' || pathname === '/stream';
+
   // Register router with client-side navigation dispatcher
   useEffect(() => {
     setNavigationRouter(router);
@@ -181,7 +184,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="app-right-sidebar side-chat-drawer" id="side-chat-drawer" ref={sideChatRef} />
 
       {/* Floating Bottom Creation Dock */}
-      <footer className="floating-dock-wrapper" id="floating-dock-wrapper" ref={floatingDockRef} />
+      <footer
+        className="floating-dock-wrapper"
+        id="floating-dock-wrapper"
+        ref={floatingDockRef}
+        style={{ display: isRoomPage ? undefined : 'none' }}
+      />
 
       {/* Global Command Palette & Keyboard Shortcuts Engine */}
       <CommandPalette />
