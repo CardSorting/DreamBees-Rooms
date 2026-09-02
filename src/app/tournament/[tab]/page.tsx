@@ -7,12 +7,6 @@ export function generateStaticParams() {
   return TaxonomyService.getAllTournamentTabs().map(tab => ({ tab }));
 }
 
-const TOURNAMENT_TAB_LABELS: Record<string, string> = {
-  clash: 'Live Duel Clash',
-  bracket: 'Elimination Bracket & Seeds',
-  standings: 'Esports Mesh Leaderboard & APM Gauge',
-};
-
 export async function generateMetadata({
   params,
 }: {
@@ -20,7 +14,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { tab } = await params;
   const cleanTab = (tab || 'clash').toLowerCase();
-  const title = TOURNAMENT_TAB_LABELS[cleanTab] || 'Esports Battle Royale';
+  const title = TaxonomyService.TOURNAMENT_TAB_LABELS[cleanTab] || 'Esports Battle Royale';
   const canonical = TaxonomyService.getCanonicalUrl(`/tournament/${cleanTab}`);
 
   return {
@@ -51,7 +45,7 @@ export default async function TournamentTabRoute({
 }) {
   const { tab } = await params;
   const cleanTab = (tab || 'clash').toLowerCase();
-  const title = TOURNAMENT_TAB_LABELS[cleanTab] || cleanTab.toUpperCase();
+  const title = TaxonomyService.TOURNAMENT_TAB_LABELS[cleanTab] || cleanTab.toUpperCase();
   const tournamentJsonLd = TaxonomyService.getTournamentJsonLd(cleanTab);
   const breadcrumbsJsonLd = TaxonomyService.getBreadcrumbJsonLd([
     { name: 'Home', path: '/' },
@@ -63,7 +57,7 @@ export default async function TournamentTabRoute({
     <>
       <JsonLd data={tournamentJsonLd} />
       <JsonLd data={breadcrumbsJsonLd} />
-      <TournamentView />
+      <TournamentView tab={cleanTab} />
     </>
   );
 }

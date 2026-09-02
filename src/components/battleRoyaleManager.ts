@@ -405,9 +405,39 @@ export class BattleRoyaleManager {
   }
 
   getSpeedDuration(): number {
-    if (this.roundSpeed === 'blitz') return 5;
-    if (this.roundSpeed === 'rapid') return 8;
-    return 12;
+    if (this.roundSpeed === 'bullet') return 10;
+    if (this.roundSpeed === 'blitz') return 25;
+    if (this.roundSpeed === 'rapid') return 60;
+    return 25;
+  }
+
+  setSpeed(speed: string): void {
+    this.roundSpeed = speed;
+    this.timeLeft = this.getSpeedDuration();
+    this.eventBus.emit('battle-royale-updated');
+  }
+
+  startNitroLaser(side: 'A' | 'B'): void {
+    const nitroKey = side === 'A' ? 'nitroIntervalA' : 'nitroIntervalB';
+    if (this[nitroKey]) clearInterval(this[nitroKey]!);
+    SoundFx.playNitroRev();
+
+    this[nitroKey] = setInterval(() => {
+      this.castVote(side);
+      SoundFx.playLaserFire(side === 'A' ? 1.1 : 0.9);
+    }, 100);
+  }
+
+  stopNitroLaser(): void {
+    if (this.nitroIntervalA) {
+      clearInterval(this.nitroIntervalA);
+      this.nitroIntervalA = null;
+    }
+    if (this.nitroIntervalB) {
+      clearInterval(this.nitroIntervalB);
+      this.nitroIntervalB = null;
+    }
+    SoundFx.playShockwaveImpact();
   }
 
   getCurrentMatch(): BattleMatch | undefined {

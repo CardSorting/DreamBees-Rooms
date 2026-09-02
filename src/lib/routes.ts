@@ -11,9 +11,10 @@ export interface RoomQueryParams {
 }
 
 export interface TournamentQueryParams {
-  tab?: 'clash' | 'bracket' | 'predictions' | 'derivatives' | 'standings' | string;
-  speed?: 'blitz' | 'rapid' | 'standard' | string;
-  match?: string;
+  tab?: 'clash' | 'bracket' | 'standings' | 'analysis' | string;
+  speed?: 'bullet' | 'blitz' | 'rapid' | string;
+  round?: 'quarterFinals' | 'semiFinals' | 'grandFinal' | string;
+  match?: string | number;
   modal?: string;
 }
 
