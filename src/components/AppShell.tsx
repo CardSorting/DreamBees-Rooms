@@ -13,20 +13,28 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import { useAppContext } from '../context/AppContext';
 import { renderLeftSidebar } from './leftSidebar';
 import { renderFloatingBar } from './floatingBar';
 import { setupSideChat } from './sideChat';
 import { setupPeerSimulator } from './peerSimulator';
 import { setupModalSystem } from './modalViews';
-import { closeModalFromUrl } from '../lib/navigation';
+import { closeModalFromUrl, setNavigationRouter } from '../lib/navigation';
 import { Artwork } from '../types/index';
 import { CommandPalette } from './CommandPalette';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+
+  // Register router with client-side navigation dispatcher
+  useEffect(() => {
+    setNavigationRouter(router);
+    return () => setNavigationRouter(null);
+  }, [router]);
+
   const {
     eventBus,
     rooms,

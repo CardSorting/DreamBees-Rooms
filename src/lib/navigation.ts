@@ -4,6 +4,17 @@
 
 import { SoundFx } from '../components/soundFx';
 
+export type NavigationRouter = {
+  push: (url: string) => void;
+  replace: (url: string) => void;
+};
+
+let activeRouter: NavigationRouter | null = null;
+
+export function setNavigationRouter(router: NavigationRouter | null): void {
+  activeRouter = router;
+}
+
 export function navigateTo(url: string, replace = false): void {
   if (typeof window === 'undefined') return;
 
@@ -13,10 +24,18 @@ export function navigateTo(url: string, replace = false): void {
     // Ignore audio contexts before user interaction
   }
 
-  if (replace) {
-    window.history.replaceState({}, '', url);
+  if (activeRouter) {
+    if (replace) {
+      activeRouter.replace(url);
+    } else {
+      activeRouter.push(url);
+    }
   } else {
-    window.history.pushState({}, '', url);
+    if (replace) {
+      window.location.replace(url);
+    } else {
+      window.location.assign(url);
+    }
   }
 
   // Dispatch custom route change event so reactive components update immediately
@@ -37,10 +56,18 @@ export function updateSearchParam(key: string, value?: string | null, replace = 
   }
 
   const newUrl = url.pathname + (url.search ? url.search : '');
-  if (replace) {
-    window.history.replaceState({}, '', newUrl);
+  if (activeRouter) {
+    if (replace) {
+      activeRouter.replace(newUrl);
+    } else {
+      activeRouter.push(newUrl);
+    }
   } else {
-    window.history.pushState({}, '', newUrl);
+    if (replace) {
+      window.history.replaceState({}, '', newUrl);
+    } else {
+      window.history.pushState({}, '', newUrl);
+    }
   }
 
   window.dispatchEvent(new CustomEvent('dreambees:route-change', { detail: { url: newUrl } }));
@@ -60,7 +87,11 @@ export function closeModalFromUrl(): void {
 
   const newUrl = url.pathname + (url.search ? url.search : '');
   if (hadModal) {
-    window.history.replaceState({}, '', newUrl);
+    if (activeRouter) {
+      activeRouter.replace(newUrl);
+    } else {
+      window.history.replaceState({}, '', newUrl);
+    }
     window.dispatchEvent(new CustomEvent('dreambees:route-change', { detail: { url: newUrl } }));
   }
 }
