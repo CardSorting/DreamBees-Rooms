@@ -11,7 +11,7 @@ export interface RoomQueryParams {
 }
 
 export interface TournamentQueryParams {
-  tab?: 'clash' | 'bracket' | 'predictions' | 'standings' | string;
+  tab?: 'clash' | 'bracket' | 'predictions' | 'standings' | 'leaderboard' | 'career' | string;
   speed?: 'blitz' | 'rapid' | 'standard' | string;
   match?: string;
   modal?: string;
@@ -132,6 +132,12 @@ export const ROUTES = {
   tournamentSubtab: (tab: string, query?: TournamentQueryParams) => {
     const cleanTab = encodeURIComponent(tab || 'clash');
     return `/tournament/ranked/${cleanTab}${buildQueryString(query)}`;
+  },
+  tournamentLeaderboard: (query?: TournamentQueryParams) => {
+    return `/tournament/ranked/leaderboard${buildQueryString(query)}`;
+  },
+  tournamentCareer: (query?: TournamentQueryParams) => {
+    return `/tournament/ranked/career${buildQueryString(query)}`;
   },
 
   // 4. Pump Derivatives Market (Deprecated -> Redirects to main stream)

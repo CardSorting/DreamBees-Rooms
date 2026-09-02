@@ -56,13 +56,15 @@ export class TaxonomyService {
   /** Canonical Static Route Parameter Registries */
   static readonly CREATOR_HANDLES = ['LeadDesigner', 'elena', 'kai', 'mira', 'ren'] as const;
   static readonly TOKEN_TICKERS = ['qcat', 'ai', 'orchid', 'press', 'qi', 'crystal', 'neo', 'cyber'] as const;
-  static readonly TOURNAMENT_TABS = ['clash', 'bracket', 'standings'] as const;
+  static readonly TOURNAMENT_TABS = ['clash', 'bracket', 'standings', 'leaderboard', 'career'] as const;
   static readonly PROFILE_TABS = ['artworks', 'tokens', 'trophies', 'likes'] as const;
 
   static readonly TOURNAMENT_TAB_LABELS: Record<string, string> = {
     clash: 'Live Duel Clash',
     bracket: 'Elimination Bracket & Seeds',
-    standings: 'Esports Mesh Leaderboard & APM Gauge',
+    standings: 'Tournament Match Standings',
+    leaderboard: 'Global ELO Ladder & Divisional Standings',
+    career: 'Challenger Ranked Career & Match History VODs',
   };
 
   static readonly PROFILE_TAB_LABELS: Record<string, string> = {

@@ -10,7 +10,9 @@ export function generateStaticParams() {
 const TOURNAMENT_TAB_LABELS: Record<string, string> = {
   clash: 'Live Duel Clash',
   bracket: 'Elimination Bracket & Seeds',
-  standings: 'Esports Mesh Leaderboard & APM Gauge',
+  standings: 'Tournament Match Standings',
+  leaderboard: 'Global ELO Ladder & Divisional Standings',
+  career: 'Challenger Ranked Career & Match History VODs',
 };
 
 export async function generateMetadata({

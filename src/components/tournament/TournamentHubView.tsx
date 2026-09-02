@@ -21,10 +21,18 @@ export function TournamentHubView() {
   // Active challenger profile
   const user = prestigeManager ? prestigeManager.getUser('user') : null;
   const displayUsername = user?.name && user.name !== 'You' ? user.name : 'LeadDesigner';
-  const tierName = 'Studio Sovereign';
+  const tierProgress = prestigeManager && user ? prestigeManager.getTierProgress(user.rep) : null;
+  const currentTier = tierProgress?.currentTier;
+  const tierName = currentTier?.name || 'Gold Visualist';
+  const tierIcon = currentTier?.icon || '🥇';
+  const divisionNum = currentTier?.division || 3;
+  const subdivision = user?.career?.tierSubdivision || 'II';
+  const eloRating = user?.career?.elo || 1560;
+  const lp = user?.career?.lp !== undefined ? user.career.lp : 60;
   const rankSeed = 'Seed #1';
-  const eloRating = 2480;
-  const winRate = '78%';
+  const repRating = user?.rep || 890;
+  const winRate = `${user?.career?.winRate || 78}%`;
+  const streak = user?.career?.championshipStreak || 1;
 
   // Web3 Credits Balance
   const walletState = walletManager ? walletManager.getWalletState() : null;
@@ -78,10 +86,10 @@ export function TournamentHubView() {
               {/* Rank Crest & Core Telemetry */}
               <div className="arena-rank-crest-row">
                 <div className="arena-tier-crest">
-                  <span className="tier-crest-icon">👑</span>
+                  <span className="tier-crest-icon">{tierIcon}</span>
                   <div className="tier-crest-details">
-                    <span className="tier-crest-sub">CURRENT RANK</span>
-                    <span className="tier-crest-title">{tierName} #1</span>
+                    <span className="tier-crest-sub">DIVISION {divisionNum} • {subdivision}</span>
+                    <span className="tier-crest-title">{tierName} ({lp} LP)</span>
                   </div>
                 </div>
 
@@ -92,7 +100,7 @@ export function TournamentHubView() {
                   </div>
                   <div className="arena-stat-badge">
                     <span className="stat-badge-num">🔥 {winRate}</span>
-                    <span className="stat-badge-lbl">WIN RATE</span>
+                    <span className="stat-badge-lbl">{streak}x STREAK</span>
                   </div>
                 </div>
               </div>
@@ -131,9 +139,29 @@ export function TournamentHubView() {
                 </p>
               </div>
 
-              <Link href={ROUTES.tournamentRanked()} className="mode-enter-btn ranked-enter-btn">
-                <span>⚔️</span> Enter Ranked Match (100 Credits) ➔
-              </Link>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <Link href={ROUTES.tournamentRanked()} className="mode-enter-btn ranked-enter-btn">
+                  <span>⚔️</span> Enter Ranked Match (100 Credits) ➔
+                </Link>
+                <Link
+                  href={ROUTES.tournamentRanked('bracket', { role: 'audience' })}
+                  style={{
+                    textAlign: 'center',
+                    fontSize: '12px',
+                    fontFamily: 'var(--font-mono)',
+                    fontWeight: 700,
+                    color: '#67e8f9',
+                    textDecoration: 'none',
+                    padding: '4px 0',
+                    transition: 'all 0.2s ease',
+                    opacity: 0.85
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
+                  onMouseLeave={(e) => (e.currentTarget.style.opacity = '0.85')}
+                >
+                  👁️ Spectate Live Pro Bracket ➔
+                </Link>
+              </div>
             </div>
 
             {/* MODE 2: FRIENDLY HEAD-TO-HEAD (ROOM RIVALS) */}
@@ -161,6 +189,72 @@ export function TournamentHubView() {
               </Link>
             </div>
           </div>
+        </div>
+
+        {/* 4. Ranked Ladder & Career Quick Navigation Strip */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          gap: '12px',
+          width: '100%'
+        }}>
+          <Link
+            href={ROUTES.tournamentLeaderboard()}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '14px 18px',
+              borderRadius: 'var(--radius-xl)',
+              background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.85) 100%)',
+              border: '1px solid rgba(251, 191, 36, 0.35)',
+              textDecoration: 'none',
+              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <span style={{ fontSize: '24px' }}>🏆</span>
+              <div>
+                <span style={{ fontFamily: 'var(--font-display)', fontSize: '13px', fontWeight: 800, color: '#ffffff', display: 'block' }}>
+                  Global ELO Ladder & Rankings
+                </span>
+                <span style={{ fontSize: '11px', color: 'var(--text-dimmed)' }}>
+                  View All 7 Divisions & Apex Standings
+                </span>
+              </div>
+            </div>
+            <span style={{ color: '#fbbf24', fontSize: '14px', fontWeight: 800 }}>➔</span>
+          </Link>
+
+          <Link
+            href={ROUTES.tournamentCareer()}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '14px 18px',
+              borderRadius: 'var(--radius-xl)',
+              background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.85) 100%)',
+              border: '1px solid rgba(56, 189, 248, 0.35)',
+              textDecoration: 'none',
+              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <span style={{ fontSize: '24px' }}>📊</span>
+              <div>
+                <span style={{ fontFamily: 'var(--font-display)', fontSize: '13px', fontWeight: 800, color: '#ffffff', display: 'block' }}>
+                  Challenger Career & Match History VODs
+                </span>
+                <span style={{ fontSize: '11px', color: 'var(--text-dimmed)' }}>
+                  Track Rating Velocity & Match Replays
+                </span>
+              </div>
+            </div>
+            <span style={{ color: '#38bdf8', fontSize: '14px', fontWeight: 800 }}>➔</span>
+          </Link>
         </div>
       </div>
     </div>

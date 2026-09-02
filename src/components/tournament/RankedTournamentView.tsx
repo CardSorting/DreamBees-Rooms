@@ -25,7 +25,7 @@ export function RankedTournamentView({ initialTab }: RankedTournamentViewProps) 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { battleRoyaleManager } = useAppContext();
+  const { battleRoyaleManager, walletManager } = useAppContext();
 
   const activeTab = initialTab || searchParams.get('tab') || 'clash';
   const speed = searchParams.get('speed') || 'blitz';
@@ -40,6 +40,38 @@ export function RankedTournamentView({ initialTab }: RankedTournamentViewProps) 
   });
 
   const [copied, setCopied] = useState(false);
+  const [currentTab, setCurrentTab] = useState<string>(activeTab);
+
+  // Sync state if URL prop changes
+  useEffect(() => {
+    setCurrentTab(activeTab);
+  }, [activeTab]);
+
+  // Listen to automated screen transitions from the battleRoyaleManager loop!
+  useEffect(() => {
+    if (!battleRoyaleManager) return;
+    const handleTabChange = ({ tab }: { tab: string }) => {
+      setCurrentTab(tab);
+      window.history.replaceState(null, '', ROUTES.tournamentRanked(tab as any, isAudience ? { role: 'audience' } : { role: 'challenger' }));
+    };
+    battleRoyaleManager.eventBus.on('tab-change', handleTabChange);
+    return () => {
+      battleRoyaleManager.eventBus.off('tab-change', handleTabChange);
+    };
+  }, [battleRoyaleManager, isAudience]);
+
+  const handleSwitchTab = (tab: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    setCurrentTab(tab);
+    if (battleRoyaleManager) {
+      battleRoyaleManager.activeTab = tab;
+      if (containerRef.current) {
+        battleRoyaleManager.render(containerRef.current);
+      }
+    }
+    window.history.replaceState(null, '', ROUTES.tournamentRanked(tab as any, isAudience ? { role: 'audience' } : { role: 'challenger' }));
+    SoundFx.playPop();
+  };
 
   const handleShareArena = () => {
     if (typeof window !== 'undefined' && navigator.clipboard) {
@@ -61,16 +93,28 @@ export function RankedTournamentView({ initialTab }: RankedTournamentViewProps) 
     }
   };
 
+  // Isolate tournament cleanup to true component unmount ONLY
+  useEffect(() => {
+    return () => {
+      battleRoyaleManager?.cleanup();
+    };
+  }, [battleRoyaleManager]);
+
+  // Tab and speed updates without destroying tournament intervals
   useEffect(() => {
     if (!containerRef.current || !battleRoyaleManager) return;
 
-    battleRoyaleManager.activeTab = activeTab;
+    if (walletManager) {
+      battleRoyaleManager.walletManager = walletManager;
+    }
+
+    battleRoyaleManager.activeTab = currentTab;
     if (speed) {
       battleRoyaleManager.roundSpeed = speed;
     }
 
     battleRoyaleManager.render(containerRef.current);
-  }, [battleRoyaleManager, activeTab, speed]);
+  }, [battleRoyaleManager, walletManager, currentTab, speed]);
 
   return (
     <div className="tournament-arena-viewport" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -106,9 +150,117 @@ export function RankedTournamentView({ initialTab }: RankedTournamentViewProps) 
             ⚔️ Ranked Pro Match
           </span>
 
-          {/* AUDIENCE ONLY: Subtabs ([⚔️ Live Clash], [🛡️ Bracket Tree], [👑 Standings]) */}
-          {isAudience ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          {/* Subtabs for All Roles: [⚔️ Live Clash], [🛡️ Bracket Tree], [👑 Match Standings], [🏆 Global Ladder], [📊 Career & VODs] */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            background: 'rgba(0, 0, 0, 0.45)',
+            border: '1px solid rgba(255, 255, 255, 0.1)',
+            borderRadius: 'var(--radius-lg)',
+            padding: '3px',
+            gap: '3px',
+            flexWrap: 'wrap'
+          }}>
+            <Link
+              href={ROUTES.tournamentRanked('clash', isAudience ? { role: 'audience' } : { role: 'challenger' })}
+              onClick={(e) => handleSwitchTab('clash', e)}
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: '12px',
+                fontWeight: 700,
+                padding: '5px 12px',
+                borderRadius: '6px',
+                background: currentTab === 'clash' ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(245, 158, 11, 0.3))' : 'transparent',
+                border: currentTab === 'clash' ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid transparent',
+                color: currentTab === 'clash' ? '#ffffff' : 'var(--text-secondary)',
+                textDecoration: 'none',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              ⚔️ Live Clash
+            </Link>
+            <Link
+              href={ROUTES.tournamentRanked('bracket', isAudience ? { role: 'audience' } : { role: 'challenger' })}
+              onClick={(e) => handleSwitchTab('bracket', e)}
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: '12px',
+                fontWeight: 700,
+                padding: '5px 12px',
+                borderRadius: '6px',
+                background: currentTab === 'bracket' ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(245, 158, 11, 0.3))' : 'transparent',
+                border: currentTab === 'bracket' ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid transparent',
+                color: currentTab === 'bracket' ? '#ffffff' : 'var(--text-secondary)',
+                textDecoration: 'none',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              🛡️ Bracket Tree
+            </Link>
+            <Link
+              href={ROUTES.tournamentRanked('standings', isAudience ? { role: 'audience' } : { role: 'challenger' })}
+              onClick={(e) => handleSwitchTab('standings', e)}
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: '12px',
+                fontWeight: 700,
+                padding: '5px 12px',
+                borderRadius: '6px',
+                background: currentTab === 'standings' ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(245, 158, 11, 0.3))' : 'transparent',
+                border: currentTab === 'standings' ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid transparent',
+                color: currentTab === 'standings' ? '#ffffff' : 'var(--text-secondary)',
+                textDecoration: 'none',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              👑 Match Standings
+            </Link>
+            <Link
+              href={ROUTES.tournamentRanked('leaderboard', isAudience ? { role: 'audience' } : { role: 'challenger' })}
+              onClick={(e) => handleSwitchTab('leaderboard', e)}
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: '12px',
+                fontWeight: 700,
+                padding: '5px 12px',
+                borderRadius: '6px',
+                background: currentTab === 'leaderboard' ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(245, 158, 11, 0.3))' : 'transparent',
+                border: currentTab === 'leaderboard' ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid transparent',
+                color: currentTab === 'leaderboard' ? '#ffffff' : 'var(--text-secondary)',
+                textDecoration: 'none',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              🏆 Global Ladder
+            </Link>
+            <Link
+              href={ROUTES.tournamentRanked('career', isAudience ? { role: 'audience' } : { role: 'challenger' })}
+              onClick={(e) => handleSwitchTab('career', e)}
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: '12px',
+                fontWeight: 700,
+                padding: '5px 12px',
+                borderRadius: '6px',
+                background: currentTab === 'career' ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(245, 158, 11, 0.3))' : 'transparent',
+                border: currentTab === 'career' ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid transparent',
+                color: currentTab === 'career' ? '#ffffff' : 'var(--text-secondary)',
+                textDecoration: 'none',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              📊 Career & VODs
+            </Link>
+          </div>
+
+          {/* Competitor / Spectator Badge & Quick Mode Switcher */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {isAudience ? (
               <span style={{
                 fontFamily: 'var(--font-mono)',
                 fontSize: '10.5px',
@@ -120,136 +272,95 @@ export function RankedTournamentView({ initialTab }: RankedTournamentViewProps) 
                 color: '#38bdf8',
                 textTransform: 'uppercase'
               }}>
-                👁️ Audience View
+                👁️ Spectator View
               </span>
-
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                background: 'rgba(0, 0, 0, 0.45)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                borderRadius: 'var(--radius-lg)',
-                padding: '3px',
-                gap: '3px'
-              }}>
-                <Link
-                  href={ROUTES.tournamentRanked('clash', { role: 'audience' })}
-                  style={{
-                    fontFamily: 'var(--font-display)',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    padding: '5px 12px',
-                    borderRadius: '6px',
-                    background: activeTab === 'clash' ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(245, 158, 11, 0.3))' : 'transparent',
-                    border: activeTab === 'clash' ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid transparent',
-                    color: activeTab === 'clash' ? '#ffffff' : 'var(--text-secondary)',
-                    textDecoration: 'none'
-                  }}
-                >
-                  ⚔️ Live Clash
-                </Link>
-                <Link
-                  href={ROUTES.tournamentRanked('bracket', { role: 'audience' })}
-                  style={{
-                    fontFamily: 'var(--font-display)',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    padding: '5px 12px',
-                    borderRadius: '6px',
-                    background: activeTab === 'bracket' ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(245, 158, 11, 0.3))' : 'transparent',
-                    border: activeTab === 'bracket' ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid transparent',
-                    color: activeTab === 'bracket' ? '#ffffff' : 'var(--text-secondary)',
-                    textDecoration: 'none'
-                  }}
-                >
-                  🛡️ Bracket Tree
-                </Link>
-                <Link
-                  href={ROUTES.tournamentRanked('standings', { role: 'audience' })}
-                  style={{
-                    fontFamily: 'var(--font-display)',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    padding: '5px 12px',
-                    borderRadius: '6px',
-                    background: activeTab === 'standings' ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(245, 158, 11, 0.3))' : 'transparent',
-                    border: activeTab === 'standings' ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid transparent',
-                    color: activeTab === 'standings' ? '#ffffff' : 'var(--text-secondary)',
-                    textDecoration: 'none'
-                  }}
-                >
-                  👑 Standings
-                </Link>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setIsAudience(false);
-                  router.push(ROUTES.tournamentRanked('clash', { role: 'challenger' }));
-                }}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  padding: '4px 8px',
-                  borderRadius: '6px',
-                  background: 'rgba(255, 255, 255, 0.05)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  color: 'var(--text-tertiary)',
-                  fontSize: '11px',
-                  cursor: 'pointer'
-                }}
-                title="Switch back to Challenger Player Mode"
-              >
-                <span>⚔️</span> Challenger Mode
-              </button>
-            </div>
-          ) : (
-            /* CHALLENGER VIEW: No tabs visible */
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            ) : (
               <span style={{
                 fontFamily: 'var(--font-mono)',
-                fontSize: '11px',
+                fontSize: '10.5px',
                 fontWeight: 800,
-                padding: '4px 10px',
-                borderRadius: '6px',
+                padding: '3px 8px',
+                borderRadius: '4px',
                 background: 'rgba(245, 158, 11, 0.15)',
                 border: '1px solid rgba(251, 191, 36, 0.4)',
                 color: '#fbbf24'
               }}>
-                🎮 Competitor: Challenger #1
+                🎮 Competitor: LeadDesigner (#1)
               </span>
+            )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  setIsAudience(true);
-                  router.push(ROUTES.tournamentRanked('bracket', { role: 'audience' }));
-                }}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '4px 10px',
-                  borderRadius: '6px',
-                  background: 'rgba(255, 255, 255, 0.05)',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                  color: 'var(--text-secondary)',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  cursor: 'pointer'
-                }}
-                title="Switch to Spectator Audience View to see Bracket & Standings"
-              >
-                <span>👁️</span> Spectate as Audience
-              </button>
-            </div>
-          )}
+            <button
+              type="button"
+              onClick={() => {
+                const nextAudience = !isAudience;
+                setIsAudience(nextAudience);
+                router.push(ROUTES.tournamentRanked(activeTab as any, { role: nextAudience ? 'audience' : 'challenger' }));
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '4px 8px',
+                borderRadius: '6px',
+                background: 'rgba(255, 255, 255, 0.05)',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                color: 'var(--text-secondary)',
+                fontSize: '11px',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+              title={isAudience ? "Switch back to Challenger Player Mode" : "Switch to Audience Spectator View"}
+            >
+              <span>{isAudience ? '⚔️' : '👁️'}</span>
+              <span>{isAudience ? 'Play as Challenger' : 'Spectate'}</span>
+            </button>
+          </div>
         </div>
 
-        {/* Share Unique Arena Link */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        {/* Right side controls: Credits Pill, Fast-Forward, Share Arena */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          {/* Live Credits Balance Pill */}
+          <div style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '5px 12px',
+            borderRadius: 'var(--radius-lg)',
+            background: 'rgba(251, 191, 36, 0.1)',
+            border: '1px solid rgba(251, 191, 36, 0.3)',
+            color: '#fbbf24',
+            fontFamily: 'var(--font-mono)',
+            fontSize: '11.5px',
+            fontWeight: 800
+          }}>
+            <span>🪙</span>
+            <span><strong>{walletManager ? Math.round(walletManager.getWalletState().cashBalanceUsd).toLocaleString() : '2,450'}</strong> CREDITS</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => battleRoyaleManager?.fastForwardCurrentMatch()}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '6px 12px',
+              borderRadius: 'var(--radius-lg)',
+              background: 'rgba(245, 158, 11, 0.15)',
+              border: '1px solid rgba(245, 158, 11, 0.4)',
+              color: '#fbbf24',
+              fontFamily: 'var(--font-mono)',
+              fontSize: '11px',
+              fontWeight: 800,
+              cursor: 'pointer',
+              transition: 'all 0.2s ease'
+            }}
+            title="Fast-Forward to Match Result"
+          >
+            <span>⚡</span>
+            <span>Fast-Forward</span>
+          </button>
+
           <button
             type="button"
             onClick={handleShareArena}
