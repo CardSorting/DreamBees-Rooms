@@ -91,14 +91,7 @@ export function renderLeftSidebar(
             <span class="x-nav-badge-pill wallet-badge" id="x-nav-wallet-badge">${walletState ? `$${Math.round(walletState.cashBalanceUsd).toLocaleString()}` : '$2,450'}</span>
           </a>
 
-          <!-- 6. Prestige & REP -->
-          <button class="x-nav-link" id="x-nav-prestige" title="Social Hierarchy & Reputation Favor">
-            <span class="x-nav-icon">👑</span>
-            <span class="x-nav-label">Prestige</span>
-            <span class="x-nav-badge-pill">890</span>
-          </button>
-
-          <!-- 7. Stage Spaces -->
+          <!-- 6. Stage Spaces -->
           <button class="x-nav-link" id="x-nav-spaces" title="Live Stage Audio Space">
             <span class="x-nav-icon">🎙️</span>
             <span class="x-nav-label">Spaces</span>
@@ -211,13 +204,6 @@ export function renderLeftSidebar(
   handleLinkClick('#x-nav-wallet', ROUTES.wallet());
   handleLinkClick('#x-nav-profile', ROUTES.profile());
   handleLinkClick('#x-account-profile-btn', ROUTES.profile());
-
-  // Prestige Nav -> URL-driven leaderboard modal
-  container.querySelector('#x-nav-prestige')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    updateSearchParam('modal', 'leaderboard', false);
-    eventBus.emit('open-modal', { modal: 'leaderboard' });
-  });
 
   // Drawer toggles
   container.querySelector('#x-nav-spaces')?.addEventListener('click', (e) => {
