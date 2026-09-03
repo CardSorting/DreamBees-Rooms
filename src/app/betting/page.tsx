@@ -1,4 +1,5 @@
-import SportsbookPage, { metadata } from '../sportsbook/page';
+import { redirect } from 'next/navigation';
 
-export { metadata };
-export default SportsbookPage;
+export default function BettingPage() {
+  redirect('/predictions');
+}

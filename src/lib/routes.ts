@@ -50,13 +50,14 @@ export interface WalletQueryParams {
   modal?: string;
 }
 
-export interface SportsbookQueryParams {
+export interface PredictionsQueryParams {
   room?: string;
   match?: string;
   tab?: string;
   filter?: string;
   role?: 'audience' | 'challenger' | string;
 }
+export type SportsbookQueryParams = PredictionsQueryParams;
 
 /**
  * Normalizes a crypto ticker handle for clean, case-insensitive URLs.
@@ -161,22 +162,38 @@ export const ROUTES = {
     return `/tournament/ranked/career${buildQueryString(query)}`;
   },
 
-  // 4. Esports Sportsbook & Live Match Betting
-  sportsbook: (query?: SportsbookQueryParams) => `/sportsbook${buildQueryString(query)}`,
-  sportsbookMatch: (matchId: string, query?: SportsbookQueryParams) => {
+  // 4. Arena Predictions Market & Live Match Forecasts
+  predictions: (query?: PredictionsQueryParams) => `/predictions${buildQueryString(query)}`,
+  predictionsMatch: (matchId: string, query?: PredictionsQueryParams) => {
     const cleanMatch = encodeURIComponent((matchId || 'qf-1').toLowerCase());
-    return `/sportsbook/match/${cleanMatch}${buildQueryString(query)}`;
+    return `/predictions/match/${cleanMatch}${buildQueryString(query)}`;
   },
-  sportsbookRoom: (roomId: string, query?: SportsbookQueryParams) => {
+  predictionsRoom: (roomId: string, query?: PredictionsQueryParams) => {
     const cleanRoom = encodeURIComponent((roomId || 'mainstream').toLowerCase());
-    return `/sportsbook/room/${cleanRoom}${buildQueryString(query)}`;
+    return `/predictions/room/${cleanRoom}${buildQueryString(query)}`;
   },
-  sportsbookRoomMatch: (roomId: string, matchId: string, query?: SportsbookQueryParams) => {
+  predictionsRoomMatch: (roomId: string, matchId: string, query?: PredictionsQueryParams) => {
     const cleanRoom = encodeURIComponent((roomId || 'mainstream').toLowerCase());
     const cleanMatch = encodeURIComponent((matchId || 'qf-1').toLowerCase());
-    return `/sportsbook/room/${cleanRoom}/match/${cleanMatch}${buildQueryString(query)}`;
+    return `/predictions/room/${cleanRoom}/match/${cleanMatch}${buildQueryString(query)}`;
   },
-  betting: (query?: SportsbookQueryParams) => `/sportsbook${buildQueryString(query)}`,
+
+  // Backwards-compatible aliases
+  sportsbook: (query?: PredictionsQueryParams) => `/predictions${buildQueryString(query)}`,
+  sportsbookMatch: (matchId: string, query?: PredictionsQueryParams) => {
+    const cleanMatch = encodeURIComponent((matchId || 'qf-1').toLowerCase());
+    return `/predictions/match/${cleanMatch}${buildQueryString(query)}`;
+  },
+  sportsbookRoom: (roomId: string, query?: PredictionsQueryParams) => {
+    const cleanRoom = encodeURIComponent((roomId || 'mainstream').toLowerCase());
+    return `/predictions/room/${cleanRoom}${buildQueryString(query)}`;
+  },
+  sportsbookRoomMatch: (roomId: string, matchId: string, query?: PredictionsQueryParams) => {
+    const cleanRoom = encodeURIComponent((roomId || 'mainstream').toLowerCase());
+    const cleanMatch = encodeURIComponent((matchId || 'qf-1').toLowerCase());
+    return `/predictions/room/${cleanRoom}/match/${cleanMatch}${buildQueryString(query)}`;
+  },
+  betting: (query?: PredictionsQueryParams) => `/predictions${buildQueryString(query)}`,
 
   // 5. Pump Derivatives Market (Deprecated -> Redirects to main stream)
   derivatives: (_query?: DerivativesQueryParams) => {

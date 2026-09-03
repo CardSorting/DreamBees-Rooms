@@ -58,10 +58,10 @@ export class TaxonomyService {
   static readonly TOKEN_TICKERS = ['qcat', 'ai', 'orchid', 'press', 'qi', 'crystal', 'neo', 'cyber'] as const;
   static readonly TOURNAMENT_TABS = ['clash', 'bracket', 'standings', 'leaderboard', 'career'] as const;
   static readonly PROFILE_TABS = ['artworks', 'tokens', 'trophies', 'likes'] as const;
-  static readonly SPORTSBOOK_MATCH_IDS = ['qf-1', 'qf-2', 'qf-3', 'qf-4', 'sf-1', 'sf-2', 'gf-1'] as const;
-  static readonly SPORTSBOOK_ROOM_IDS = ['mainstream', 'silo-you', 'silo-elena', 'silo-kai', 'silo-mira', 'silo-ren'] as const;
+  static readonly PREDICTION_MATCH_IDS = ['qf-1', 'qf-2', 'qf-3', 'qf-4', 'sf-1', 'sf-2', 'gf-1'] as const;
+  static readonly PREDICTION_ROOM_IDS = ['mainstream', 'silo-you', 'silo-elena', 'silo-kai', 'silo-mira', 'silo-ren'] as const;
 
-  static readonly SPORTSBOOK_MATCH_NAMES: Record<string, string> = {
+  static readonly PREDICTION_MATCH_NAMES: Record<string, string> = {
     'qf-1': 'Quarter-Final #1: LeadDesigner vs Kai Takahashi',
     'qf-2': 'Quarter-Final #2: Elena Vance vs Mira Sol',
     'qf-3': 'Quarter-Final #3: Ren Kuroda vs Vesper Nyx',
@@ -70,6 +70,11 @@ export class TaxonomyService {
     'sf-2': 'Semi-Final #2: Bracket Beta Clash',
     'gf-1': 'Grand Championship Final: Pinnacle Trophy Clash',
   };
+
+  // Backwards compatibility aliases
+  static readonly SPORTSBOOK_MATCH_IDS = TaxonomyService.PREDICTION_MATCH_IDS;
+  static readonly SPORTSBOOK_ROOM_IDS = TaxonomyService.PREDICTION_ROOM_IDS;
+  static readonly SPORTSBOOK_MATCH_NAMES = TaxonomyService.PREDICTION_MATCH_NAMES;
 
   static readonly TOURNAMENT_TAB_LABELS: Record<string, string> = {
     clash: 'Live Duel Clash',
@@ -485,6 +490,10 @@ export class TaxonomyService {
   /**
    * BreadcrumbList Schema Generator (Google Rich Results Compliant)
    */
+  static getBreadcrumbSchema(crumbs: { name: string; path: string }[]) {
+    return TaxonomyService.getBreadcrumbJsonLd(crumbs);
+  }
+
   static getBreadcrumbJsonLd(crumbs: { name: string; path: string }[]) {
     return {
       '@context': 'https://schema.org',

@@ -894,8 +894,8 @@ export class BattleRoyaleManager {
     SoundFx.playBalatroChime();
 
     // Spawn floating feedback
-    this.spawnFloatingCrit(side, `🎯 WAGER ${wager} 🪙 (+${actualInfluence} VOTES)`);
-    this.pushCasterCommentary('Apex', `🎰 SPORTSBOOK ACTION: Spectator placed ${wager} 🪙 on ${chosen.name.split(' ')[0]} @ ${odds}x! (${actualInfluence} Quadratic Votes applied)`);
+    this.spawnFloatingCrit(side, `🎯 PREDICTION ${wager} 🪙 (+${actualInfluence} VOTES)`);
+    this.pushCasterCommentary('Apex', `🔮 PREDICTION LOCKED: Spectator allocated ${wager} 🪙 on ${chosen.name.split(' ')[0]} @ ${odds}x! (${actualInfluence} Quadratic Votes applied)`);
 
     // Screen spark & shake
     const frame = document.querySelector(`.card-side-${side.toLowerCase()}`);
@@ -1163,13 +1163,13 @@ export class BattleRoyaleManager {
         this.activeAudienceBet.status = 'won';
         const payout = this.activeAudienceBet.potentialPayout;
         if (this.walletManager && typeof this.walletManager.addFunds === 'function') {
-          this.walletManager.addFunds(payout, `Sportsbook Bet Payout on ${this.activeAudienceBet.fighterName} (${this.activeAudienceBet.odds}x)`);
+          this.walletManager.addFunds(payout, `Prediction Payout on ${this.activeAudienceBet.fighterName} (${this.activeAudienceBet.odds}x)`);
         }
         SoundFx.playBalatroChime();
-        this.pushCasterCommentary('Apex', `🎰 SPORTSBOOK PAYOUT! Bettors on ${this.activeAudienceBet.fighterName} cashed out +${payout} CREDITS!`);
+        this.pushCasterCommentary('Apex', `🔮 PREDICTION HIT! Forecasters on ${this.activeAudienceBet.fighterName} earned +${payout} CREDITS!`);
       } else {
         this.activeAudienceBet.status = 'lost';
-        this.pushCasterCommentary('Nova', `📉 BET SETTLED: Spectator wager on ${this.activeAudienceBet.fighterName} lost.`);
+        this.pushCasterCommentary('Nova', `📉 PREDICTION CONCLUDED: Spectator forecast on ${this.activeAudienceBet.fighterName} missed.`);
       }
       settledBetObj = { ...this.activeAudienceBet };
       this.lastSettledBet = settledBetObj;
@@ -2226,9 +2226,9 @@ export class BattleRoyaleManager {
                         <button class="wager-chip-btn ${this.selectedWagerAmount === 500 ? 'is-active' : ''}" data-amount="500">500</button>
                       </div>
 
-                      <button class="sportsbook-wager-btn btn-side-a" id="btn-wager-a" ${hasWinner ? 'disabled' : ''} title="Wager credits on ${playerA.name}">
+                      <button class="sportsbook-wager-btn btn-side-a" id="btn-wager-a" ${hasWinner ? 'disabled' : ''} title="Predict victory for ${playerA.name}">
                         <div class="wager-btn-top">
-                          <span>🎯 WAGER & VOTE ${playerA.name.split(' ')[0].toUpperCase()}</span>
+                          <span>🎯 PREDICT & VOTE ${playerA.name.split(' ')[0].toUpperCase()}</span>
                           <span class="wager-btn-cost">${this.selectedWagerAmount} 🪙</span>
                         </div>
                         <div class="wager-btn-sub">
@@ -2286,9 +2286,9 @@ export class BattleRoyaleManager {
                         <button class="wager-chip-btn ${this.selectedWagerAmount === 500 ? 'is-active' : ''}" data-amount="500">500</button>
                       </div>
 
-                      <button class="sportsbook-wager-btn btn-side-b" id="btn-wager-b" ${hasWinner ? 'disabled' : ''} title="Wager credits on ${playerB.name}">
+                      <button class="sportsbook-wager-btn btn-side-b" id="btn-wager-b" ${hasWinner ? 'disabled' : ''} title="Predict victory for ${playerB.name}">
                         <div class="wager-btn-top">
-                          <span>🎯 WAGER & VOTE ${playerB.name.split(' ')[0].toUpperCase()}</span>
+                          <span>🎯 PREDICT & VOTE ${playerB.name.split(' ')[0].toUpperCase()}</span>
                           <span class="wager-btn-cost">${this.selectedWagerAmount} 🪙</span>
                         </div>
                         <div class="wager-btn-sub">
@@ -2318,14 +2318,14 @@ export class BattleRoyaleManager {
               </div>
             </div>
 
-            <!-- RIGHT SIDEBAR: LIVE ARENA CHAT & AUDIENCE SPORTSBOOK STREAM (Audience Only) -->
+            <!-- RIGHT SIDEBAR: LIVE ARENA CHAT & AUDIENCE PREDICTIONS STREAM (Audience Only) -->
             ${this.isAudience ? `
               <div class="arena-live-chat-panel">
                 <div class="arena-chat-header" style="flex-direction: column; gap: 8px; align-items: stretch; padding: 12px 14px;">
                   <div style="display: flex; align-items: center; justify-content: space-between;">
                     <div class="arena-chat-title-group">
-                      <span>🎰</span>
-                      <span>ARENA SPORTSBOOK</span>
+                      <span>🔮</span>
+                      <span>ARENA PREDICTIONS</span>
                     </div>
                     <div class="arena-chat-online-pill">
                       <span class="arena-chat-online-dot"></span>
@@ -2336,7 +2336,7 @@ export class BattleRoyaleManager {
                   <!-- Segmented View Tabs -->
                   <div class="audience-tab-switcher">
                     <button class="audience-tab-btn ${this.audienceSidebarTab === 'sportsbook' ? 'is-active' : ''}" id="tab-audience-sportsbook">
-                      🎰 Bet Slip & Market
+                      🔮 Prediction Slip & Pool
                     </button>
                     <button class="audience-tab-btn ${this.audienceSidebarTab === 'chat' ? 'is-active' : ''}" id="tab-audience-chat">
                       💬 Audience Chat
@@ -2346,37 +2346,37 @@ export class BattleRoyaleManager {
 
                 ${this.audienceSidebarTab === 'sportsbook' ? `
                   <div class="sportsbook-sidebar-content">
-                    <!-- Active Bet Slip -->
+                    <!-- Active Prediction Slip -->
                     <div class="sportsbook-slip-box">
                       <div class="slip-header">
-                        <span class="slip-title">YOUR ACTIVE BET SLIP</span>
+                        <span class="slip-title">YOUR ACTIVE PREDICTION SLIP</span>
                         <span class="slip-status ${this.activeAudienceBet ? this.activeAudienceBet.status : 'empty'}">
-                          ${this.activeAudienceBet ? (this.activeAudienceBet.status === 'active' ? '⚡ IN PLAY' : (this.activeAudienceBet.status === 'won' ? '👑 WON' : '❌ LOST')) : 'NO WAGER'}
+                          ${this.activeAudienceBet ? (this.activeAudienceBet.status === 'active' ? '⚡ IN PLAY' : (this.activeAudienceBet.status === 'won' ? '👑 HIT' : '❌ MISSED')) : 'NO PREDICTION'}
                         </span>
                       </div>
 
                       ${this.activeAudienceBet ? `
                         <div class="active-slip-card">
                           <div class="slip-row">
-                            <span class="slip-label">Fighter:</span>
+                            <span class="slip-label">Contender:</span>
                             <span class="slip-val highlight">${this.activeAudienceBet.fighterName}</span>
                           </div>
                           <div class="slip-row">
-                            <span class="slip-label">Stake:</span>
+                            <span class="slip-label">Allocation:</span>
                             <span class="slip-val">${this.activeAudienceBet.wager} 🪙 @ ${this.activeAudienceBet.odds}x</span>
                           </div>
                           <div class="slip-row">
-                            <span class="slip-label">Potential Return:</span>
+                            <span class="slip-label">Potential Payout:</span>
                             <span class="slip-val profit">+${this.activeAudienceBet.potentialPayout} 🪙</span>
                           </div>
                           <div class="slip-row">
-                            <span class="slip-label">Vote Impact Cast:</span>
-                            <span class="slip-val quadratic">+${this.activeAudienceBet.voteInfluence} Votes (Quadratic)</span>
+                            <span class="slip-label">Quadratic Impact:</span>
+                            <span class="slip-val quadratic">+${this.activeAudienceBet.voteInfluence} Votes (√W)</span>
                           </div>
                         </div>
                       ` : `
                         <div class="empty-slip-card">
-                          <span>🎯 Select a fighter and place your wager to back them in the clash!</span>
+                          <span>🎯 Select a contender and lock in your prediction for the clash!</span>
                         </div>
                       `}
                     </div>
@@ -3361,11 +3361,11 @@ export class BattleRoyaleManager {
         <!-- THE SINGLE TRANSITIONAL SHOWCASE CARD (Only ONE card rendered at a time) -->
         <div class="cinematic-card-stage">
           ${this.cardStep === 0 ? `
-            <!-- CARD 1: WHAT HAPPENED (Sportsbook Settlement & Contender Faceoff) -->
+            <!-- CARD 1: WHAT HAPPENED (Prediction Settlement & Contender Faceoff) -->
             <div class="cinematic-showcase-card" style="--card-glow: ${bet?.wonBet ? 'linear-gradient(90deg, #10b981, #06b6d4)' : (bet ? 'linear-gradient(90deg, #ef4444, #f59e0b)' : 'linear-gradient(90deg, #38bdf8, #818cf8)')};">
               <div class="card-hero-header">
                 <div class="card-hero-badge" style="color: ${bet?.wonBet ? '#34d399' : (bet ? '#f87171' : '#38bdf8')}; border-color: ${bet?.wonBet ? 'rgba(52, 211, 153, 0.4)' : (bet ? 'rgba(248, 113, 113, 0.4)' : 'rgba(56, 189, 248, 0.4)')}; background: ${bet?.wonBet ? 'rgba(52, 211, 153, 0.12)' : (bet ? 'rgba(248, 113, 113, 0.12)' : 'rgba(56, 189, 248, 0.12)')};">
-                  <span class="badge-dot">●</span> 1/3 • ${bet ? (bet.wonBet ? 'WAGER WON' : 'WAGER SETTLED') : 'SPECTATOR RECAP'}
+                  <span class="badge-dot">●</span> 1/3 • ${bet ? (bet.wonBet ? 'PREDICTION HIT' : 'PREDICTION SETTLED') : 'SPECTATOR RECAP'}
                 </div>
                 <span class="card-round-tag">${curMatch ? curMatch.label : 'CLASH RECAP'}</span>
               </div>
@@ -3378,7 +3378,7 @@ export class BattleRoyaleManager {
                   ${cA.isWinner ? '<span class="stamp-slam-winner">WINNER</span>' : '<span class="stamp-slam-defeated">DEFEATED</span>'}
                 </div>
 
-                <!-- Center Score & Dynamic Sportsbook Wager Pod -->
+                <!-- Center Score & Dynamic Prediction Outcome Pod -->
                 <div class="cinematic-score-pod">
                   <div class="cinematic-big-score">${cA.votes} - ${cB.votes}</div>
                   ${bet ? `
@@ -3391,12 +3391,12 @@ export class BattleRoyaleManager {
                       <div class="recap-elo-fill ${bet.wonBet ? 'is-gain' : 'is-loss'}" style="--start-lp: ${bet.wonBet ? '0%' : '100%'}; --target-lp: ${bet.wonBet ? '100%' : '0%'};"></div>
                     </div>
                     <span class="cinematic-score-label" style="color: ${bet.wonBet ? '#34d399' : '#f87171'}; font-weight: 800;">
-                      ${bet.wonBet ? `PROFIT: +${bet.netProfit} CREDITS` : `LOST WAGER (-${bet.wager})`}
+                      ${bet.wonBet ? `PREDICTION HIT: +${bet.netProfit} CREDITS` : `FORECAST CONCLUDED (-${bet.wager})`}
                     </span>
                   ` : `
                     <div class="cinematic-rr-pill" style="background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); color: var(--text-secondary);">
                       <span>👁️</span>
-                      <span>NO ACTIVE WAGER</span>
+                      <span>NO ACTIVE PREDICTION</span>
                       <span class="pill-elo-preview">(Spectator Observer)</span>
                     </div>
                     <span class="cinematic-score-label">${curMatch?.resolutionType?.toUpperCase() || 'DECISION'}</span>
@@ -3426,13 +3426,13 @@ export class BattleRoyaleManager {
           ` : ''}
 
           ${this.cardStep === 1 ? `
-            <!-- CARD 2: WHERE YOU ARE (Sportsbook Bankroll & Stepper) -->
+            <!-- CARD 2: WHERE YOU ARE (Predictions Bankroll & Stepper) -->
             <div class="cinematic-showcase-card" style="--card-glow: ${bet?.wonBet ? 'linear-gradient(90deg, #10b981, #3b82f6)' : 'linear-gradient(90deg, #f59e0b, #ef4444)'};">
               <div class="card-hero-header">
                 <div class="card-hero-badge" style="color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.12);">
                   <span class="badge-dot">●</span> 2/3 • YOUR BANKROLL & PERFORMANCE
                 </div>
-                <span class="card-round-tag">SPORTSBOOK ACCOUNT</span>
+                <span class="card-round-tag">PREDICTIONS ACCOUNT</span>
               </div>
 
               <!-- 3-Stage Milestone Stepper (Quarters -> Semis -> Finals) -->
@@ -3456,7 +3456,7 @@ export class BattleRoyaleManager {
               <!-- Big Placement Headline & Animated Growing Credit Balance Bar -->
               <div class="cinematic-rank-banner">
                 <div class="cinematic-headline-status">
-                  ${bet ? (bet.wonBet ? '🎉 WAGER CASHED OUT • PROFIT SECURED' : '📉 WAGER SETTLED • READY FOR NEXT CLASH') : '👁️ AUDIENCE OBSERVATION SEAT'}
+                  ${bet ? (bet.wonBet ? '🎉 PREDICTION HIT • CREDITS CREDITED' : '📉 PREDICTION CONCLUDED • READY FOR NEXT CLASH') : '👁️ AUDIENCE OBSERVATION SEAT'}
                 </div>
                 <div class="cinematic-tier-row">
                   <div class="cinematic-tier-name">
@@ -3490,7 +3490,7 @@ export class BattleRoyaleManager {
                 <div style="display: flex; justify-content: space-between; font-size: 11px; font-family: var(--font-mono); color: var(--text-dimmed); margin-top: 1px;">
                   <span>0 CREDITS</span>
                   <span style="color: ${bet?.wonBet ? '#34d399' : (bet ? '#f87171' : 'var(--text-secondary)')}; font-weight: 800;">
-                    ${bet ? (bet.wonBet ? `+${bet.payout} CREDITS ADDED TO YOUR BANKROLL` : `-${bet.wager} CREDITS DEDUCTED FOR WAGER`) : 'FULL TOURNAMENT LIQUIDITY POOL ACTIVE'}
+                    ${bet ? (bet.wonBet ? `+${bet.payout} CREDITS ADDED TO YOUR BANKROLL` : `-${bet.wager} CREDITS DEDUCTED FOR PREDICTION`) : 'FULL TOURNAMENT PREDICTION POOL ACTIVE'}
                   </span>
                   <span>5,000 MAX CAP</span>
                 </div>
@@ -3514,13 +3514,13 @@ export class BattleRoyaleManager {
           ` : ''}
 
           ${this.cardStep === 2 ? `
-            <!-- CARD 3: NEXT CLASH (UPCOMING MATCH TO BET ON) -->
+            <!-- CARD 3: NEXT CLASH (UPCOMING MATCH TO PREDICT ON) -->
             <div class="cinematic-showcase-card" style="--card-glow: linear-gradient(90deg, #ef4444, #f59e0b);">
               <div class="card-hero-header">
                 <div class="card-hero-badge" style="color: #f87171; border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.12);">
                   <span class="badge-dot">●</span> 3/3 • NEXT UPCOMING CLASH
                 </div>
-                <span class="card-round-tag">BETTING OPEN</span>
+                <span class="card-round-tag">PREDICTIONS OPEN</span>
               </div>
 
               ${upcoming.match && upcoming.playerA && upcoming.playerB ? `
@@ -3540,7 +3540,7 @@ export class BattleRoyaleManager {
 
                 <button class="cinematic-fight-cta-btn" id="btn-intermission-skip" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
                   <span>🎯</span>
-                  <span>BET ON NEXT CLASH (<span id="intermission-timer-val">${Math.max(0, this.intermissionSecondsLeft)}</span>s) ➔</span>
+                  <span>PREDICT NEXT CLASH (<span id="intermission-timer-val">${Math.max(0, this.intermissionSecondsLeft)}</span>s) ➔</span>
                 </button>
               ` : `
                 <div class="cinematic-champion-hero">
@@ -3548,8 +3548,8 @@ export class BattleRoyaleManager {
                   <span class="champion-title">TOURNAMENT COMPLETED</span>
                   <span class="champion-subtitle">All matches settled • Grand Champion Crowned</span>
                   <button class="cinematic-fight-cta-btn" id="btn-standings-spectate" style="background: linear-gradient(135deg, #10b981, #059669); margin-top: 14px;">
-                    <span>🎰</span>
-                    <span>RETURN TO SPORTSBOOK LOBBY ➔</span>
+                    <span>🔮</span>
+                    <span>RETURN TO PREDICTIONS LOBBY ➔</span>
                   </button>
                 </div>
               `}

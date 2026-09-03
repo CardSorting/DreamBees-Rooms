@@ -33,7 +33,7 @@ export function renderLeftSidebar(
   const isStreamActive = path.startsWith('/rooms') || path === '/' || path === '/stream';
   const isWatchlistActive = path.startsWith('/watchlist');
   const isBattleActive = path.startsWith('/tournament');
-  const isSportsbookActive = path.startsWith('/sportsbook') || path.startsWith('/betting');
+  const isPredictionsActive = path.startsWith('/predictions') || path.startsWith('/sportsbook') || path.startsWith('/betting');
   const isWalletActive = path.startsWith('/wallet');
   const isProfileActive = path.startsWith('/profile') || path.startsWith('/u/');
 
@@ -77,10 +77,10 @@ export function renderLeftSidebar(
             <span class="x-nav-label">Battle Royale</span>
           </a>
 
-          <!-- 4. Sports Betting (Live Matches) -->
-          <a href="${ROUTES.sportsbook()}" class="x-nav-link highlight-gold ${isSportsbookActive ? 'active' : ''}" id="x-nav-sportsbook" title="Live Esports Sportsbook & Match Betting">
-            <span class="x-nav-icon">🎰</span>
-            <span class="x-nav-label">Sports Betting</span>
+          <!-- 4. Predictions (Live Matches) -->
+          <a href="${ROUTES.predictions()}" class="x-nav-link highlight-gold ${isPredictionsActive ? 'active' : ''}" id="x-nav-predictions" title="Live Match Predictions Market">
+            <span class="x-nav-icon">🔮</span>
+            <span class="x-nav-label">Predictions</span>
             <span class="x-nav-badge-pill live-betting">● Live</span>
           </a>
 

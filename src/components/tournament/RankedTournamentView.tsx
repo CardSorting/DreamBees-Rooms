@@ -238,15 +238,15 @@ export function RankedTournamentView({ initialTab, initialMatchId, initialRoomId
             <span>{copied ? '✓ Copied!' : '🔗 Share Match'}</span>
           </button>
 
-          {/* Cross-Link to Sportsbook for Audience / Bettors */}
+          {/* Cross-Link to Predictions Market for Audience */}
           {isAudience && currentMatch && (
             <Link
-              href={ROUTES.sportsbookRoomMatch(currentMatch.roomId || 'mainstream', currentMatch.id)}
+              href={ROUTES.predictionsRoomMatch(currentMatch.roomId || 'mainstream', currentMatch.id)}
               className="cinematic-action-btn primary"
               style={{ padding: '6px 12px', fontSize: '11px', textDecoration: 'none' }}
-              title="Open dedicated sportsbook console for this match"
+              title="Open dedicated arena predictions console for this match"
             >
-              <span>🎰 Sportsbook Bet</span>
+              <span>🔮 Predictions</span>
             </Link>
           )}
 
