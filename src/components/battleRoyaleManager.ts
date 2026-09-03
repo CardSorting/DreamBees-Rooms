@@ -39,6 +39,8 @@ export interface BattleChallenger {
 export interface BattleMatch {
   id: string;
   label: string;
+  roomId?: string;
+  slug?: string;
   playerA: BattleChallenger | null;
   playerB: BattleChallenger | null;
   votesA: number;
@@ -76,6 +78,18 @@ export interface ArenaChatMessage {
   color: string;
   text: string;
   time: string;
+}
+
+export interface ActiveAudienceBet {
+  matchId: string;
+  side: 'A' | 'B';
+  fighterName: string;
+  wager: number;
+  odds: number;
+  potentialPayout: number;
+  voteInfluence: number;
+  placedAt: number;
+  status: 'active' | 'won' | 'lost';
 }
 
 export class BattleRoyaleManager {
@@ -141,6 +155,63 @@ export class BattleRoyaleManager {
   activePrediction: any = null;
   mountContainer: HTMLElement | null = null;
 
+  // Intermission Break & Standings Progression State
+  isIntermissionBreak: boolean = false;
+  intermissionSecondsLeft: number = 4;
+  intermissionTimer: any = null;
+  pendingNextRoundKey: 'quarterFinals' | 'semiFinals' | 'grandFinal' | null = null;
+  lastCompletedMatch: {
+    label: string;
+    roundKey: string;
+    opponentName: string;
+    opponentAvatar: string;
+    opponentRole: string;
+    scoreUser: number;
+    scoreOpponent: number;
+    userWon: boolean;
+    resolutionType: 'tko' | 'suddendeath' | 'buzzer';
+    eloDelta: any;
+    repEarned: number;
+    contenderA?: {
+      id: string;
+      name: string;
+      role: string;
+      image: string;
+      votes: number;
+      isWinner: boolean;
+    };
+    contenderB?: {
+      id: string;
+      name: string;
+      role: string;
+      image: string;
+      votes: number;
+      isWinner: boolean;
+    };
+    betResult?: {
+      hadBet: boolean;
+      wonBet: boolean;
+      fighterName: string;
+      wager: number;
+      odds: number;
+      payout: number;
+      netProfit: number;
+    } | null;
+  } | null = null;
+  lastSettledBet: ActiveAudienceBet | null = null;
+  standingsStep: 'happened' | 'where' | 'next' | 'roster' = 'happened';
+  cardStep: number = 0;
+  cardStepTimer: any = null;
+  isAudience: boolean = false;
+
+  // Sportsbook & Audience Quadratic Betting State
+  activeAudienceBet: ActiveAudienceBet | null = null;
+  selectedWagerAmount: number = 100;
+  totalAudiencePoolA: number = 7200;
+  totalAudiencePoolB: number = 5400;
+  userInfluencedVotesThisMatch: number = 0;
+  audienceSidebarTab: 'sportsbook' | 'chat' = 'sportsbook';
+
   constructor(eventBus: IEventBus, prestigeManager: PrestigeManager, getCurrentRoom?: () => Room) {
     this.eventBus = eventBus;
     this.prestigeManager = prestigeManager;
@@ -192,6 +263,8 @@ export class BattleRoyaleManager {
         {
           id: 'qf-1',
           label: 'Quarter-Final #1',
+          roomId: 'silo-you',
+          slug: 'qf-1-you-vs-kai',
           playerA: {
             id: 'user',
             name: 'You',
@@ -243,6 +316,8 @@ export class BattleRoyaleManager {
         {
           id: 'qf-2',
           label: 'Quarter-Final #2',
+          roomId: 'silo-elena',
+          slug: 'qf-2-elena-vs-mira',
           playerA: {
             id: 'c1',
             name: 'Elena Vance',
@@ -277,13 +352,13 @@ export class BattleRoyaleManager {
             tokens: ['Mycelium Grid', 'Glass Tendrils'],
             card: {
               id: '103',
-              prompt: 'deep void mycelium fungal web with glowing blue spores and glass vascular tendrils',
-              image: '/assets/biomorphic_lotus_1788289879985.jpg'
+              prompt: 'delicate glass tendrils branching through glowing bioluminescent mycelium spores, dark field illumination',
+              image: '/assets/biomorphic_mycelium_1788289945112.jpg'
             }
           },
           votesA: 22,
-          votesB: 16,
-          poolA: 1520,
+          votesB: 14,
+          poolA: 1680,
           poolB: 940,
           oddsA: 1.65,
           oddsB: 2.70,
@@ -294,6 +369,8 @@ export class BattleRoyaleManager {
         {
           id: 'qf-3',
           label: 'Quarter-Final #3',
+          roomId: 'silo-ren',
+          slug: 'qf-3-ren-vs-vesper',
           playerA: {
             id: 'c5',
             name: 'Ren Kuroda',
@@ -345,6 +422,8 @@ export class BattleRoyaleManager {
         {
           id: 'qf-4',
           label: 'Quarter-Final #4',
+          roomId: 'silo-kai',
+          slug: 'qf-4-chloe-vs-zane',
           playerA: {
             id: 'c7',
             name: 'Chloe Chen',
@@ -398,6 +477,8 @@ export class BattleRoyaleManager {
         {
           id: 'sf-1',
           label: 'Semi-Final #1',
+          roomId: 'silo-elena',
+          slug: 'sf-1-semi-final-alpha',
           playerA: null,
           playerB: null,
           votesA: 0,
@@ -413,6 +494,8 @@ export class BattleRoyaleManager {
         {
           id: 'sf-2',
           label: 'Semi-Final #2',
+          roomId: 'silo-ren',
+          slug: 'sf-2-semi-final-beta',
           playerA: null,
           playerB: null,
           votesA: 0,
@@ -430,6 +513,8 @@ export class BattleRoyaleManager {
         {
           id: 'gf-1',
           label: '👑 Grand Championship Final',
+          roomId: 'mainstream',
+          slug: 'gf-1-grand-championship',
           playerA: null,
           playerB: null,
           votesA: 0,
@@ -445,6 +530,23 @@ export class BattleRoyaleManager {
       ],
       champion: null
     };
+  }
+
+  getMatchByIdOrSlug(idOrSlug?: string): { match: BattleMatch; roundKey: 'quarterFinals' | 'semiFinals' | 'grandFinal'; matchIdx: number } | null {
+    if (!idOrSlug) return null;
+    const clean = idOrSlug.toLowerCase().trim();
+    const rounds: Array<'quarterFinals' | 'semiFinals' | 'grandFinal'> = ['quarterFinals', 'semiFinals', 'grandFinal'];
+
+    for (const rKey of rounds) {
+      const matches = this.bracket[rKey] || [];
+      for (let idx = 0; idx < matches.length; idx++) {
+        const m = matches[idx];
+        if (m.id.toLowerCase() === clean || m.slug?.toLowerCase() === clean) {
+          return { match: m, roundKey: rKey, matchIdx: idx };
+        }
+      }
+    }
+    return null;
   }
 
   getSpeedDuration(): number {
@@ -475,14 +577,27 @@ export class BattleRoyaleManager {
     this.overdriveA = 0;
     this.overdriveB = 0;
 
+    // Reset Audience Sportsbook & Quadratic Influence for new match
+    this.userInfluencedVotesThisMatch = 0;
+    this.totalAudiencePoolA = 6500 + Math.floor(Math.random() * 2000);
+    this.totalAudiencePoolB = 5800 + Math.floor(Math.random() * 2000);
+    this.activeAudienceBet = null;
+
     const match = this.getCurrentMatch();
-    if (match && match.playerA && match.playerB) {
-      this.pushCasterCommentary('Apex', `${match.label} [${this.roundSpeed.toUpperCase()} SPEED] is LIVE! ${match.playerA.name} vs ${match.playerB.name}!`);
-      setTimeout(() => {
-        if (this.timeLeft > 1 && match.playerA && match.playerB && (this.matchPhase === 'active' || this.matchPhase === 'domination')) {
-          this.pushCasterCommentary('Nova', `Examine ${match.playerA.name.split(' ')[0]}'s latent loadout vs ${match.playerB.name.split(' ')[0]} - this prompt battle is fierce!`);
-        }
-      }, 1800);
+    if (match) {
+      if (match.roomId) {
+        this.eventBus.emit('switch-room', { roomId: match.roomId });
+      }
+      this.eventBus.emit('match-start', { match, roundKey: this.activeRoundKey, matchIdx: this.activeMatchIndex });
+
+      if (match.playerA && match.playerB) {
+        this.pushCasterCommentary('Apex', `${match.label} [${this.roundSpeed.toUpperCase()} SPEED] is LIVE in Room #${match.roomId || 'mainstream'}! ${match.playerA.name} vs ${match.playerB.name}!`);
+        setTimeout(() => {
+          if (this.timeLeft > 1 && match.playerA && match.playerB && (this.matchPhase === 'active' || this.matchPhase === 'domination')) {
+            this.pushCasterCommentary('Nova', `Examine ${match.playerA.name.split(' ')[0]}'s latent loadout vs ${match.playerB.name.split(' ')[0]} - this prompt battle is fierce!`);
+          }
+        }, 1800);
+      }
     }
 
     let subTickCounter = 0;
@@ -714,6 +829,82 @@ export class BattleRoyaleManager {
 
     this.updateVoteMeterUi();
     this.updateCasterUi();
+  }
+
+  getParimutuelOdds(side: 'A' | 'B'): number {
+    const totalPool = this.totalAudiencePoolA + this.totalAudiencePoolB;
+    const pool = side === 'A' ? this.totalAudiencePoolA : this.totalAudiencePoolB;
+    return Math.max(1.15, Math.min(6.0, Number(((totalPool / Math.max(100, pool)) * 0.95).toFixed(2))));
+  }
+
+  placeAudienceWager(side: 'A' | 'B'): void {
+    const match = this.getCurrentMatch();
+    if (!match || !match.playerA || !match.playerB || match.status === 'completed') return;
+
+    const chosen = side === 'A' ? match.playerA : match.playerB;
+    const wager = this.selectedWagerAmount;
+    const currentCash = this.walletManager ? this.walletManager.cashBalanceUsd : 2700;
+
+    if (currentCash < wager) {
+      SoundFx.playBuzzer();
+      this.pushCasterCommentary('Nova', `⚠️ INSUFFICIENT CREDITS! You need ${wager} 🪙 to place this wager.`);
+      return;
+    }
+
+    // Deduct wager from wallet
+    if (this.walletManager && typeof this.walletManager.deduct === 'function') {
+      this.walletManager.deduct(wager, `Sports Bet on ${chosen.name} (${this.getParimutuelOdds(side)}x)`);
+    }
+
+    const odds = this.getParimutuelOdds(side);
+    const potentialPayout = Math.round(wager * odds);
+
+    // Quadratic Weighted Vote Influence: Influence = 3 * sqrt(wager), capped at remaining user cap
+    const MAX_INFLUENCE_PER_MATCH = 75;
+    const rawInfluence = Math.round(3 * Math.sqrt(wager));
+    const remainingInfluenceAllowed = Math.max(0, MAX_INFLUENCE_PER_MATCH - this.userInfluencedVotesThisMatch);
+    const actualInfluence = Math.min(rawInfluence, remainingInfluenceAllowed);
+
+    this.userInfluencedVotesThisMatch += actualInfluence;
+
+    // Apply vote power to match
+    if (side === 'A') {
+      match.votesA += actualInfluence;
+      this.totalAudiencePoolA += wager;
+    } else {
+      match.votesB += actualInfluence;
+      this.totalAudiencePoolB += wager;
+    }
+
+    // Store active bet
+    this.activeAudienceBet = {
+      matchId: match.id,
+      side,
+      fighterName: chosen.name,
+      wager,
+      odds,
+      potentialPayout,
+      voteInfluence: actualInfluence,
+      placedAt: Date.now(),
+      status: 'active'
+    };
+
+    // Audio & Haptic Feedback
+    SoundFx.playSuccess();
+    SoundFx.playBalatroChime();
+
+    // Spawn floating feedback
+    this.spawnFloatingCrit(side, `🎯 WAGER ${wager} 🪙 (+${actualInfluence} VOTES)`);
+    this.pushCasterCommentary('Apex', `🎰 SPORTSBOOK ACTION: Spectator placed ${wager} 🪙 on ${chosen.name.split(' ')[0]} @ ${odds}x! (${actualInfluence} Quadratic Votes applied)`);
+
+    // Screen spark & shake
+    const frame = document.querySelector(`.card-side-${side.toLowerCase()}`);
+    if (frame) {
+      this.spawnSparks(frame as HTMLElement, side === 'A' ? '#06b6d4' : '#ec4899');
+    }
+
+    this.updateVoteMeterUi();
+    this.render();
   }
 
   triggerScreenShake(): void {
@@ -964,6 +1155,28 @@ export class BattleRoyaleManager {
       this.prestigeManager?.addReputation('user', repEarned, `Tournament ${this.activeRoundKey} Victory`);
     }
 
+    // Settle Active Audience Sports Bet
+    let settledBetObj: ActiveAudienceBet | null = null;
+    if (this.activeAudienceBet && this.activeAudienceBet.matchId === match.id) {
+      const wonBet = (this.activeAudienceBet.side === 'A' && isAWinner) || (this.activeAudienceBet.side === 'B' && !isAWinner);
+      if (wonBet) {
+        this.activeAudienceBet.status = 'won';
+        const payout = this.activeAudienceBet.potentialPayout;
+        if (this.walletManager && typeof this.walletManager.addFunds === 'function') {
+          this.walletManager.addFunds(payout, `Sportsbook Bet Payout on ${this.activeAudienceBet.fighterName} (${this.activeAudienceBet.odds}x)`);
+        }
+        SoundFx.playBalatroChime();
+        this.pushCasterCommentary('Apex', `🎰 SPORTSBOOK PAYOUT! Bettors on ${this.activeAudienceBet.fighterName} cashed out +${payout} CREDITS!`);
+      } else {
+        this.activeAudienceBet.status = 'lost';
+        this.pushCasterCommentary('Nova', `📉 BET SETTLED: Spectator wager on ${this.activeAudienceBet.fighterName} lost.`);
+      }
+      settledBetObj = { ...this.activeAudienceBet };
+      this.lastSettledBet = settledBetObj;
+    } else {
+      this.lastSettledBet = null;
+    }
+
     // Record winner token in background registry
     this.derivativesManager.launchWinnerToken(match.winner.card as unknown as Artwork, match.winner as unknown as Author);
 
@@ -1017,45 +1230,78 @@ export class BattleRoyaleManager {
       (this as any).lastEloDelta = eloDelta;
     }
 
+    // Capture rich match resolution details for the Standings Intermission Break
+    const isUserA = match.playerA.id === 'user';
+    const opponent = isUserA ? match.playerB : match.playerA;
+    const playerA = match.playerA;
+    const playerB = match.playerB;
+
+    const betResult = settledBetObj ? {
+      hadBet: true,
+      wonBet: settledBetObj.status === 'won',
+      fighterName: settledBetObj.fighterName,
+      wager: settledBetObj.wager,
+      odds: settledBetObj.odds,
+      payout: settledBetObj.status === 'won' ? settledBetObj.potentialPayout : 0,
+      netProfit: settledBetObj.status === 'won'
+        ? (settledBetObj.potentialPayout - settledBetObj.wager)
+        : -settledBetObj.wager
+    } : null;
+
+    this.lastCompletedMatch = {
+      label: match.label,
+      roundKey: this.activeRoundKey,
+      opponentName: opponent?.name || 'Contender',
+      opponentAvatar: opponent?.avatarEmoji || '⚡',
+      opponentRole: opponent?.role || 'Competitor',
+      scoreUser: isUserA ? Math.round(compositeA) : Math.round(compositeB),
+      scoreOpponent: isUserA ? Math.round(compositeB) : Math.round(compositeA),
+      userWon,
+      resolutionType,
+      eloDelta: (this as any).lastEloDelta || null,
+      repEarned,
+      contenderA: {
+        id: playerA?.id || 'pA',
+        name: playerA?.name || 'Contender A',
+        role: playerA?.role || 'Challenger',
+        image: playerA?.card?.image || '/assets/biomorphic_orchid_1788289722363.jpg',
+        votes: match.votesA,
+        isWinner: match.winner?.id === playerA?.id
+      },
+      contenderB: {
+        id: playerB?.id || 'pB',
+        name: playerB?.name || 'Contender B',
+        role: playerB?.role || 'Challenger',
+        image: playerB?.card?.image || '/assets/cyber_press_1788289745123.jpg',
+        votes: match.votesB,
+        isWinner: match.winner?.id === playerB?.id
+      },
+      betResult
+    };
+
     if (userWasCompetitor && !userWon) {
       // User lost
       const consolationRep = this.activeRoundKey === 'grandFinal' ? 600 : (this.activeRoundKey === 'semiFinals' ? 350 : 100);
       this.prestigeManager?.addReputation('user', consolationRep, `Tournament ${this.activeRoundKey} Consolation`);
-      this.activeModal = 'eliminated';
-      this.render();
-
-      // Hands-free automated transition to spectator broadcast in 3s!
-      if ((this as any)._advanceTimer) clearTimeout((this as any)._advanceTimer);
-      (this as any)._advanceTimer = setTimeout(() => {
-        this.activeModal = null;
-        this.spectateRemainingTournament();
-      }, 3000);
+      this.activeModal = null;
+      this.startIntermissionBreak(this.activeRoundKey === 'quarterFinals' ? 'semiFinals' : 'grandFinal');
       return;
     }
 
     if (this.activeRoundKey === 'grandFinal') {
       match.status = 'completed';
       this.bracket.champion = match.winner;
-      this.showChampionPodium();
+      this.activeModal = null;
+      this.startIntermissionBreak('grandFinal');
       return;
     }
 
-    // Mid-Round Victory Overlay
-    this.activeModal = 'victory';
-    this.render();
-
-    // After 2.5 seconds, advance bracket and auto-simulate
-    if ((this as any)._advanceTimer) clearTimeout((this as any)._advanceTimer);
-    (this as any)._advanceTimer = setTimeout(() => {
-      this.activeModal = null;
-      this.advanceBracketNode(match);
-    }, 2500);
+    // Mid-Round: advance bracket in background and go DIRECTLY to Card 1
+    this.activeModal = null;
+    this.advanceBracketNode(match);
   }
 
   advanceBracketNode(currentMatch: BattleMatch): void {
-    this.activeTab = 'bracket';
-    this.eventBus.emit('tab-change', { tab: 'bracket' });
-
     if (this.activeRoundKey === 'quarterFinals') {
       this.bracket.semiFinals[0].playerA = currentMatch.winner;
       this.autoSimulateRemainingQuarterFinals();
@@ -1065,7 +1311,7 @@ export class BattleRoyaleManager {
     } else if (this.activeRoundKey === 'grandFinal' && currentMatch.winner) {
       currentMatch.status = 'completed';
       this.bracket.champion = currentMatch.winner;
-      this.showChampionPodium();
+      this.startIntermissionBreak('grandFinal');
     }
   }
 
@@ -1109,35 +1355,11 @@ export class BattleRoyaleManager {
     this.bracket.semiFinals[0].status = 'live';
     this.bracket.semiFinals[1].status = 'upcoming';
 
-    this.rapidSimData = {
-      roundName: 'Quarter-Finals Resolved • Advancing Nodes',
-      matches: [
-        { label: 'QF #2', winnerName: 'Elena Vance', score: '34 - 26' },
-        { label: 'QF #3', winnerName: 'Ren Kuroda', score: '31 - 28' },
-        { label: 'QF #4', winnerName: 'Chloe Chen', score: '35 - 24' }
-      ]
-    };
-
-    this.pushCasterCommentary('Apex', `QUARTER-FINALS RESOLVED! Elena Vance, Ren Kuroda, and Chloe Chen advance to the Semi-Finals!`);
+    this.pushCasterCommentary('Apex', `QUARTER-FINALS RESOLVED! Elena Vance, Ren Kuroda, and Chloe Chen advance!`);
     SoundFx.playCasterRadio();
-    SoundFx.playBalatroChime(3);
 
-    this.activeTab = 'bracket';
-    this.eventBus.emit('tab-change', { tab: 'bracket' });
-    this.render();
-
-    // In 2.4 seconds, smoothly transition screen to Live Clash for Semi-Finals #1!
-    setTimeout(() => {
-      this.rapidSimData = null;
-      this.activeRoundKey = 'semiFinals';
-      this.activeMatchIndex = 0;
-      this.matchPhase = 'active';
-      this.userVotedSide = null;
-      this.activeTab = 'clash';
-      this.eventBus.emit('tab-change', { tab: 'clash' });
-      this.startMatchCountdown();
-      this.render();
-    }, 2400);
+    // Directly start automated card reel (no bracket tab switch!)
+    this.startIntermissionBreak('semiFinals');
   }
 
   autoSimulateRemainingSemiFinals(): void {
@@ -1155,37 +1377,192 @@ export class BattleRoyaleManager {
     this.bracket.grandFinal[0].playerB = sf2.winner;
     this.bracket.grandFinal[0].status = 'live';
 
-    this.rapidSimData = {
-      roundName: 'Semi-Finals Resolved • Finalists Set',
-      matches: [
-        { label: 'Semi-Final #2', winnerName: 'Ren Kuroda', score: '36 - 32' }
-      ]
-    };
-
-    this.pushCasterCommentary('Nova', `SEMI-FINAL #2 COMPLETE! Ren Kuroda secures the other Grand Championship Final berth!`);
+    this.pushCasterCommentary('Nova', `SEMI-FINAL #2 COMPLETE! Ren Kuroda secures the other Grand Final spot!`);
     SoundFx.playCasterRadio();
-    SoundFx.playBalatroChime(4);
 
-    this.activeTab = 'bracket';
-    this.eventBus.emit('tab-change', { tab: 'bracket' });
+    // Directly start automated card reel (no bracket tab switch!)
+    this.startIntermissionBreak('grandFinal');
+  }
+
+  startIntermissionBreak(nextRound: 'semiFinals' | 'grandFinal'): void {
+    if (this.intermissionTimer) clearInterval(this.intermissionTimer);
+    if (this.cardStepTimer) clearTimeout(this.cardStepTimer);
+
+    this.isIntermissionBreak = true;
+    this.pendingNextRoundKey = nextRound;
+    this.activeTab = 'standings';
+    this.eventBus.emit('tab-change', { tab: 'standings' });
+    this.pushCasterCommentary('Apex', `ROUND RESOLVED: Presenting the duel recap card, ladder standing, and next matchup.`);
+    SoundFx.playCasterRadio();
+    SoundFx.playBalatroChime(3);
+
+    this.advanceToCardStep(0);
+  }
+
+  advanceToCardStep(step: number): void {
+    if (this.cardStepTimer) {
+      clearTimeout(this.cardStepTimer);
+      this.cardStepTimer = null;
+    }
+    if (this.intermissionTimer) {
+      clearInterval(this.intermissionTimer);
+      this.intermissionTimer = null;
+    }
+
+    this.cardStep = step;
+    if (step === 0) {
+      if (this.isAudience) {
+        if (this.lastCompletedMatch?.betResult?.wonBet) {
+          SoundFx.playVictoryFanfare();
+          SoundFx.playBalatroChime(5);
+        } else if (this.lastCompletedMatch?.betResult?.hadBet) {
+          SoundFx.playTkoImpact();
+        } else {
+          SoundFx.playPop();
+        }
+      } else {
+        if (this.lastCompletedMatch?.userWon) {
+          SoundFx.playVictoryFanfare();
+          SoundFx.playBalatroChime(4);
+        } else {
+          SoundFx.playTkoImpact();
+        }
+      }
+    } else if (step === 1) {
+      SoundFx.playPop();
+      SoundFx.playBalatroChime(3);
+    } else if (step === 2) {
+      SoundFx.playOverclock();
+      SoundFx.playCasterRadio();
+    }
     this.render();
 
-    // In 2.4 seconds, smoothly transition screen to Live Clash for Grand Championship Final!
-    setTimeout(() => {
-      this.rapidSimData = null;
-      this.activeRoundKey = 'grandFinal';
-      this.activeMatchIndex = 0;
-      this.matchPhase = 'active';
-      this.userVotedSide = null;
-      this.activeTab = 'clash';
-      this.eventBus.emit('tab-change', { tab: 'clash' });
-      this.startMatchCountdown();
-      this.render();
-    }, 2400);
+    if (step === 0) {
+      // Card 1 automatically transitions to Card 2 after 2.8s
+      this.cardStepTimer = setTimeout(() => {
+        this.advanceToCardStep(1);
+      }, 2800);
+    } else if (step === 1) {
+      // Card 2 automatically transitions to Card 3 after 2.8s
+      this.cardStepTimer = setTimeout(() => {
+        this.advanceToCardStep(2);
+      }, 2800);
+    } else if (step === 2) {
+      // Card 3 starts countdown to auto-launch next clash
+      this.intermissionSecondsLeft = 3;
+      this.intermissionTimer = setInterval(() => {
+        this.intermissionSecondsLeft--;
+        SoundFx.playPop();
+        const timerEl = document.getElementById('intermission-timer-val');
+        if (timerEl) {
+          timerEl.textContent = `${Math.max(0, this.intermissionSecondsLeft)}`;
+        }
+
+        if (this.intermissionSecondsLeft <= 0) {
+          clearInterval(this.intermissionTimer);
+          this.intermissionTimer = null;
+          this.endIntermissionAndStartNextMatch();
+        }
+      }, 1000);
+    }
+  }
+
+  endIntermissionAndStartNextMatch(): void {
+    if (this.intermissionTimer) {
+      clearInterval(this.intermissionTimer);
+      this.intermissionTimer = null;
+    }
+    if (this.cardStepTimer) {
+      clearTimeout(this.cardStepTimer);
+      this.cardStepTimer = null;
+    }
+    this.isIntermissionBreak = false;
+    if (this.pendingNextRoundKey) {
+      this.activeRoundKey = this.pendingNextRoundKey;
+      this.pendingNextRoundKey = null;
+    }
+    this.activeMatchIndex = 0;
+    this.matchPhase = 'active';
+    this.userVotedSide = null;
+    this.activeTab = 'clash';
+    this.eventBus.emit('tab-change', { tab: 'clash' });
+    this.startMatchCountdown();
+    this.render();
+  }
+
+  getNextUpcomingMatch(): {
+    label: string;
+    opponent: BattleChallenger | null;
+    match?: BattleMatch | null;
+    playerA?: BattleChallenger | null;
+    playerB?: BattleChallenger | null;
+  } {
+    if (this.bracket.champion) {
+      return { label: 'Tournament Concluded', opponent: null, match: null, playerA: null, playerB: null };
+    }
+
+    if (this.isAudience) {
+      const qfNext = this.bracket.quarterFinals.find(m => m.status !== 'completed' && !m.winner);
+      if (qfNext) {
+        return {
+          label: qfNext.label,
+          opponent: qfNext.playerB || null,
+          match: qfNext,
+          playerA: qfNext.playerA || null,
+          playerB: qfNext.playerB || null
+        };
+      }
+      const sfNext = this.bracket.semiFinals.find(m => m.status !== 'completed' && !m.winner);
+      if (sfNext) {
+        return {
+          label: sfNext.label,
+          opponent: sfNext.playerB || null,
+          match: sfNext,
+          playerA: sfNext.playerA || null,
+          playerB: sfNext.playerB || null
+        };
+      }
+      const gf = this.bracket.grandFinal[0];
+      return {
+        label: gf.label,
+        opponent: gf.playerB || null,
+        match: gf,
+        playerA: gf.playerA || null,
+        playerB: gf.playerB || null
+      };
+    }
+
+    if (this.activeRoundKey === 'quarterFinals') {
+      if (this.bracket.quarterFinals[0].winner) {
+        const sf1 = this.bracket.semiFinals[0];
+        const opponent = sf1.playerA?.id === 'user' ? sf1.playerB : sf1.playerA;
+        return { label: 'Semi-Finals #1', opponent: opponent || this.bracket.quarterFinals[1].playerA, match: sf1, playerA: sf1.playerA, playerB: sf1.playerB };
+      }
+      const qf1 = this.bracket.quarterFinals[0];
+      const opponent = qf1.playerA?.id === 'user' ? qf1.playerB : qf1.playerA;
+      return { label: 'Quarter-Finals #1', opponent: opponent || this.bracket.quarterFinals[0].playerB, match: qf1, playerA: qf1.playerA, playerB: qf1.playerB };
+    }
+    if (this.activeRoundKey === 'semiFinals') {
+      if (this.bracket.semiFinals[0].winner) {
+        const gf = this.bracket.grandFinal[0];
+        const opponent = gf.playerA?.id === 'user' ? gf.playerB : gf.playerA;
+        return { label: 'Grand Championship Final', opponent: opponent || this.bracket.semiFinals[1].playerA, match: gf, playerA: gf.playerA, playerB: gf.playerB };
+      }
+      const sf1 = this.bracket.semiFinals[0];
+      const opponent = sf1.playerA?.id === 'user' ? sf1.playerB : sf1.playerA;
+      return { label: 'Semi-Finals #1', opponent: opponent || this.bracket.quarterFinals[1].playerA, match: sf1, playerA: sf1.playerA, playerB: sf1.playerB };
+    }
+    if (this.activeRoundKey === 'grandFinal') {
+      const gf = this.bracket.grandFinal[0];
+      const opponent = gf.playerA?.id === 'user' ? gf.playerB : gf.playerA;
+      return { label: 'Grand Championship Final', opponent: opponent || this.bracket.semiFinals[1].playerA, match: gf, playerA: gf.playerA, playerB: gf.playerB };
+    }
+    return { label: 'Quarter-Finals #1', opponent: this.bracket.quarterFinals[0].playerB, match: this.bracket.quarterFinals[0], playerA: this.bracket.quarterFinals[0].playerA, playerB: this.bracket.quarterFinals[0].playerB };
   }
 
   spectateRemainingTournament(): void {
     this.activeModal = null;
+    this.isAudience = true;
     this.pushCasterCommentary('Apex', `👁️ SPECTATOR OVERRIDE: Audience mode engaged! Simulating remaining tournament matches to championship completion!`);
 
     if (this.activeRoundKey === 'quarterFinals') {
@@ -1263,6 +1640,7 @@ export class BattleRoyaleManager {
     this.isSuddenDeath = false;
     this.userVotedSide = null;
     this.comboCount = 0;
+    this.isAudience = false;
 
     // Deduct entry fee on reset
     this.deductEntryCredits();
@@ -1362,6 +1740,14 @@ export class BattleRoyaleManager {
     if (this.nitroIntervalA) {
       clearInterval(this.nitroIntervalA);
       this.nitroIntervalA = null;
+    }
+    if (this.intermissionTimer) {
+      clearInterval(this.intermissionTimer);
+      this.intermissionTimer = null;
+    }
+    if (this.cardStepTimer) {
+      clearTimeout(this.cardStepTimer);
+      this.cardStepTimer = null;
     }
     if (this.nitroIntervalB) {
       clearInterval(this.nitroIntervalB);
@@ -1720,6 +2106,8 @@ export class BattleRoyaleManager {
     const pctA = totalVotes > 0 && match ? Math.round((match.votesA / totalVotes) * 100) : 50;
     const pctB = 100 - pctA;
     const hasWinner = !!match?.winner;
+    const oddsA = this.getParimutuelOdds('A');
+    const oddsB = this.getParimutuelOdds('B');
 
     const resData = this.matchResolutionData;
 
@@ -1750,7 +2138,7 @@ export class BattleRoyaleManager {
         ` : ''}
 
         ${isReadyMatch && playerA && playerB ? `
-          <div class="battle-royale-main-grid">
+          <div class="battle-royale-main-grid ${!this.isAudience ? 'is-challenger-booth' : ''}">
             <!-- MAIN CLASH ARENA STAGE (Left / Center) -->
             <div class="battle-arena-center" style="position: relative;">
               <!-- Sudden Death Warning Strobe Banner -->
@@ -1762,19 +2150,11 @@ export class BattleRoyaleManager {
               ` : ''}
 
               <div class="battle-top-status-bar">
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px; flex-wrap: wrap;">
                   <div class="battle-timer-box">
                     <span class="battle-timer-pulse"></span>
                     <span>${hasWinner && match?.winner ? `🏆 Winner: ${match.winner.name}!` : (this.isSuddenDeath ? `SUDDEN DEATH: <span id="battle-timer-seconds">00:0${this.timeLeft}</span>` : `Blitz Countdown: <span id="battle-timer-seconds">00:0${this.timeLeft}</span>`)}</span>
                   </div>
-
-                  <button class="auto-clash-toggle-btn ${this.autoClashEnabled ? 'is-active' : ''}" id="btn-toggle-autoclash" title="Toggle autonomous token combat">
-                    <span>${this.autoClashEnabled ? '⚡' : '🕹️'}</span>
-                    <span>${this.autoClashEnabled ? 'Auto-Clash: ON' : 'Auto-Clash: OFF'}</span>
-                  </button>
-
-                  <span class="auto-advance-badge" title="Tournament matches auto-advance seamlessly">⚡ Auto-Advance</span>
-                  <span class="hotkeys-hint-strip" title="Esports hotkeys active">⌨️ [Space/A] Card A • [D] Card B • [F] Skip • [B] Tree</span>
 
                   <!-- Fast-Forward Match Quick Skip Button -->
                   ${!hasWinner ? `
@@ -1831,21 +2211,49 @@ export class BattleRoyaleManager {
                   </div>
 
                   <!-- Dedicated Vote Pod for Challenger A -->
-                  <div class="dedicated-vote-pod side-a">
-                    <div class="vote-pod-odds-strip">
-                      <span class="vote-pod-odds-val" id="pod-odds-a" style="color: #06b6d4;">${pctA}% Win Odds</span>
-                      <span class="vote-pod-payout" id="pod-payout-a">🎯 ${(100 / Math.max(1, pctA)).toFixed(1)}x Payout</span>
-                    </div>
-
-                    <button class="dual-mash-vote-btn btn-side-a" id="btn-vote-a" ${hasWinner ? 'disabled' : ''} title="Tap to Rapid-Mash • Hold for 60fps Nitro Laser">
-                      <span class="btn-mash-icon">⚡</span>
-                      <div class="btn-mash-text-col">
-                        <span class="btn-mash-primary">VOTE ${playerA.name.split(' ')[0].toUpperCase()}</span>
-                        <span class="btn-mash-sub">Tap to Mash • Hold Nitro</span>
+                  ${this.isAudience ? `
+                    <div class="dedicated-vote-pod side-a sportsbook-mode">
+                      <div class="vote-pod-odds-strip">
+                        <span class="sportsbook-odds-badge" id="pod-odds-a">🎯 ${oddsA}x Payout</span>
+                        <span class="sportsbook-pool-val">🪙 ${this.totalAudiencePoolA.toLocaleString()} Staked</span>
                       </div>
-                      <span class="btn-mash-surge" id="pod-surge-badge-a">📈 +14%</span>
-                    </button>
-                  </div>
+
+                      <!-- Wager Chips Selector -->
+                      <div class="wager-chip-selector" data-side="A">
+                        <button class="wager-chip-btn ${this.selectedWagerAmount === 50 ? 'is-active' : ''}" data-amount="50">50</button>
+                        <button class="wager-chip-btn ${this.selectedWagerAmount === 100 ? 'is-active' : ''}" data-amount="100">100</button>
+                        <button class="wager-chip-btn ${this.selectedWagerAmount === 250 ? 'is-active' : ''}" data-amount="250">250</button>
+                        <button class="wager-chip-btn ${this.selectedWagerAmount === 500 ? 'is-active' : ''}" data-amount="500">500</button>
+                      </div>
+
+                      <button class="sportsbook-wager-btn btn-side-a" id="btn-wager-a" ${hasWinner ? 'disabled' : ''} title="Wager credits on ${playerA.name}">
+                        <div class="wager-btn-top">
+                          <span>🎯 WAGER & VOTE ${playerA.name.split(' ')[0].toUpperCase()}</span>
+                          <span class="wager-btn-cost">${this.selectedWagerAmount} 🪙</span>
+                        </div>
+                        <div class="wager-btn-sub">
+                          <span>To Win: +${Math.round(this.selectedWagerAmount * oddsA)} 🪙</span>
+                          <span class="wager-influence-chip">⚡ +${Math.min(75 - this.userInfluencedVotesThisMatch, Math.round(3 * Math.sqrt(this.selectedWagerAmount)))} Votes (√W)</span>
+                        </div>
+                      </button>
+                    </div>
+                  ` : `
+                    <div class="dedicated-vote-pod side-a">
+                      <div class="vote-pod-odds-strip">
+                        <span class="vote-pod-odds-val" id="pod-odds-a" style="color: #06b6d4;">${pctA}% Win Odds</span>
+                        <span class="vote-pod-payout" id="pod-payout-a">🎯 ${(100 / Math.max(1, pctA)).toFixed(1)}x Payout</span>
+                      </div>
+
+                      <button class="dual-mash-vote-btn btn-side-a" id="btn-vote-a" ${hasWinner ? 'disabled' : ''} title="Tap to Rapid-Mash • Hold for 60fps Nitro Laser">
+                        <span class="btn-mash-icon">⚡</span>
+                        <div class="btn-mash-text-col">
+                          <span class="btn-mash-primary">VOTE ${playerA.name.split(' ')[0].toUpperCase()}</span>
+                          <span class="btn-mash-sub">Tap to Mash • Hold Nitro</span>
+                        </div>
+                        <span class="btn-mash-surge" id="pod-surge-badge-a">📈 +14%</span>
+                      </button>
+                    </div>
+                  `}
                 </div>
 
                 <!-- VS Badge -->
@@ -1863,68 +2271,205 @@ export class BattleRoyaleManager {
                   </div>
 
                   <!-- Dedicated Vote Pod for Challenger B -->
-                  <div class="dedicated-vote-pod side-b">
-                    <div class="vote-pod-odds-strip">
-                      <span class="vote-pod-odds-val" id="pod-odds-b" style="color: #ec4899;">${pctB}% Win Odds</span>
-                      <span class="vote-pod-payout" id="pod-payout-b">🎯 ${(100 / Math.max(1, pctB)).toFixed(1)}x Payout</span>
-                    </div>
-
-                    <button class="dual-mash-vote-btn btn-side-b" id="btn-vote-b" ${hasWinner ? 'disabled' : ''} title="Tap to Rapid-Mash • Hold for 60fps Nitro Laser">
-                      <span class="btn-mash-icon">🔥</span>
-                      <div class="btn-mash-text-col">
-                        <span class="btn-mash-primary">VOTE ${playerB.name.split(' ')[0].toUpperCase()}</span>
-                        <span class="btn-mash-sub">Tap to Mash • Hold Nitro</span>
+                  ${this.isAudience ? `
+                    <div class="dedicated-vote-pod side-b sportsbook-mode">
+                      <div class="vote-pod-odds-strip">
+                        <span class="sportsbook-odds-badge" id="pod-odds-b">🎯 ${oddsB}x Payout</span>
+                        <span class="sportsbook-pool-val">🪙 ${this.totalAudiencePoolB.toLocaleString()} Staked</span>
                       </div>
-                      <span class="btn-mash-surge" id="pod-surge-badge-b">📈 +14%</span>
+
+                      <!-- Wager Chips Selector -->
+                      <div class="wager-chip-selector" data-side="B">
+                        <button class="wager-chip-btn ${this.selectedWagerAmount === 50 ? 'is-active' : ''}" data-amount="50">50</button>
+                        <button class="wager-chip-btn ${this.selectedWagerAmount === 100 ? 'is-active' : ''}" data-amount="100">100</button>
+                        <button class="wager-chip-btn ${this.selectedWagerAmount === 250 ? 'is-active' : ''}" data-amount="250">250</button>
+                        <button class="wager-chip-btn ${this.selectedWagerAmount === 500 ? 'is-active' : ''}" data-amount="500">500</button>
+                      </div>
+
+                      <button class="sportsbook-wager-btn btn-side-b" id="btn-wager-b" ${hasWinner ? 'disabled' : ''} title="Wager credits on ${playerB.name}">
+                        <div class="wager-btn-top">
+                          <span>🎯 WAGER & VOTE ${playerB.name.split(' ')[0].toUpperCase()}</span>
+                          <span class="wager-btn-cost">${this.selectedWagerAmount} 🪙</span>
+                        </div>
+                        <div class="wager-btn-sub">
+                          <span>To Win: +${Math.round(this.selectedWagerAmount * oddsB)} 🪙</span>
+                          <span class="wager-influence-chip">⚡ +${Math.min(75 - this.userInfluencedVotesThisMatch, Math.round(3 * Math.sqrt(this.selectedWagerAmount)))} Votes (√W)</span>
+                        </div>
+                      </button>
+                    </div>
+                  ` : `
+                    <div class="dedicated-vote-pod side-b">
+                      <div class="vote-pod-odds-strip">
+                        <span class="vote-pod-odds-val" id="pod-odds-b" style="color: #ec4899;">${pctB}% Win Odds</span>
+                        <span class="vote-pod-payout" id="pod-payout-b">🎯 ${(100 / Math.max(1, pctB)).toFixed(1)}x Payout</span>
+                      </div>
+
+                      <button class="dual-mash-vote-btn btn-side-b" id="btn-vote-b" ${hasWinner ? 'disabled' : ''} title="Tap to Rapid-Mash • Hold for 60fps Nitro Laser">
+                        <span class="btn-mash-icon">🔥</span>
+                        <div class="btn-mash-text-col">
+                          <span class="btn-mash-primary">VOTE ${playerB.name.split(' ')[0].toUpperCase()}</span>
+                          <span class="btn-mash-sub">Tap to Mash • Hold Nitro</span>
+                        </div>
+                        <span class="btn-mash-surge" id="pod-surge-badge-b">📈 +14%</span>
+                      </button>
+                    </div>
+                  `}
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT SIDEBAR: LIVE ARENA CHAT & AUDIENCE SPORTSBOOK STREAM (Audience Only) -->
+            ${this.isAudience ? `
+              <div class="arena-live-chat-panel">
+                <div class="arena-chat-header" style="flex-direction: column; gap: 8px; align-items: stretch; padding: 12px 14px;">
+                  <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <div class="arena-chat-title-group">
+                      <span>🎰</span>
+                      <span>ARENA SPORTSBOOK</span>
+                    </div>
+                    <div class="arena-chat-online-pill">
+                      <span class="arena-chat-online-dot"></span>
+                      <span>1,482 Watching</span>
+                    </div>
+                  </div>
+
+                  <!-- Segmented View Tabs -->
+                  <div class="audience-tab-switcher">
+                    <button class="audience-tab-btn ${this.audienceSidebarTab === 'sportsbook' ? 'is-active' : ''}" id="tab-audience-sportsbook">
+                      🎰 Bet Slip & Market
+                    </button>
+                    <button class="audience-tab-btn ${this.audienceSidebarTab === 'chat' ? 'is-active' : ''}" id="tab-audience-chat">
+                      💬 Audience Chat
                     </button>
                   </div>
                 </div>
-              </div>
-            </div>
 
-            <!-- RIGHT SIDEBAR: LIVE ARENA CHAT & AUDIENCE STREAM -->
-            <div class="arena-live-chat-panel">
-              <div class="arena-chat-header">
-                <div class="arena-chat-title-group">
-                  <span>💬</span>
-                  <span>LIVE ARENA CHAT</span>
-                </div>
-                <div class="arena-chat-online-pill">
-                  <span class="arena-chat-online-dot"></span>
-                  <span>1,482 Watching</span>
-                </div>
-              </div>
+                ${this.audienceSidebarTab === 'sportsbook' ? `
+                  <div class="sportsbook-sidebar-content">
+                    <!-- Active Bet Slip -->
+                    <div class="sportsbook-slip-box">
+                      <div class="slip-header">
+                        <span class="slip-title">YOUR ACTIVE BET SLIP</span>
+                        <span class="slip-status ${this.activeAudienceBet ? this.activeAudienceBet.status : 'empty'}">
+                          ${this.activeAudienceBet ? (this.activeAudienceBet.status === 'active' ? '⚡ IN PLAY' : (this.activeAudienceBet.status === 'won' ? '👑 WON' : '❌ LOST')) : 'NO WAGER'}
+                        </span>
+                      </div>
 
-              <!-- Quick Hype Reaction Chips -->
-              <div class="arena-chat-emotes-bar">
-                <button class="chat-quick-emote-btn" data-emote="🚀">🚀 Hype</button>
-                <button class="chat-quick-emote-btn" data-emote="🔥">🔥 Fire</button>
-                <button class="chat-quick-emote-btn" data-emote="⚡">⚡ Nitro</button>
-                <button class="chat-quick-emote-btn" data-emote="💎">💎 Gem</button>
-                <button class="chat-quick-emote-btn" data-emote="👑">👑 Winner</button>
-              </div>
+                      ${this.activeAudienceBet ? `
+                        <div class="active-slip-card">
+                          <div class="slip-row">
+                            <span class="slip-label">Fighter:</span>
+                            <span class="slip-val highlight">${this.activeAudienceBet.fighterName}</span>
+                          </div>
+                          <div class="slip-row">
+                            <span class="slip-label">Stake:</span>
+                            <span class="slip-val">${this.activeAudienceBet.wager} 🪙 @ ${this.activeAudienceBet.odds}x</span>
+                          </div>
+                          <div class="slip-row">
+                            <span class="slip-label">Potential Return:</span>
+                            <span class="slip-val profit">+${this.activeAudienceBet.potentialPayout} 🪙</span>
+                          </div>
+                          <div class="slip-row">
+                            <span class="slip-label">Vote Impact Cast:</span>
+                            <span class="slip-val quadratic">+${this.activeAudienceBet.voteInfluence} Votes (Quadratic)</span>
+                          </div>
+                        </div>
+                      ` : `
+                        <div class="empty-slip-card">
+                          <span>🎯 Select a fighter and place your wager to back them in the clash!</span>
+                        </div>
+                      `}
+                    </div>
 
-              <!-- Live Scrolling Chat Stream -->
-              <div class="arena-chat-stream-box" id="arena-chat-stream-box">
-                ${this.renderArenaChatHtml()}
-              </div>
+                    <!-- Anti-Whale Safeguard Box -->
+                    <div class="anti-whale-shield-card">
+                      <div class="shield-header">
+                        <span>🛡️</span>
+                        <span>ANTI-WHALE FAIR PLAY SAFEGUARD</span>
+                      </div>
+                      <p class="shield-desc">
+                        Matches cannot be bought by whales. Voting influence follows a <strong>Quadratic Diminishing Curve</strong>:
+                      </p>
+                      <div class="shield-formula-chip">
+                        <span>Formula:</span> <code>Influence = 3 × √Credits</code>
+                      </div>
+                      <div class="shield-stats-grid">
+                        <div class="shield-stat-item">
+                          <span class="stat-label">Hard Cap</span>
+                          <span class="stat-val">75 Votes / Match</span>
+                        </div>
+                        <div class="shield-stat-item">
+                          <span class="stat-label">Your Used Impact</span>
+                          <span class="stat-val">${this.userInfluencedVotesThisMatch} / 75</span>
+                        </div>
+                        <div class="shield-stat-item">
+                          <span class="stat-label">AI Art Aesthetic</span>
+                          <span class="stat-val">50% Match Anchor</span>
+                        </div>
+                        <div class="shield-stat-item">
+                          <span class="stat-label">Parimutuel Odds</span>
+                          <span class="stat-val">Dynamic 5% Vigorish</span>
+                        </div>
+                      </div>
+                    </div>
 
-              <!-- User Interactive Chat Input Bar -->
-              <div class="arena-chat-input-bar">
-                <input 
-                  type="text" 
-                  class="arena-chat-input-field" 
-                  id="arena-chat-input" 
-                  placeholder="Drop a cheer or prediction..." 
-                  maxlength="140"
-                  autocomplete="off"
-                />
-                <button class="arena-chat-send-btn" id="arena-chat-send-btn">
-                  <span>Send</span>
-                  <span>↵</span>
-                </button>
+                    <!-- Parimutuel Pool Breakdown -->
+                    <div class="sportsbook-pool-breakdown">
+                      <div class="pool-header">
+                        <span>📊 TOTAL LIQUIDITY POOL</span>
+                        <span class="pool-total">🪙 ${(this.totalAudiencePoolA + this.totalAudiencePoolB).toLocaleString()}</span>
+                      </div>
+                      <div class="pool-bars-wrap">
+                        <div class="pool-fighter-row">
+                          <span>${playerA.name.split(' ')[0]} (${oddsA}x)</span>
+                          <span>🪙 ${this.totalAudiencePoolA.toLocaleString()}</span>
+                        </div>
+                        <div class="pool-bar-track">
+                          <div class="pool-bar-fill side-a" style="width: ${Math.round((this.totalAudiencePoolA / (this.totalAudiencePoolA + this.totalAudiencePoolB)) * 100)}%;"></div>
+                        </div>
+                        <div class="pool-fighter-row">
+                          <span>${playerB.name.split(' ')[0]} (${oddsB}x)</span>
+                          <span>🪙 ${this.totalAudiencePoolB.toLocaleString()}</span>
+                        </div>
+                        <div class="pool-bar-track">
+                          <div class="pool-bar-fill side-b" style="width: ${Math.round((this.totalAudiencePoolB / (this.totalAudiencePoolA + this.totalAudiencePoolB)) * 100)}%;"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ` : `
+                  <!-- Quick Hype Reaction Chips -->
+                  <div class="arena-chat-emotes-bar">
+                    <button class="chat-quick-emote-btn" data-emote="🚀">🚀 Hype</button>
+                    <button class="chat-quick-emote-btn" data-emote="🔥">🔥 Fire</button>
+                    <button class="chat-quick-emote-btn" data-emote="⚡">⚡ Nitro</button>
+                    <button class="chat-quick-emote-btn" data-emote="💎">💎 Gem</button>
+                    <button class="chat-quick-emote-btn" data-emote="👑">👑 Winner</button>
+                  </div>
+
+                  <!-- Live Scrolling Chat Stream -->
+                  <div class="arena-chat-stream-box" id="arena-chat-stream-box">
+                    ${this.renderArenaChatHtml()}
+                  </div>
+
+                  <!-- User Interactive Chat Input Bar -->
+                  <div class="arena-chat-input-bar">
+                    <input 
+                      type="text" 
+                      class="arena-chat-input-field" 
+                      id="arena-chat-input" 
+                      placeholder="Drop a cheer or prediction..." 
+                      maxlength="140"
+                      autocomplete="off"
+                    />
+                    <button class="arena-chat-send-btn" id="arena-chat-send-btn">
+                      <span>Send</span>
+                      <span>↵</span>
+                    </button>
+                  </div>
+                `}
               </div>
-            </div>
+            ` : ''}
           </div>
         ` : `
           <div style="padding: 40px; text-align: center; color: var(--text-secondary); background: rgba(0, 0, 0, 0.4); border-radius: var(--radius-xl);">
@@ -2254,10 +2799,16 @@ export class BattleRoyaleManager {
     const statusClass = isCompleted ? 'status-completed' : (isActive ? 'status-live' : 'status-upcoming');
 
     return `
-      <div class="bracket-node-card ${isActive ? 'active-match' : ''}" data-round="${roundKey}" data-idx="${idx}" title="${isCompleted ? 'Click to inspect match resolution recap' : (isActive ? 'Click to jump into live battle' : 'Prerequisite match pending')}">
+      <div class="bracket-node-card ${isActive ? 'active-match' : ''}" data-round="${roundKey}" data-idx="${idx}" data-match-id="${m.id}" data-room-id="${m.roomId || 'mainstream'}" title="${isCompleted ? 'Click to inspect match resolution recap' : (isActive ? 'Click to jump into live battle' : 'Prerequisite match pending')}">
         <div class="bracket-node-header">
-          <span class="bracket-node-label">${m.label}</span>
-          <span class="bracket-status-chip ${statusClass}">${statusLabel}</span>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span class="sportsbook-match-id-badge" style="font-size: 9px; padding: 1px 5px;">#${m.id.toUpperCase()}</span>
+            <span class="bracket-node-label">${m.label}</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span style="font-family: var(--font-mono); font-size: 9.5px; color: var(--text-dimmed);">📍 ${m.roomId || 'mainstream'}</span>
+            <span class="bracket-status-chip ${statusClass}">${statusLabel}</span>
+          </div>
         </div>
 
         <div class="bracket-node-slot ${m.playerA && m.winner?.id === m.playerA.id ? 'winner-slot' : (m.playerA && m.loser?.id === m.playerA.id ? 'eliminated-slot' : '')}">
@@ -2489,208 +3040,528 @@ export class BattleRoyaleManager {
     `;
   }
 
-  // Page 3: Pro Standings & Dynamic Leaderboard
+  // Page 3: Pro Standings & Tournament Intermission Break Hub (Show, Not Tell)
   renderStandingsPage(): string {
-    const user = this.prestigeManager?.getUser('user') || {
-      name: 'You',
-      rep: 890,
-      career: {
-        matchesPlayed: 18,
-        matchesWon: 14,
-        tournamentsEntered: 3,
-        tournamentWins: 2,
-        championshipStreak: 1,
-        highestStreak: 4,
-        totalEarningsCredits: 850,
-        totalRepEarned: 890,
-        winRate: 78
-      }
-    };
+    if (this.isAudience) {
+      return this.renderAudienceStandingsPage();
+    }
 
-    const tierProgress = this.prestigeManager?.getTierProgress(user.rep) || {
-      currentTier: PRESTIGE_TIERS[2],
-      nextTier: PRESTIGE_TIERS[3],
-      progressPct: 48,
-      repInTier: 290,
-      repNeededForTier: 600,
-      repToNext: 310
-    };
+    const user = this.prestigeManager?.getUser('user');
+    const career = user?.career || { elo: 1542, lp: 42, tierSubdivision: 'II' };
+    const eloDelta = this.lastCompletedMatch?.eloDelta;
+    const oldElo = eloDelta ? eloDelta.oldElo : Math.max(1200, career.elo - 32);
+    const newElo = eloDelta ? eloDelta.newElo : career.elo;
+    const oldLp = eloDelta ? eloDelta.oldLp : Math.max(0, career.lp - 32);
+    const newLp = eloDelta ? eloDelta.newLp : career.lp;
+    const ratingDelta = eloDelta ? eloDelta.ratingDelta : (this.lastCompletedMatch ? (this.lastCompletedMatch.userWon ? 32 : -18) : 32);
+    const isGain = eloDelta ? eloDelta.isGain : (this.lastCompletedMatch ? this.lastCompletedMatch.userWon : true);
 
-    const career = user.career || {
-      matchesPlayed: 18,
-      matchesWon: 14,
-      tournamentsEntered: 3,
-      tournamentWins: 2,
-      championshipStreak: 1,
-      highestStreak: 4,
-      totalEarningsCredits: 850,
-      totalRepEarned: 890,
-      winRate: 78
-    };
+    const userElo = newElo;
+    const userLp = newLp;
+    const tierProgress = this.prestigeManager ? this.prestigeManager.getTierProgress(userElo) : { currentTier: { name: 'Gold', icon: '🥇' } };
+    const userSub = career.tierSubdivision || 'II';
 
-    const players = [
-      this.bracket.quarterFinals[0].playerA,
-      this.bracket.quarterFinals[1].playerA,
-      this.bracket.quarterFinals[2].playerA,
-      this.bracket.quarterFinals[0].playerB,
-      this.bracket.quarterFinals[1].playerB,
-      this.bracket.quarterFinals[2].playerB,
-      this.bracket.quarterFinals[3].playerA,
-      this.bracket.quarterFinals[3].playerB,
-    ].filter(Boolean) as BattleChallenger[];
+    const isChampion = this.bracket.champion?.id === 'user';
+    const isEliminated = this.activeModal === 'eliminated' || (
+      this.bracket.quarterFinals[0].loser?.id === 'user' ||
+      this.bracket.semiFinals[0].loser?.id === 'user' ||
+      this.bracket.grandFinal[0].loser?.id === 'user'
+    );
 
-    const getPlacement = (player: BattleChallenger) => {
-      if (this.bracket.champion?.id === player.id) {
-        return { rank: 1, label: '👑 1st (Champion)', cls: 'rank-1' };
-      }
-      const gf = this.bracket.grandFinal[0];
-      if (gf.loser?.id === player.id) {
-        return { rank: 2, label: '🥈 2nd (Finalist)', cls: 'rank-2' };
-      }
-      const sfLosers = this.bracket.semiFinals.map(s => s.loser?.id).filter(Boolean);
-      if (sfLosers.includes(player.id)) {
-        return { rank: 3, label: '🥉 3rd-4th (Semi)', cls: 'rank-3' };
-      }
-      const qfLosers = this.bracket.quarterFinals.map(q => q.loser?.id).filter(Boolean);
-      if (qfLosers.includes(player.id)) {
-        return { rank: 5, label: '5th-8th (Top 8)', cls: 'rank-eliminated' };
-      }
-      return { rank: 4, label: '⚔️ Contending', cls: 'rank-contender' };
-    };
+    const isPassedQF = !!this.bracket.quarterFinals[0].winner;
+    const isPassedSF = !!this.bracket.semiFinals[0].winner;
 
-    const sortedPlayers = [...players].sort((a, b) => {
-      const placeA = getPlacement(a);
-      const placeB = getPlacement(b);
-      return placeA.rank - placeB.rank;
-    });
+    const isCurrentQF = this.activeRoundKey === 'quarterFinals';
+    const isCurrentSF = this.activeRoundKey === 'semiFinals';
+    const isCurrentGF = this.activeRoundKey === 'grandFinal';
+
+    const upcoming = this.getNextUpcomingMatch();
+
+    const userChallenger = this.bracket.quarterFinals[0].playerA;
+
+    // Visual Card Assets
+    const userCardImg = userChallenger?.card?.image || '/assets/biomorphic_orchid_1788289722363.jpg';
+    const oppCardImg = this.bracket.quarterFinals[0].playerB?.card?.image || '/assets/cyber_press_1788289745123.jpg';
 
     return `
-      <div class="standings-page-container">
-        <!-- Ranked Career & Tier Progression Dashboard Card -->
-        <div class="ranked-career-card">
-          <div class="ranked-career-header">
-            <div class="ranked-career-tier-badge">
-              <div class="ranked-tier-icon-box" style="background: ${tierProgress.currentTier.gradient};">
-                <span>${tierProgress.currentTier.icon}</span>
-              </div>
-              <div class="ranked-tier-text-box">
-                <span class="ranked-tier-division-label">DIVISION ${tierProgress.currentTier.division} • ${tierProgress.currentTier.badge}</span>
-                <h2 class="ranked-tier-name-headline">${tierProgress.currentTier.name}</h2>
-              </div>
-            </div>
-
-            <div class="tier-combat-perks-row">
-              <span class="tier-perk-chip">⚡ ${tierProgress.currentTier.perk}</span>
-              <span class="tier-perk-chip">💥 +${Math.round((tierProgress.currentTier.combatBonus?.critChanceBonus || 0) * 100)}% Crit Chance</span>
-              <span class="tier-perk-chip">🚀 ${tierProgress.currentTier.combatBonus?.overdriveVelocity || 1.0}x Overdrive Rate</span>
-            </div>
+      <div class="cinematic-reel-viewport">
+        <!-- Minimal 3-Step Tracker (Clickable & auto-progresses) -->
+        <div class="reel-step-tracker">
+          <div class="reel-tracker-step ${this.cardStep === 0 ? 'is-active' : (this.cardStep > 0 ? 'is-completed' : '')}" data-step="0">
+            <span class="tracker-bullet">${this.cardStep > 0 ? '✓' : '1'}</span>
+            <span class="tracker-label">Duel Recap</span>
           </div>
-
-          <!-- Level & REP Progress Section -->
-          <div class="tier-progress-section">
-            <div class="tier-progress-meta-row">
-              <span style="font-weight: 800; color: #ffffff;">
-                ${user.rep.toLocaleString()} <span style="color: var(--text-dimmed);">/ ${tierProgress.nextTier ? tierProgress.nextTier.minRep.toLocaleString() : 'MAX'} REP</span>
-              </span>
-              <span style="font-family: var(--font-mono); color: #fbbf24; font-weight: 800;">
-                ${tierProgress.nextTier ? `${tierProgress.progressPct}% to ${tierProgress.nextTier.name} (+${tierProgress.repToNext} REP needed)` : '👑 APEX RANK ACHIEVED'}
-              </span>
-            </div>
-            <div class="tier-progress-track">
-              <div class="tier-progress-fill" style="width: ${tierProgress.progressPct}%;"></div>
-            </div>
+          <div class="reel-tracker-line ${this.cardStep > 0 ? 'is-filled' : ''}"></div>
+          <div class="reel-tracker-step ${this.cardStep === 1 ? 'is-active' : (this.cardStep > 1 ? 'is-completed' : '')}" data-step="1">
+            <span class="tracker-bullet">${this.cardStep > 1 ? '✓' : '2'}</span>
+            <span class="tracker-label">Your Standing</span>
           </div>
-
-          <!-- Career Stats Row -->
-          <div class="career-stats-row">
-            <div class="career-stat-pod">
-              <span class="career-stat-pod-val" style="color: #fbbf24;">${career.tournamentWins}</span>
-              <span class="career-stat-pod-lbl">Tournaments Won</span>
-            </div>
-            <div class="career-stat-pod">
-              <span class="career-stat-pod-val" style="color: #f87171;">🔥 ${career.championshipStreak}</span>
-              <span class="career-stat-pod-lbl">Win Streak (Best ${career.highestStreak})</span>
-            </div>
-            <div class="career-stat-pod">
-              <span class="career-stat-pod-val" style="color: #38bdf8;">${career.winRate}%</span>
-              <span class="career-stat-pod-lbl">${career.matchesWon}W - ${Math.max(0, career.matchesPlayed - career.matchesWon)}L</span>
-            </div>
-            <div class="career-stat-pod">
-              <span class="career-stat-pod-val" style="color: #34d399;">${user.rep.toLocaleString()}</span>
-              <span class="career-stat-pod-lbl">Total REP</span>
-            </div>
-            <div class="career-stat-pod">
-              <span class="career-stat-pod-val" style="color: #a855f7;">$${career.totalEarningsCredits.toLocaleString()}</span>
-              <span class="career-stat-pod-lbl">Prize Dividends</span>
-            </div>
-          </div>
-
-          <!-- 7-Tier Competitive Divisions Ladder Strip -->
-          <div class="tiers-ladder-strip">
-            ${PRESTIGE_TIERS.map(t => {
-              const isActive = t.id === tierProgress.currentTier.id;
-              const isUnlocked = user.rep >= t.minRep;
-              return `
-                <div class="tiers-ladder-node ${isActive ? 'is-active' : ''} ${isUnlocked ? 'is-unlocked' : ''}" title="${t.name}: ${t.perk}">
-                  <span class="ladder-node-icon">${t.icon}</span>
-                  <span class="ladder-node-name">${t.name.split(' ')[0]}</span>
-                  <span class="ladder-node-rep">${t.minRep}+ REP</span>
-                </div>
-              `;
-            }).join('')}
+          <div class="reel-tracker-line ${this.cardStep > 1 ? 'is-filled' : ''}"></div>
+          <div class="reel-tracker-step ${this.cardStep === 2 ? 'is-active' : ''}" data-step="2">
+            <span class="tracker-bullet">3</span>
+            <span class="tracker-label">Next Clash</span>
           </div>
         </div>
 
-        <div class="standings-header-row">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="font-size: 18px;">👑</span>
-            <h3 style="font-family: var(--font-display); font-size: 15px; font-weight: 800; color: #ffffff;">
-              World Invitational Pro Player Standings & Dynamic Leaderboard
-            </h3>
+        <!-- THE SINGLE TRANSITIONAL SHOWCASE CARD (Only ONE card rendered at a time) -->
+        <div class="cinematic-card-stage">
+          ${this.cardStep === 0 ? `
+            <!-- CARD 1: WHAT HAPPENED (The Duel Cards + Slanted Arcade Stamp + Live ELO Delta) -->
+            <div class="cinematic-showcase-card" style="--card-glow: linear-gradient(90deg, #38bdf8, #818cf8);">
+              <div class="card-hero-header">
+                <div class="card-hero-badge" style="color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.12);">
+                  <span class="badge-dot">●</span> 1/3 • WHAT HAPPENED
+                </div>
+                <span class="card-round-tag">${this.lastCompletedMatch ? this.lastCompletedMatch.label : 'ROUND 1 ENTRY'}</span>
+              </div>
+
+              <div class="cinematic-duel-faceoff">
+                <!-- User Card -->
+                <div class="cinematic-art-card ${this.lastCompletedMatch ? (this.lastCompletedMatch.userWon ? 'is-winner' : 'is-loser') : 'is-winner'}">
+                  <img src="${userCardImg}" alt="Your Card" class="cinematic-art-img" />
+                  <span class="cinematic-art-name">YOU</span>
+                  ${this.lastCompletedMatch ? (!this.lastCompletedMatch.userWon ? '<span class="stamp-slam-defeated">DEFEATED</span>' : '<span class="stamp-slam-winner">WINNER</span>') : ''}
+                </div>
+
+                <!-- Center Score & Dynamic ELO Gain / Loss Pod -->
+                <div class="cinematic-score-pod">
+                  <div class="cinematic-big-score">${this.lastCompletedMatch ? `${this.lastCompletedMatch.scoreUser} - ${this.lastCompletedMatch.scoreOpponent}` : 'LOCKED IN'}</div>
+                  <div class="cinematic-rr-pill ${isGain ? 'is-gain' : 'is-loss'}">
+                    <span>${isGain ? '▲' : '▼'}</span>
+                    <span>${isGain ? `+${ratingDelta}` : `-${Math.abs(ratingDelta)}`} RR</span>
+                    <span class="pill-elo-preview">(${oldElo} ➔ ${newElo} ELO)</span>
+                  </div>
+                  <div class="recap-elo-mini-bar">
+                    <div class="recap-elo-fill ${isGain ? 'is-gain' : 'is-loss'}" style="--start-lp: ${oldLp}%; --target-lp: ${newLp}%;"></div>
+                  </div>
+                  <span class="cinematic-score-label">${this.lastCompletedMatch?.resolutionType?.toUpperCase() || 'SEED #1 MATCH'}</span>
+                </div>
+
+                <!-- Opponent Card -->
+                <div class="cinematic-art-card ${this.lastCompletedMatch ? (!this.lastCompletedMatch.userWon ? 'is-winner' : 'is-loser') : ''}">
+                  <img src="${oppCardImg}" alt="Opponent Card" class="cinematic-art-img" />
+                  <span class="cinematic-art-name">${this.lastCompletedMatch ? this.lastCompletedMatch.opponentName.split(' ')[0] : 'KAI'}</span>
+                  ${this.lastCompletedMatch ? (this.lastCompletedMatch.userWon ? '<span class="stamp-slam-defeated">DEFEATED</span>' : '<span class="stamp-slam-winner">WINNER</span>') : ''}
+                </div>
+              </div>
+
+              <!-- Footer with Auto-Advance timer and Skip -->
+              <div class="cinematic-card-footer">
+                <div class="card-auto-timer-row">
+                  <span class="timer-dot-pulse">⚡</span>
+                  <span class="timer-auto-text">AUTO-ADVANCING...</span>
+                </div>
+                <button class="cinematic-skip-btn" id="btn-card-next">
+                  <span>Where You Are</span> ➔
+                </button>
+              </div>
+              <div class="cinematic-laser-strip"></div>
+            </div>
+          ` : ''}
+
+          ${this.cardStep === 1 ? `
+            <!-- CARD 2: WHERE YOU ARE (3-Stage Stepper & Animated Loading LP Bar) -->
+            <div class="cinematic-showcase-card" style="--card-glow: linear-gradient(90deg, #f59e0b, #ef4444);">
+              <div class="card-hero-header">
+                <div class="card-hero-badge" style="color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.12);">
+                  <span class="badge-dot">●</span> 2/3 • WHERE YOU ARE
+                </div>
+                <span class="card-round-tag">TIER PROGRESS</span>
+              </div>
+
+              <!-- 3-Stage Milestone Stepper -->
+              <div class="cinematic-stepper-track">
+                <div class="cinematic-step-item ${isPassedQF ? 'passed' : (isCurrentQF ? 'active' : '')}">
+                  <div class="cinematic-bubble">${isPassedQF ? '✓' : '1'}</div>
+                  <span class="cinematic-step-title">QUARTERS</span>
+                </div>
+                <div class="cinematic-connector ${isPassedQF ? 'filled' : ''}"></div>
+                <div class="cinematic-step-item ${isPassedSF ? 'passed' : (isCurrentSF ? 'active' : '')}">
+                  <div class="cinematic-bubble">${isPassedSF ? '✓' : '2'}</div>
+                  <span class="cinematic-step-title">SEMIS</span>
+                </div>
+                <div class="cinematic-connector ${isPassedSF ? 'filled' : ''}"></div>
+                <div class="cinematic-step-item ${isChampion ? 'passed' : (isCurrentGF ? 'active' : '')}">
+                  <div class="cinematic-bubble">${isChampion ? '👑' : '3'}</div>
+                  <span class="cinematic-step-title">FINALS</span>
+                </div>
+              </div>
+
+              <!-- Big Placement Headline & Animated Growing LP Progress Bar -->
+              <div class="cinematic-rank-banner">
+                <div class="cinematic-headline-status">
+                  ${isChampion ? '👑 WORLD CHAMPION' : (isPassedQF ? 'TOP 4 LOCKED' : 'ROUND 1 ACTIVE')}
+                </div>
+                <div class="cinematic-tier-row">
+                  <div class="cinematic-tier-name">
+                    <span>${tierProgress.currentTier.icon}</span>
+                    <span>${tierProgress.currentTier.name} ${userSub}</span>
+                  </div>
+                  <div class="cinematic-elo-pill ${isGain ? 'is-gain' : 'is-loss'}">
+                    <span>${isGain ? '▲' : '▼'}</span>
+                    <span>${isGain ? `+${ratingDelta}` : `-${Math.abs(ratingDelta)}`} ELO</span>
+                    <span style="opacity: 0.85; margin-left: 3px;">
+                      (<span class="live-elo-counter" data-start="${oldElo}" data-target="${newElo}">${newElo}</span> ELO)
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Live Animated Growing / Loading LP Track -->
+                <div class="cinematic-lp-track">
+                  <div class="cinematic-lp-ghost ${isGain ? 'is-gain' : 'is-loss'}" style="width: ${oldLp}%;"></div>
+                  <div class="cinematic-lp-fill ${isGain ? 'is-gain' : 'is-loss'}" style="--start-lp: ${oldLp}%; --target-lp: ${newLp}%;">
+                    <div class="lp-spark-head"></div>
+                  </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; font-size: 11px; font-family: var(--font-mono); color: var(--text-dimmed); margin-top: 1px;">
+                  <span>0 LP</span>
+                  <span style="color: ${isGain ? '#34d399' : '#f87171'}; font-weight: 800;">
+                    ${isGain ? `+${ratingDelta}` : `-${Math.abs(ratingDelta)}`} LP GAINED THIS MATCH
+                  </span>
+                  <span>100 LP (PROMOTION)</span>
+                </div>
+              </div>
+
+              <!-- Footer with Back, Auto-Advance, and Skip -->
+              <div class="cinematic-card-footer">
+                <button class="cinematic-back-btn" id="btn-card-prev">
+                  ← <span>Recap</span>
+                </button>
+                <div class="card-auto-timer-row">
+                  <span class="timer-dot-pulse">⚡</span>
+                  <span class="timer-auto-text">AUTO-ADVANCING...</span>
+                </div>
+                <button class="cinematic-skip-btn" id="btn-card-next">
+                  <span>What's Next</span> ➔
+                </button>
+              </div>
+              <div class="cinematic-laser-strip"></div>
+            </div>
+          ` : ''}
+
+          ${this.cardStep === 2 ? `
+            <!-- CARD 3: WHAT IS NEXT (Upcoming Opponent Hero & Countdown Button) -->
+            <div class="cinematic-showcase-card" style="--card-glow: linear-gradient(90deg, #ef4444, #f59e0b);">
+              <div class="card-hero-header">
+                <div class="card-hero-badge" style="color: #f87171; border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.12);">
+                  <span class="badge-dot">●</span> 3/3 • WHAT IS NEXT
+                </div>
+                <span class="card-round-tag">UPCOMING MATCH</span>
+              </div>
+
+              ${upcoming.opponent ? `
+                <div class="cinematic-upcoming-hero">
+                  <div class="upcoming-art-wrapper">
+                    <img src="${upcoming.opponent.card?.image || '/assets/cyber_press_1788289745123.jpg'}" alt="${upcoming.opponent.name}" class="upcoming-art-img" />
+                    <span class="upcoming-seed-chip">${upcoming.opponent.proSeed || 'SEED #2'}</span>
+                  </div>
+                  <div class="upcoming-meta">
+                    <span class="upcoming-versus-title">VS ${upcoming.opponent.name.toUpperCase()}</span>
+                    <span class="upcoming-role-badge">${upcoming.opponent.role}</span>
+                    <p class="upcoming-prompt-preview">
+                      "${upcoming.opponent.card?.prompt || 'Parametric generative artwork'}"
+                    </p>
+                  </div>
+                </div>
+
+                <button class="cinematic-fight-cta-btn" id="btn-intermission-skip">
+                  <span>⚔️</span>
+                  <span>FIGHT NOW (<span id="intermission-timer-val">${Math.max(0, this.intermissionSecondsLeft)}</span>s) ➔</span>
+                </button>
+              ` : (isChampion ? `
+                <div class="cinematic-champion-hero">
+                  <span class="champion-trophy-large">👑🏆</span>
+                  <span class="champion-title">WORLD CHAMPION</span>
+                  <span class="champion-subtitle">Grand Finals Winner • 1st Place Podium</span>
+                  <button class="cinematic-fight-cta-btn" id="btn-standings-new-tournament" style="background: linear-gradient(135deg, #10b981, #059669); margin-top: 14px;">
+                    <span>🔄</span>
+                    <span>START NEW TOURNAMENT (100 CREDITS) ➔</span>
+                  </button>
+                </div>
+              ` : `
+                <div class="cinematic-champion-hero">
+                  <span class="champion-trophy-large">👁️</span>
+                  <span class="champion-title">SPECTATING FINALS</span>
+                  <span class="champion-subtitle">Observe Championship Match live</span>
+                  <button class="cinematic-fight-cta-btn" id="btn-standings-spectate" style="background: linear-gradient(135deg, #6366f1, #38bdf8); margin-top: 14px;">
+                    <span>👁️</span>
+                    <span>WATCH FINALS ➔</span>
+                  </button>
+                </div>
+              `)}
+
+              <div class="cinematic-card-footer" style="justify-content: flex-start;">
+                <button class="cinematic-back-btn" id="btn-card-prev">
+                  ← <span>Your Standing</span>
+                </button>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  // Audience Sportsbook Settlement Reel (Reflecting Actual Bettor Won/Lost Outcomes)
+  renderAudienceStandingsPage(): string {
+    const curMatch = this.lastCompletedMatch;
+    const cA = curMatch?.contenderA || {
+      id: 'pA',
+      name: this.bracket.quarterFinals[0].playerA?.name || 'LeadDesigner',
+      role: this.bracket.quarterFinals[0].playerA?.role || 'Challenger',
+      image: this.bracket.quarterFinals[0].playerA?.card?.image || '/assets/biomorphic_orchid_1788289722363.jpg',
+      votes: this.bracket.quarterFinals[0].votesA,
+      isWinner: true
+    };
+    const cB = curMatch?.contenderB || {
+      id: 'pB',
+      name: this.bracket.quarterFinals[0].playerB?.name || 'Kai Takahashi',
+      role: this.bracket.quarterFinals[0].playerB?.role || 'Challenger',
+      image: this.bracket.quarterFinals[0].playerB?.card?.image || '/assets/cyber_press_1788289745123.jpg',
+      votes: this.bracket.quarterFinals[0].votesB,
+      isWinner: false
+    };
+
+    const bet = curMatch?.betResult;
+    const currentBalance = this.walletManager ? Math.round(this.walletManager.getWalletState().cashBalanceUsd) : 2700;
+    const oldBalance = bet ? (bet.wonBet ? Math.max(0, currentBalance - bet.payout) : currentBalance + bet.wager) : currentBalance;
+
+    const isPassedQF = !!this.bracket.quarterFinals[0].winner;
+    const isPassedSF = !!this.bracket.semiFinals[0].winner;
+    const isCurrentQF = this.activeRoundKey === 'quarterFinals';
+    const isCurrentSF = this.activeRoundKey === 'semiFinals';
+    const isCurrentGF = this.activeRoundKey === 'grandFinal';
+
+    const upcoming = this.getNextUpcomingMatch();
+
+    const oldPct = Math.min(100, Math.max(8, Math.round((oldBalance / 5000) * 100)));
+    const targetPct = Math.min(100, Math.max(8, Math.round((currentBalance / 5000) * 100)));
+
+    return `
+      <div class="cinematic-reel-viewport">
+        <!-- Minimal 3-Step Tracker (Audience Sportsbook Edition) -->
+        <div class="reel-step-tracker">
+          <div class="reel-tracker-step ${this.cardStep === 0 ? 'is-active' : (this.cardStep > 0 ? 'is-completed' : '')}" data-step="0">
+            <span class="tracker-bullet">${this.cardStep > 0 ? '✓' : '1'}</span>
+            <span class="tracker-label">Duel Recap</span>
           </div>
-          <span style="font-family: var(--font-mono); font-size: 11px; color: #fbbf24;">Prize Pool: 1,500 REP • Auto-Updated</span>
+          <div class="reel-tracker-line ${this.cardStep > 0 ? 'is-filled' : ''}"></div>
+          <div class="reel-tracker-step ${this.cardStep === 1 ? 'is-active' : (this.cardStep > 1 ? 'is-completed' : '')}" data-step="1">
+            <span class="tracker-bullet">${this.cardStep > 1 ? '✓' : '2'}</span>
+            <span class="tracker-label">Your Bankroll</span>
+          </div>
+          <div class="reel-tracker-line ${this.cardStep > 1 ? 'is-filled' : ''}"></div>
+          <div class="reel-tracker-step ${this.cardStep === 2 ? 'is-active' : ''}" data-step="2">
+            <span class="tracker-bullet">3</span>
+            <span class="tracker-label">Next Clash</span>
+          </div>
         </div>
 
-        <div class="standings-table">
-          <div class="standings-row header-row">
-            <span>SEED</span>
-            <span>PLAYER</span>
-            <span>PLACEMENT</span>
-            <span>TIER & DIVISION</span>
-            <span>ELO / LP</span>
-            <span>C / R / W</span>
-            <span>AESTHETIC SCORE</span>
-          </div>
-
-          ${sortedPlayers.map((p, idx) => {
-            const placement = getPlacement(p);
-            const playerUser = this.prestigeManager?.getUser(p.id);
-            const playerElo = playerUser?.career?.elo || (p.id === 'user' ? 1560 : (1400 + idx * 35));
-            const playerLp = playerUser?.career?.lp !== undefined ? playerUser.career.lp : (playerElo % 100);
-            const playerSub = playerUser?.career?.tierSubdivision || 'II';
-
-            return `
-              <div class="standings-row ${p.id === 'user' ? 'is-user' : ''}">
-                <span style="font-family: var(--font-mono); font-weight: 800; color: #fbbf24;">${p.proSeed || `#${idx + 1}`}</span>
-                <div class="standings-player-box">
-                  <div class="predict-player-avatar" style="background: ${p.avatarColor || '#6366f1'};">
-                    ${p.avatarEmoji || '🧑'}
-                  </div>
-                  <div style="display: flex; flex-direction: column; gap: 1px;">
-                    <span style="font-weight: 800; color: #fff;">${p.name} ${p.id === 'user' ? '<span style="color: var(--theme-accent);">(You)</span>' : ''}</span>
-                    <span style="font-size: 10.5px; color: var(--text-dimmed);">${p.role}</span>
-                  </div>
+        <!-- THE SINGLE TRANSITIONAL SHOWCASE CARD (Only ONE card rendered at a time) -->
+        <div class="cinematic-card-stage">
+          ${this.cardStep === 0 ? `
+            <!-- CARD 1: WHAT HAPPENED (Sportsbook Settlement & Contender Faceoff) -->
+            <div class="cinematic-showcase-card" style="--card-glow: ${bet?.wonBet ? 'linear-gradient(90deg, #10b981, #06b6d4)' : (bet ? 'linear-gradient(90deg, #ef4444, #f59e0b)' : 'linear-gradient(90deg, #38bdf8, #818cf8)')};">
+              <div class="card-hero-header">
+                <div class="card-hero-badge" style="color: ${bet?.wonBet ? '#34d399' : (bet ? '#f87171' : '#38bdf8')}; border-color: ${bet?.wonBet ? 'rgba(52, 211, 153, 0.4)' : (bet ? 'rgba(248, 113, 113, 0.4)' : 'rgba(56, 189, 248, 0.4)')}; background: ${bet?.wonBet ? 'rgba(52, 211, 153, 0.12)' : (bet ? 'rgba(248, 113, 113, 0.12)' : 'rgba(56, 189, 248, 0.12)')};">
+                  <span class="badge-dot">●</span> 1/3 • ${bet ? (bet.wonBet ? 'WAGER WON' : 'WAGER SETTLED') : 'SPECTATOR RECAP'}
                 </div>
-                <div>
-                  <span class="standings-placement-pill ${placement.cls}">${placement.label}</span>
-                </div>
-                <span style="font-size: 11.5px; color: #fde68a; font-weight: 700;">${p.tier} ${playerSub}</span>
-                <span style="font-family: var(--font-mono); font-weight: 800; color: #38bdf8;">⚡ ${playerElo} <span style="font-size: 10px; color: var(--text-dimmed);">(${playerLp} LP)</span></span>
-                <span style="font-family: var(--font-mono); font-weight: 700; color: #67e8f9;">${p.crw || '16/10/75%'}</span>
-                <span style="font-family: var(--font-mono); font-weight: 800; color: #10b981;">${p.aestheticScore || '92/100'}</span>
+                <span class="card-round-tag">${curMatch ? curMatch.label : 'CLASH RECAP'}</span>
               </div>
-            `;
-          }).join('')}
+
+              <div class="cinematic-duel-faceoff">
+                <!-- Contender A Card -->
+                <div class="cinematic-art-card ${cA.isWinner ? 'is-winner' : 'is-loser'}">
+                  <img src="${cA.image}" alt="${cA.name}" class="cinematic-art-img" />
+                  <span class="cinematic-art-name">${cA.name.split(' ')[0].toUpperCase()}</span>
+                  ${cA.isWinner ? '<span class="stamp-slam-winner">WINNER</span>' : '<span class="stamp-slam-defeated">DEFEATED</span>'}
+                </div>
+
+                <!-- Center Score & Dynamic Sportsbook Wager Pod -->
+                <div class="cinematic-score-pod">
+                  <div class="cinematic-big-score">${cA.votes} - ${cB.votes}</div>
+                  ${bet ? `
+                    <div class="cinematic-rr-pill ${bet.wonBet ? 'is-gain' : 'is-loss'}">
+                      <span>${bet.wonBet ? '🎉' : '💀'}</span>
+                      <span>${bet.wonBet ? `+${bet.payout} CREDITS` : `-${bet.wager} CREDITS`}</span>
+                      <span class="pill-elo-preview">(${bet.odds}x on ${bet.fighterName})</span>
+                    </div>
+                    <div class="recap-elo-mini-bar">
+                      <div class="recap-elo-fill ${bet.wonBet ? 'is-gain' : 'is-loss'}" style="--start-lp: ${bet.wonBet ? '0%' : '100%'}; --target-lp: ${bet.wonBet ? '100%' : '0%'};"></div>
+                    </div>
+                    <span class="cinematic-score-label" style="color: ${bet.wonBet ? '#34d399' : '#f87171'}; font-weight: 800;">
+                      ${bet.wonBet ? `PROFIT: +${bet.netProfit} CREDITS` : `LOST WAGER (-${bet.wager})`}
+                    </span>
+                  ` : `
+                    <div class="cinematic-rr-pill" style="background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); color: var(--text-secondary);">
+                      <span>👁️</span>
+                      <span>NO ACTIVE WAGER</span>
+                      <span class="pill-elo-preview">(Spectator Observer)</span>
+                    </div>
+                    <span class="cinematic-score-label">${curMatch?.resolutionType?.toUpperCase() || 'DECISION'}</span>
+                  `}
+                </div>
+
+                <!-- Contender B Card -->
+                <div class="cinematic-art-card ${cB.isWinner ? 'is-winner' : 'is-loser'}">
+                  <img src="${cB.image}" alt="${cB.name}" class="cinematic-art-img" />
+                  <span class="cinematic-art-name">${cB.name.split(' ')[0].toUpperCase()}</span>
+                  ${cB.isWinner ? '<span class="stamp-slam-winner">WINNER</span>' : '<span class="stamp-slam-defeated">DEFEATED</span>'}
+                </div>
+              </div>
+
+              <!-- Footer with Auto-Advance timer and Skip -->
+              <div class="cinematic-card-footer">
+                <div class="card-auto-timer-row">
+                  <span class="timer-dot-pulse">⚡</span>
+                  <span class="timer-auto-text">AUTO-ADVANCING...</span>
+                </div>
+                <button class="cinematic-skip-btn" id="btn-card-next">
+                  <span>Your Bankroll</span> ➔
+                </button>
+              </div>
+              <div class="cinematic-laser-strip"></div>
+            </div>
+          ` : ''}
+
+          ${this.cardStep === 1 ? `
+            <!-- CARD 2: WHERE YOU ARE (Sportsbook Bankroll & Stepper) -->
+            <div class="cinematic-showcase-card" style="--card-glow: ${bet?.wonBet ? 'linear-gradient(90deg, #10b981, #3b82f6)' : 'linear-gradient(90deg, #f59e0b, #ef4444)'};">
+              <div class="card-hero-header">
+                <div class="card-hero-badge" style="color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.12);">
+                  <span class="badge-dot">●</span> 2/3 • YOUR BANKROLL & PERFORMANCE
+                </div>
+                <span class="card-round-tag">SPORTSBOOK ACCOUNT</span>
+              </div>
+
+              <!-- 3-Stage Milestone Stepper (Quarters -> Semis -> Finals) -->
+              <div class="cinematic-stepper-track">
+                <div class="cinematic-step-item ${isPassedQF ? 'passed' : (isCurrentQF ? 'active' : '')}">
+                  <div class="cinematic-bubble">${isPassedQF ? '✓' : '1'}</div>
+                  <span class="cinematic-step-title">QUARTERS</span>
+                </div>
+                <div class="cinematic-connector ${isPassedQF ? 'filled' : ''}"></div>
+                <div class="cinematic-step-item ${isPassedSF ? 'passed' : (isCurrentSF ? 'active' : '')}">
+                  <div class="cinematic-bubble">${isPassedSF ? '✓' : '2'}</div>
+                  <span class="cinematic-step-title">SEMIS</span>
+                </div>
+                <div class="cinematic-connector ${isPassedSF ? 'filled' : ''}"></div>
+                <div class="cinematic-step-item ${this.bracket.champion ? 'passed' : (isCurrentGF ? 'active' : '')}">
+                  <div class="cinematic-bubble">${this.bracket.champion ? '👑' : '3'}</div>
+                  <span class="cinematic-step-title">FINALS</span>
+                </div>
+              </div>
+
+              <!-- Big Placement Headline & Animated Growing Credit Balance Bar -->
+              <div class="cinematic-rank-banner">
+                <div class="cinematic-headline-status">
+                  ${bet ? (bet.wonBet ? '🎉 WAGER CASHED OUT • PROFIT SECURED' : '📉 WAGER SETTLED • READY FOR NEXT CLASH') : '👁️ AUDIENCE OBSERVATION SEAT'}
+                </div>
+                <div class="cinematic-tier-row">
+                  <div class="cinematic-tier-name">
+                    <span>🪙</span>
+                    <span>AVAILABLE BALANCE: <strong>${currentBalance.toLocaleString()}</strong> CREDITS</span>
+                  </div>
+                  ${bet ? `
+                    <div class="cinematic-elo-pill ${bet.wonBet ? 'is-gain' : 'is-loss'}">
+                      <span>${bet.wonBet ? '▲' : '▼'}</span>
+                      <span>${bet.wonBet ? `+${bet.payout}` : `-${bet.wager}`} CREDITS</span>
+                      <span style="opacity: 0.85; margin-left: 3px;">
+                        (${bet.odds}x @ ${bet.fighterName})
+                      </span>
+                    </div>
+                  ` : `
+                    <div class="cinematic-elo-pill" style="background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); color: var(--text-secondary);">
+                      <span>🛡️</span>
+                      <span>ANTI-WHALE QUADRATIC</span>
+                    </div>
+                  `}
+                </div>
+
+                <!-- Live Animated Growing / Loading Credit Balance Bar -->
+                <div class="cinematic-lp-track">
+                  <div class="cinematic-lp-ghost ${bet?.wonBet ? 'is-gain' : (bet ? 'is-loss' : '')}" style="width: ${oldPct}%;"></div>
+                  <div class="cinematic-lp-fill ${bet?.wonBet ? 'is-gain' : (bet ? 'is-loss' : '')}" style="--start-lp: ${oldPct}%; --target-lp: ${targetPct}%;">
+                    <div class="lp-spark-head"></div>
+                  </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; font-size: 11px; font-family: var(--font-mono); color: var(--text-dimmed); margin-top: 1px;">
+                  <span>0 CREDITS</span>
+                  <span style="color: ${bet?.wonBet ? '#34d399' : (bet ? '#f87171' : 'var(--text-secondary)')}; font-weight: 800;">
+                    ${bet ? (bet.wonBet ? `+${bet.payout} CREDITS ADDED TO YOUR BANKROLL` : `-${bet.wager} CREDITS DEDUCTED FOR WAGER`) : 'FULL TOURNAMENT LIQUIDITY POOL ACTIVE'}
+                  </span>
+                  <span>5,000 MAX CAP</span>
+                </div>
+              </div>
+
+              <!-- Footer with Back, Auto-Advance, and Skip -->
+              <div class="cinematic-card-footer">
+                <button class="cinematic-back-btn" id="btn-card-prev">
+                  ← <span>Recap</span>
+                </button>
+                <div class="card-auto-timer-row">
+                  <span class="timer-dot-pulse">⚡</span>
+                  <span class="timer-auto-text">AUTO-ADVANCING...</span>
+                </div>
+                <button class="cinematic-skip-btn" id="btn-card-next">
+                  <span>Next Clash</span> ➔
+                </button>
+              </div>
+              <div class="cinematic-laser-strip"></div>
+            </div>
+          ` : ''}
+
+          ${this.cardStep === 2 ? `
+            <!-- CARD 3: NEXT CLASH (UPCOMING MATCH TO BET ON) -->
+            <div class="cinematic-showcase-card" style="--card-glow: linear-gradient(90deg, #ef4444, #f59e0b);">
+              <div class="card-hero-header">
+                <div class="card-hero-badge" style="color: #f87171; border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.12);">
+                  <span class="badge-dot">●</span> 3/3 • NEXT UPCOMING CLASH
+                </div>
+                <span class="card-round-tag">BETTING OPEN</span>
+              </div>
+
+              ${upcoming.match && upcoming.playerA && upcoming.playerB ? `
+                <div class="cinematic-upcoming-hero">
+                  <div class="upcoming-art-wrapper">
+                    <img src="${upcoming.playerA.card?.image || '/assets/biomorphic_orchid_1788289722363.jpg'}" alt="${upcoming.playerA.name}" class="upcoming-art-img" />
+                    <span class="upcoming-seed-chip">📍 ${upcoming.match.roomId || 'mainstream'}</span>
+                  </div>
+                  <div class="upcoming-meta">
+                    <span class="upcoming-versus-title">${upcoming.playerA.name.split(' ')[0]} VS ${upcoming.playerB.name.split(' ')[0]}</span>
+                    <span class="upcoming-role-badge">${upcoming.match.label}</span>
+                    <p class="upcoming-prompt-preview">
+                      Host Arena: <strong>${upcoming.match.roomId || 'Global Stadium'}</strong> • Parimutuel Pool: <strong>1,200 Credits</strong>
+                    </p>
+                  </div>
+                </div>
+
+                <button class="cinematic-fight-cta-btn" id="btn-intermission-skip" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+                  <span>🎯</span>
+                  <span>BET ON NEXT CLASH (<span id="intermission-timer-val">${Math.max(0, this.intermissionSecondsLeft)}</span>s) ➔</span>
+                </button>
+              ` : `
+                <div class="cinematic-champion-hero">
+                  <span class="champion-trophy-large">👑🏆</span>
+                  <span class="champion-title">TOURNAMENT COMPLETED</span>
+                  <span class="champion-subtitle">All matches settled • Grand Champion Crowned</span>
+                  <button class="cinematic-fight-cta-btn" id="btn-standings-spectate" style="background: linear-gradient(135deg, #10b981, #059669); margin-top: 14px;">
+                    <span>🎰</span>
+                    <span>RETURN TO SPORTSBOOK LOBBY ➔</span>
+                  </button>
+                </div>
+              `}
+
+              <div class="cinematic-card-footer" style="justify-content: flex-start;">
+                <button class="cinematic-back-btn" id="btn-card-prev">
+                  ← <span>Your Bankroll</span>
+                </button>
+              </div>
+              <div class="cinematic-laser-strip"></div>
+            </div>
+          ` : ''}
         </div>
       </div>
     `;
@@ -3169,6 +4040,11 @@ export class BattleRoyaleManager {
           this.activeRoundKey = round;
           this.activeMatchIndex = idx;
           this.activeTab = 'clash';
+          if (match.roomId) {
+            this.eventBus.emit('switch-room', { roomId: match.roomId });
+          }
+          this.eventBus.emit('match-start', { match, roundKey: round, matchIdx: idx });
+          this.eventBus.emit('tab-change', { tab: 'clash' });
           SoundFx.playPop();
           this.render();
         } else {
@@ -3271,6 +4147,38 @@ export class BattleRoyaleManager {
 
     setupDualVote('#btn-vote-a', 'A', '#06b6d4');
     setupDualVote('#btn-vote-b', 'B', '#ec4899');
+
+    // Sportsbook Wager Buttons (Audience Mode)
+    this.mountContainer.querySelector('#btn-wager-a')?.addEventListener('click', () => {
+      this.placeAudienceWager('A');
+    });
+
+    this.mountContainer.querySelector('#btn-wager-b')?.addEventListener('click', () => {
+      this.placeAudienceWager('B');
+    });
+
+    // Quick Wager Amount Chips Selector
+    this.mountContainer.querySelectorAll('.wager-chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const amt = parseInt(btn.getAttribute('data-amount') || '100', 10);
+        this.selectedWagerAmount = amt;
+        SoundFx.playPop();
+        this.render();
+      });
+    });
+
+    // Audience Sidebar View Tabs (Sportsbook vs Chat)
+    this.mountContainer.querySelector('#tab-audience-sportsbook')?.addEventListener('click', () => {
+      this.audienceSidebarTab = 'sportsbook';
+      SoundFx.playPop();
+      this.render();
+    });
+
+    this.mountContainer.querySelector('#tab-audience-chat')?.addEventListener('click', () => {
+      this.audienceSidebarTab = 'chat';
+      SoundFx.playPop();
+      this.render();
+    });
 
     // Live Arena Chat Send Button & Enter Key Handlers
     const chatInput = this.mountContainer.querySelector('#arena-chat-input') as HTMLInputElement | null;
@@ -3384,6 +4292,69 @@ export class BattleRoyaleManager {
       this.activeTab = 'clash';
       SoundFx.playPop();
       this.render();
+    });
+
+    // Skip Intermission Break and Clash Immediately
+    this.mountContainer.querySelector('#btn-intermission-skip')?.addEventListener('click', () => {
+      SoundFx.playPop();
+      this.endIntermissionAndStartNextMatch();
+    });
+
+    // Start Next Clash from Standings
+    this.mountContainer.querySelector('#btn-start-next-clash')?.addEventListener('click', () => {
+      SoundFx.playPop();
+      this.endIntermissionAndStartNextMatch();
+    });
+
+    // Spectate from Standings
+    this.mountContainer.querySelector('#btn-standings-spectate')?.addEventListener('click', () => {
+      SoundFx.playPop();
+      this.spectateRemainingTournament();
+    });
+
+    // Start New Tournament from Standings
+    this.mountContainer.querySelector('#btn-standings-new-tournament')?.addEventListener('click', () => {
+      SoundFx.playPop();
+      this.resetTournament();
+    });
+
+    // Cinematic Automated Card Reel Navigation
+    this.mountContainer.querySelectorAll('.reel-tracker-step').forEach(stepEl => {
+      stepEl.addEventListener('click', () => {
+        const stepNum = parseInt(stepEl.getAttribute('data-step') || '0', 10);
+        this.advanceToCardStep(stepNum);
+      });
+    });
+
+    this.mountContainer.querySelector('#btn-card-next')?.addEventListener('click', () => {
+      this.advanceToCardStep(Math.min(2, this.cardStep + 1));
+    });
+
+    this.mountContainer.querySelector('#btn-card-prev')?.addEventListener('click', () => {
+      this.advanceToCardStep(Math.max(0, this.cardStep - 1));
+    });
+
+    // Animate Live Rolling Number Counters
+    this.mountContainer.querySelectorAll('.live-elo-counter').forEach(el => {
+      const start = parseInt(el.getAttribute('data-start') || '0', 10);
+      const target = parseInt(el.getAttribute('data-target') || '0', 10);
+      if (start !== target) {
+        let current = start;
+        const diff = target - start;
+        const steps = 24;
+        const stepVal = diff / steps;
+        let count = 0;
+        el.textContent = `${start}`;
+        const timer = setInterval(() => {
+          count++;
+          current += stepVal;
+          if (count >= steps) {
+            current = target;
+            clearInterval(timer);
+          }
+          el.textContent = `${Math.round(current)}`;
+        }, 35);
+      }
     });
 
     // Reset / Play Again from Bracket Banner

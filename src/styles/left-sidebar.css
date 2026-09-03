@@ -172,6 +172,22 @@
   color: #f87171;
 }
 
+.x-nav-link.highlight-gold:hover {
+  color: #fbbf24;
+}
+
+.x-nav-link.highlight-gold.active {
+  color: #fbbf24;
+}
+
+.x-nav-badge-pill.live-betting {
+  background: rgba(251, 191, 36, 0.18);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  font-weight: 800;
+  font-size: 10px;
+}
+
 .x-nav-link.highlight-green:hover {
   color: #4ade80;
 }
@@ -362,6 +378,8 @@
 
 .masonry-viewport,
 .tournament-arena-viewport,
+.sportsbook-viewport,
+.sportsbook-lobby-viewport,
 .tournament-hub-viewport,
 .friendly-arena-viewport,
 .derivatives-exchange-viewport,
@@ -384,6 +402,8 @@ body.has-right-sidebar .room-top-header {
 
 body.has-right-sidebar .masonry-viewport,
 body.has-right-sidebar .tournament-arena-viewport,
+body.has-right-sidebar .sportsbook-viewport,
+body.has-right-sidebar .sportsbook-lobby-viewport,
 body.has-right-sidebar .tournament-hub-viewport,
 body.has-right-sidebar .friendly-arena-viewport,
 body.has-right-sidebar .derivatives-exchange-viewport,

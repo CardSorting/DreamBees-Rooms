@@ -33,6 +33,7 @@ export function renderLeftSidebar(
   const isStreamActive = path.startsWith('/rooms') || path === '/' || path === '/stream';
   const isWatchlistActive = path.startsWith('/watchlist');
   const isBattleActive = path.startsWith('/tournament');
+  const isSportsbookActive = path.startsWith('/sportsbook') || path.startsWith('/betting');
   const isWalletActive = path.startsWith('/wallet');
   const isProfileActive = path.startsWith('/profile') || path.startsWith('/u/');
 
@@ -76,6 +77,12 @@ export function renderLeftSidebar(
             <span class="x-nav-label">Battle Royale</span>
           </a>
 
+          <!-- 4. Sports Betting (Live Matches) -->
+          <a href="${ROUTES.sportsbook()}" class="x-nav-link highlight-gold ${isSportsbookActive ? 'active' : ''}" id="x-nav-sportsbook" title="Live Esports Sportsbook & Match Betting">
+            <span class="x-nav-icon">🎰</span>
+            <span class="x-nav-label">Sports Betting</span>
+            <span class="x-nav-badge-pill live-betting">● Live</span>
+          </a>
 
           <!-- 5. Studio Web3 Wallet -->
           <a href="${ROUTES.wallet()}" class="x-nav-link ${isWalletActive ? 'active' : ''}" id="x-nav-wallet" title="Studio Web3 Wallet & Treasury">
@@ -193,6 +200,7 @@ export function renderLeftSidebar(
   });
   handleLinkClick('#x-nav-watchlist', ROUTES.watchlist());
   handleLinkClick('#x-nav-battle', ROUTES.tournament());
+  handleLinkClick('#x-nav-sportsbook', ROUTES.sportsbook());
   handleLinkClick('#x-nav-wallet', ROUTES.wallet());
   handleLinkClick('#x-nav-profile', ROUTES.profile());
   handleLinkClick('#x-account-profile-btn', ROUTES.profile());

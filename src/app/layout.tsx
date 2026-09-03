@@ -17,6 +17,7 @@ import '../styles/derivativesMarket.css';
 import '../styles/left-sidebar.css';
 import '../styles/profile-watchlist.css';
 import '../styles/wallet.css';
+import '../styles/sportsbook.css';
 
 import { AppContextProvider } from '../context/AppContext';
 import { AppShell } from '../components/AppShell';

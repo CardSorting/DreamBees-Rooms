@@ -3,36 +3,38 @@
 /**
  * DreamBees Rooms - Ranked Tournament Match Arena View (Paid Credits)
  * Wraps BattleRoyaleManager with traditional game navigation,
- * "Back to Hub" portal, 100 Credits Paid Entry Status, and active tabs.
- * 
- * Audience vs Challenger visibility:
- * Subtabs ([⚔️ Live Clash], [🛡️ Bracket Tree], [👑 Standings]) are ONLY visible to the audience,
- * while challengers are locked into their match arena.
+ * hierarchical match & room routing, dynamic room ambient synchronization,
+ * and seamless deep-links for competitive esports.
  */
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useAppContext } from '../../context/AppContext';
 import { ROUTES } from '../../lib/routes';
+import { ROOMS } from '../../data/roomsData';
 import { SoundFx } from '../soundFx';
+import { BattleMatch } from '../battleRoyaleManager';
 
 export interface RankedTournamentViewProps {
   initialTab?: string;
+  initialMatchId?: string;
+  initialRoomId?: string;
 }
 
-export function RankedTournamentView({ initialTab }: RankedTournamentViewProps) {
+export function RankedTournamentView({ initialTab, initialMatchId, initialRoomId }: RankedTournamentViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const searchParams = useSearchParams();
-  const router = useRouter();
-  const { battleRoyaleManager, walletManager } = useAppContext();
+  const { battleRoyaleManager, walletManager, eventBus } = useAppContext();
 
+  const matchParam = initialMatchId || searchParams.get('match');
+  const roomParam = initialRoomId || searchParams.get('room');
   const activeTab = initialTab || searchParams.get('tab') || 'clash';
   const speed = searchParams.get('speed') || 'blitz';
   const roleParam = searchParams.get('role');
 
   // Determine if viewing as Audience or Challenger
-  const [isAudience, setIsAudience] = useState<boolean>(() => {
+  const [isAudience] = useState<boolean>(() => {
     if (roleParam === 'challenger') return false;
     if (roleParam === 'audience' || roleParam === 'spectator') return true;
     if (initialTab === 'bracket' || initialTab === 'standings') return true;
@@ -41,41 +43,85 @@ export function RankedTournamentView({ initialTab }: RankedTournamentViewProps) 
 
   const [copied, setCopied] = useState(false);
   const [currentTab, setCurrentTab] = useState<string>(activeTab);
+  const [, setTick] = useState(0);
 
-  // Sync state if URL prop changes
+  // Sync state if URL tab prop changes
   useEffect(() => {
     setCurrentTab(activeTab);
   }, [activeTab]);
 
-  // Listen to automated screen transitions from the battleRoyaleManager loop!
+  const lastEmittedRoomRef = useRef<string | null>(null);
+
+  // Resolve initial match and target room upon entering
   useEffect(() => {
     if (!battleRoyaleManager) return;
+
+    if (matchParam) {
+      const found = battleRoyaleManager.getMatchByIdOrSlug?.(matchParam);
+      if (found) {
+        battleRoyaleManager.activeRoundKey = found.roundKey;
+        battleRoyaleManager.activeMatchIndex = found.matchIdx;
+        const targetRoom = found.match.roomId || roomParam || 'mainstream';
+        if (eventBus && lastEmittedRoomRef.current !== targetRoom) {
+          lastEmittedRoomRef.current = targetRoom;
+          eventBus.emit('switch-room', { roomId: targetRoom });
+        }
+      }
+    } else if (roomParam && eventBus && lastEmittedRoomRef.current !== roomParam) {
+      lastEmittedRoomRef.current = roomParam;
+      eventBus.emit('switch-room', { roomId: roomParam });
+    }
+  }, [matchParam, roomParam, battleRoyaleManager, eventBus]);
+
+  // Listen to automated screen transitions from the battleRoyaleManager loop
+  useEffect(() => {
+    if (!battleRoyaleManager) return;
+
     const handleTabChange = ({ tab }: { tab: string }) => {
-      setCurrentTab(tab);
-      window.history.replaceState(null, '', ROUTES.tournamentRanked(tab as any, isAudience ? { role: 'audience' } : { role: 'challenger' }));
+      setTimeout(() => {
+        setCurrentTab(tab);
+        const curMatch = battleRoyaleManager.getCurrentMatch();
+        const targetRoom = curMatch?.roomId || 'mainstream';
+        const url = curMatch 
+          ? ROUTES.tournamentRankedRoomMatch(targetRoom, curMatch.id, isAudience ? { role: 'audience', tab } : { role: 'challenger', tab })
+          : ROUTES.tournamentRanked(tab as any, isAudience ? { role: 'audience' } : { role: 'challenger' });
+        if (typeof window !== 'undefined') {
+          window.history.replaceState(null, '', url);
+        }
+        setTick(t => t + 1);
+      }, 0);
     };
+
+    const handleMatchStart = ({ match }: { match: BattleMatch }) => {
+      setTimeout(() => {
+        const targetRoom = match.roomId || 'mainstream';
+        if (eventBus && lastEmittedRoomRef.current !== targetRoom) {
+          lastEmittedRoomRef.current = targetRoom;
+          eventBus.emit('switch-room', { roomId: targetRoom });
+        }
+        const url = ROUTES.tournamentRankedRoomMatch(targetRoom, match.id, isAudience ? { role: 'audience' } : { role: 'challenger' });
+        if (typeof window !== 'undefined') {
+          window.history.replaceState(null, '', url);
+        }
+        setTick(t => t + 1);
+      }, 0);
+    };
+
     battleRoyaleManager.eventBus.on('tab-change', handleTabChange);
+    battleRoyaleManager.eventBus.on('match-start', handleMatchStart);
+
     return () => {
       battleRoyaleManager.eventBus.off('tab-change', handleTabChange);
+      battleRoyaleManager.eventBus.off('match-start', handleMatchStart);
     };
-  }, [battleRoyaleManager, isAudience]);
+  }, [battleRoyaleManager, isAudience, eventBus]);
 
-  const handleSwitchTab = (tab: string, e: React.MouseEvent) => {
-    e.preventDefault();
-    setCurrentTab(tab);
-    if (battleRoyaleManager) {
-      battleRoyaleManager.activeTab = tab;
-      if (containerRef.current) {
-        battleRoyaleManager.render(containerRef.current);
-      }
-    }
-    window.history.replaceState(null, '', ROUTES.tournamentRanked(tab as any, isAudience ? { role: 'audience' } : { role: 'challenger' }));
-    SoundFx.playPop();
-  };
-
-  const handleShareArena = () => {
+  const handleShareMatch = () => {
     if (typeof window !== 'undefined' && navigator.clipboard) {
-      const url = window.location.href;
+      const curMatch = battleRoyaleManager.getCurrentMatch();
+      const url = curMatch 
+        ? `${window.location.origin}${ROUTES.tournamentRankedMatch(curMatch.id)}`
+        : window.location.href;
       navigator.clipboard.writeText(url);
       setCopied(true);
       SoundFx.playSuccess();
@@ -84,7 +130,7 @@ export function RankedTournamentView({ initialTab }: RankedTournamentViewProps) 
       if (toast) {
         const item = document.createElement('div');
         item.className = 'collab-toast active';
-        item.innerHTML = `<span>🔗</span> Arena Link Copied to Clipboard!`;
+        item.innerHTML = `<span>🔗</span> Match Link Copied to Clipboard!`;
         toast.appendChild(item);
         setTimeout(() => item.remove(), 2500);
       }
@@ -109,281 +155,118 @@ export function RankedTournamentView({ initialTab }: RankedTournamentViewProps) 
     }
 
     battleRoyaleManager.activeTab = currentTab;
+    battleRoyaleManager.isAudience = isAudience;
     if (speed) {
       battleRoyaleManager.roundSpeed = speed;
     }
 
     battleRoyaleManager.render(containerRef.current);
-  }, [battleRoyaleManager, walletManager, currentTab, speed]);
+  }, [battleRoyaleManager, walletManager, currentTab, speed, isAudience]);
+
+  const currentMatch = battleRoyaleManager.getCurrentMatch();
+  const currentRoom = ROOMS.find(r => r.id === currentMatch?.roomId) || ROOMS[0];
 
   return (
     <div className="tournament-arena-viewport" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      {/* Ranked Mode Header Strip */}
+      {/* Clean Tournament Arena Top Bar with Canonical Breadcrumbs & Room Identity */}
       <div style={{
         maxWidth: '1680px',
         margin: '0 auto',
         width: '100%',
-        padding: '10px 24px 0 24px',
+        padding: '8px 24px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         flexWrap: 'wrap',
-        gap: '12px',
+        gap: '10px',
         boxSizing: 'border-box'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <Link href={ROUTES.tournament()} className="back-to-hub-btn">
-            <span>←</span> Back to Tournament Hub
+          <Link
+            href={ROUTES.tournament()}
+            className="back-to-hub-btn"
+            style={{
+              textDecoration: 'none',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              color: 'var(--text-secondary)',
+              fontSize: '12px',
+              fontWeight: 700
+            }}
+          >
+            <span>✕</span> Exit Tournament
           </Link>
-          <span style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: '11px',
-            fontWeight: 800,
-            padding: '4px 10px',
-            borderRadius: '6px',
-            background: 'rgba(239, 68, 68, 0.18)',
-            border: '1px solid rgba(239, 68, 68, 0.4)',
-            color: '#f87171',
-            textTransform: 'uppercase',
-            letterSpacing: '0.06em'
-          }}>
-            ⚔️ Ranked Pro Match
+
+          {/* Canonical Breadcrumbs */}
+          <div className="sportsbook-breadcrumbs-bar" style={{ fontSize: '11px' }}>
+            <Link href={ROUTES.tournament()} className="sportsbook-breadcrumb-link">
+              🏆 Tournaments
+            </Link>
+            <span>/</span>
+            <Link href={ROUTES.tournamentRankedRoom(currentRoom.id)} className="sportsbook-breadcrumb-link">
+              {currentRoom.title}
+            </Link>
+            <span>/</span>
+            <span className="sportsbook-breadcrumb-active">
+              {currentMatch?.label || 'Duel Clash'} (#{currentMatch?.id.toUpperCase() || 'QF-1'})
+            </span>
+          </div>
+
+          {/* Unique Match ID Pill */}
+          {currentMatch && (
+            <span className="sportsbook-match-id-badge" style={{ fontSize: '10px' }}>
+              #{currentMatch.id.toUpperCase()}
+            </span>
+          )}
+
+          {/* Room Badge Pill */}
+          <span className="sportsbook-card-room-badge" style={{ cursor: 'default' }}>
+            <span>📍</span>
+            <span>{currentRoom.title}</span>
           </span>
-
-          {/* Subtabs for All Roles: [⚔️ Live Clash], [🛡️ Bracket Tree], [👑 Match Standings], [🏆 Global Ladder], [📊 Career & VODs] */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            background: 'rgba(0, 0, 0, 0.45)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            borderRadius: 'var(--radius-lg)',
-            padding: '3px',
-            gap: '3px',
-            flexWrap: 'wrap'
-          }}>
-            <Link
-              href={ROUTES.tournamentRanked('clash', isAudience ? { role: 'audience' } : { role: 'challenger' })}
-              onClick={(e) => handleSwitchTab('clash', e)}
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: '12px',
-                fontWeight: 700,
-                padding: '5px 12px',
-                borderRadius: '6px',
-                background: currentTab === 'clash' ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(245, 158, 11, 0.3))' : 'transparent',
-                border: currentTab === 'clash' ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid transparent',
-                color: currentTab === 'clash' ? '#ffffff' : 'var(--text-secondary)',
-                textDecoration: 'none',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease'
-              }}
-            >
-              ⚔️ Live Clash
-            </Link>
-            <Link
-              href={ROUTES.tournamentRanked('bracket', isAudience ? { role: 'audience' } : { role: 'challenger' })}
-              onClick={(e) => handleSwitchTab('bracket', e)}
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: '12px',
-                fontWeight: 700,
-                padding: '5px 12px',
-                borderRadius: '6px',
-                background: currentTab === 'bracket' ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(245, 158, 11, 0.3))' : 'transparent',
-                border: currentTab === 'bracket' ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid transparent',
-                color: currentTab === 'bracket' ? '#ffffff' : 'var(--text-secondary)',
-                textDecoration: 'none',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease'
-              }}
-            >
-              🛡️ Bracket Tree
-            </Link>
-            <Link
-              href={ROUTES.tournamentRanked('standings', isAudience ? { role: 'audience' } : { role: 'challenger' })}
-              onClick={(e) => handleSwitchTab('standings', e)}
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: '12px',
-                fontWeight: 700,
-                padding: '5px 12px',
-                borderRadius: '6px',
-                background: currentTab === 'standings' ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(245, 158, 11, 0.3))' : 'transparent',
-                border: currentTab === 'standings' ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid transparent',
-                color: currentTab === 'standings' ? '#ffffff' : 'var(--text-secondary)',
-                textDecoration: 'none',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease'
-              }}
-            >
-              👑 Match Standings
-            </Link>
-            <Link
-              href={ROUTES.tournamentRanked('leaderboard', isAudience ? { role: 'audience' } : { role: 'challenger' })}
-              onClick={(e) => handleSwitchTab('leaderboard', e)}
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: '12px',
-                fontWeight: 700,
-                padding: '5px 12px',
-                borderRadius: '6px',
-                background: currentTab === 'leaderboard' ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(245, 158, 11, 0.3))' : 'transparent',
-                border: currentTab === 'leaderboard' ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid transparent',
-                color: currentTab === 'leaderboard' ? '#ffffff' : 'var(--text-secondary)',
-                textDecoration: 'none',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease'
-              }}
-            >
-              🏆 Global Ladder
-            </Link>
-            <Link
-              href={ROUTES.tournamentRanked('career', isAudience ? { role: 'audience' } : { role: 'challenger' })}
-              onClick={(e) => handleSwitchTab('career', e)}
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: '12px',
-                fontWeight: 700,
-                padding: '5px 12px',
-                borderRadius: '6px',
-                background: currentTab === 'career' ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(245, 158, 11, 0.3))' : 'transparent',
-                border: currentTab === 'career' ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid transparent',
-                color: currentTab === 'career' ? '#ffffff' : 'var(--text-secondary)',
-                textDecoration: 'none',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease'
-              }}
-            >
-              📊 Career & VODs
-            </Link>
-          </div>
-
-          {/* Competitor / Spectator Badge & Quick Mode Switcher */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {isAudience ? (
-              <span style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: '10.5px',
-                fontWeight: 800,
-                padding: '3px 8px',
-                borderRadius: '4px',
-                background: 'rgba(56, 189, 248, 0.15)',
-                border: '1px solid rgba(56, 189, 248, 0.35)',
-                color: '#38bdf8',
-                textTransform: 'uppercase'
-              }}>
-                👁️ Spectator View
-              </span>
-            ) : (
-              <span style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: '10.5px',
-                fontWeight: 800,
-                padding: '3px 8px',
-                borderRadius: '4px',
-                background: 'rgba(245, 158, 11, 0.15)',
-                border: '1px solid rgba(251, 191, 36, 0.4)',
-                color: '#fbbf24'
-              }}>
-                🎮 Competitor: LeadDesigner (#1)
-              </span>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                const nextAudience = !isAudience;
-                setIsAudience(nextAudience);
-                router.push(ROUTES.tournamentRanked(activeTab as any, { role: nextAudience ? 'audience' : 'challenger' }));
-              }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                padding: '4px 8px',
-                borderRadius: '6px',
-                background: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
-                color: 'var(--text-secondary)',
-                fontSize: '11px',
-                fontWeight: 700,
-                cursor: 'pointer'
-              }}
-              title={isAudience ? "Switch back to Challenger Player Mode" : "Switch to Audience Spectator View"}
-            >
-              <span>{isAudience ? '⚔️' : '👁️'}</span>
-              <span>{isAudience ? 'Play as Challenger' : 'Spectate'}</span>
-            </button>
-          </div>
         </div>
 
-        {/* Right side controls: Credits Pill, Fast-Forward, Share Arena */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          {/* Live Credits Balance Pill */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {/* Quick Share Match Deep-Link */}
+          <button
+            onClick={handleShareMatch}
+            className="cinematic-action-btn secondary"
+            style={{ padding: '6px 12px', fontSize: '11px', cursor: 'pointer' }}
+            title="Copy direct link to this match"
+          >
+            <span>{copied ? '✓ Copied!' : '🔗 Share Match'}</span>
+          </button>
+
+          {/* Cross-Link to Sportsbook for Audience / Bettors */}
+          {isAudience && currentMatch && (
+            <Link
+              href={ROUTES.sportsbookRoomMatch(currentMatch.roomId || 'mainstream', currentMatch.id)}
+              className="cinematic-action-btn primary"
+              style={{ padding: '6px 12px', fontSize: '11px', textDecoration: 'none' }}
+              title="Open dedicated sportsbook console for this match"
+            >
+              <span>🎰 Sportsbook Bet</span>
+            </Link>
+          )}
+
+          {/* Live Credits Balance */}
           <div style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: '6px',
-            padding: '5px 12px',
-            borderRadius: 'var(--radius-lg)',
+            padding: '4px 10px',
+            borderRadius: 'var(--radius-md)',
             background: 'rgba(251, 191, 36, 0.1)',
-            border: '1px solid rgba(251, 191, 36, 0.3)',
+            border: '1px solid rgba(251, 191, 36, 0.25)',
             color: '#fbbf24',
             fontFamily: 'var(--font-mono)',
-            fontSize: '11.5px',
+            fontSize: '11px',
             fontWeight: 800
           }}>
             <span>🪙</span>
-            <span><strong>{walletManager ? Math.round(walletManager.getWalletState().cashBalanceUsd).toLocaleString() : '2,450'}</strong> CREDITS</span>
+            <span><strong>{walletManager ? Math.round(walletManager.getWalletState().cashBalanceUsd).toLocaleString() : '2,700'}</strong> CREDITS</span>
           </div>
-
-          <button
-            type="button"
-            onClick={() => battleRoyaleManager?.fastForwardCurrentMatch()}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px',
-              padding: '6px 12px',
-              borderRadius: 'var(--radius-lg)',
-              background: 'rgba(245, 158, 11, 0.15)',
-              border: '1px solid rgba(245, 158, 11, 0.4)',
-              color: '#fbbf24',
-              fontFamily: 'var(--font-mono)',
-              fontSize: '11px',
-              fontWeight: 800,
-              cursor: 'pointer',
-              transition: 'all 0.2s ease'
-            }}
-            title="Fast-Forward to Match Result"
-          >
-            <span>⚡</span>
-            <span>Fast-Forward</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleShareArena}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 14px',
-              borderRadius: 'var(--radius-lg)',
-              background: copied ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.06)',
-              border: copied ? '1px solid rgba(16, 185, 129, 0.5)' : '1px solid rgba(255, 255, 255, 0.15)',
-              color: copied ? '#34d399' : '#ffffff',
-              fontSize: '12px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              transition: 'all 0.2s ease',
-              boxShadow: copied ? '0 0 14px rgba(16, 185, 129, 0.3)' : 'none'
-            }}
-            title="Copy Unique Arena Page Link to Clipboard"
-          >
-            <span>{copied ? '✓' : '🔗'}</span>
-            <span>{copied ? 'Arena Link Copied!' : 'Share Arena'}</span>
-          </button>
         </div>
       </div>
 

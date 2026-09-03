@@ -54,15 +54,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const sideChatRef = useRef<HTMLElement | null>(null);
   const floatingDockRef = useRef<HTMLElement | null>(null);
 
-  // Synchronize currentRoomId from URL pathname if on /rooms/[slug]
+  // Synchronize currentRoomId from URL pathname if on /rooms/[slug] or /.../room/[slug]
   useEffect(() => {
-    if (pathname.startsWith('/rooms/')) {
-      const slug = pathname.replace('/rooms/', '').split('/')[0];
+    const roomMatch = pathname.match(/(?:\/rooms\/|\/room\/)([^\/]+)/);
+    if (roomMatch && roomMatch[1]) {
+      const slug = roomMatch[1];
       if (slug && slug !== currentRoomId) {
         setCurrentRoomId(slug);
       }
     }
   }, [pathname, currentRoomId, setCurrentRoomId]);
+
+  // Synchronize currentRoomId when switch-room event is received
+  useEffect(() => {
+    const handleSwitch = ({ roomId }: { roomId: string }) => {
+      if (roomId && roomId !== currentRoomId) {
+        setCurrentRoomId(roomId);
+      }
+    };
+    eventBus.on('switch-room', handleSwitch);
+    return () => {
+      eventBus.off('switch-room', handleSwitch);
+    };
+  }, [currentRoomId, eventBus, setCurrentRoomId]);
 
   // Initial Boot of Substrate Components (Only once)
   useEffect(() => {
@@ -114,6 +128,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       renderFloatingBar(floatingDockRef.current, currentRoom, eventBus);
     }
   }, [currentRoomId]);
+
+  // Update Global Dynamic Ambient Lighting when room changes
+  useEffect(() => {
+    const currentRoom = getCurrentRoom();
+    const ambientGlowEl = document.getElementById('ambient-glow');
+    if (ambientGlowEl && currentRoom?.ambient) {
+      ambientGlowEl.style.background = `
+        radial-gradient(circle at 20% 15%, ${currentRoom.ambient.glow} 0%, transparent 60%),
+        radial-gradient(circle at 80% 85%, ${(currentRoom.ambient as any).secondary || currentRoom.ambient.accent}15 0%, transparent 60%)
+      `;
+    }
+  }, [currentRoomId, getCurrentRoom]);
 
   // Handle URL-driven modals and lightbox inspection (?modal=... and ?art=...)
   useEffect(() => {

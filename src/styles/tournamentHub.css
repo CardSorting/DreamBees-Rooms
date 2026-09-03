@@ -6,7 +6,9 @@
 /* Viewport Containers to match 3-Column Navigation Architecture */
 .tournament-hub-viewport,
 .friendly-arena-viewport,
-.tournament-arena-viewport {
+.tournament-arena-viewport,
+.sportsbook-viewport,
+.sportsbook-lobby-viewport {
   margin-left: 210px !important;
   width: calc(100% - 210px) !important;
   max-width: calc(100vw - 210px) !important;
@@ -20,7 +22,9 @@
 
 body.has-right-sidebar .tournament-hub-viewport,
 body.has-right-sidebar .friendly-arena-viewport,
-body.has-right-sidebar .tournament-arena-viewport {
+body.has-right-sidebar .tournament-arena-viewport,
+body.has-right-sidebar .sportsbook-viewport,
+body.has-right-sidebar .sportsbook-lobby-viewport {
   margin-right: 280px !important;
   width: calc(100% - 210px - 280px) !important;
   max-width: calc(100vw - 210px - 280px) !important;
