@@ -25,6 +25,10 @@ yarn-error.log*
 # Vercel
 .vercel
 
+# Supabase machine-local project links and cache
+supabase/.temp/
+.supabase/
+
 # macOS system files
 .DS_Store
 *.pem

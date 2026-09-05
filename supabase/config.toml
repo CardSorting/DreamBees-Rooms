@@ -1,0 +1,17 @@
+project_id = "DreamBees-Rooms"
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/", "http://localhost:3000/profile", "http://localhost:3000/profile/", "http://localhost:3000/auth/callback"]
+
+[auth.web3.solana]
+enabled = true
+
+[auth.rate_limit]
+web3 = 10
+
+# Activate with real keys after the frontend widget is configured.
+# [auth.captcha]
+# enabled = true
+# provider = "turnstile"
+# secret = "env(TURNSTILE_SECRET)"

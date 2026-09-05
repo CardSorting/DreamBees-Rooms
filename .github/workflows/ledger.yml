@@ -1,0 +1,22 @@
+name: Isolated ledger safety
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  ledger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y postgresql
+      - name: Add PostgreSQL tools to PATH
+        run: pg_config --bindir >> "$GITHUB_PATH"
+      - run: npm test
+      - run: npm run typecheck
