@@ -1,32 +1,30 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { updateSession } from '@/utils/supabase/middleware';
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   const { pathname } = url;
 
   let needsRedirect = false;
   let cleanPath = pathname;
 
-  // 1. Strip trailing slash (unless root /)
+  // Canonical redirects happen before auth; the destination refreshes sessions.
   if (cleanPath.length > 1 && cleanPath.endsWith('/')) {
     cleanPath = cleanPath.slice(0, -1);
     needsRedirect = true;
   }
 
-  // 2. Canonicalize Creator Handle (/u/@LeadDesigner -> /u/LeadDesigner)
   if (cleanPath.startsWith('/u/@')) {
     cleanPath = `/u/${cleanPath.slice(4)}`;
     needsRedirect = true;
   }
 
-  // 3. Redirect deprecated /derivatives route to main gameplay stream
   if (cleanPath === '/derivatives' || cleanPath.startsWith('/derivatives/')) {
     url.pathname = '/rooms/mainstream';
     return NextResponse.redirect(url, 308);
   }
 
-  // 4. Lowercase Room Slugs (/rooms/Group-Alpha -> /rooms/group-alpha)
   if (cleanPath.startsWith('/rooms/')) {
     const segments = cleanPath.split('/');
     if (segments.length >= 3) {
@@ -40,23 +38,20 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  // If URL was non-canonical, issue a 308 Permanent Redirect
   if (needsRedirect) {
     url.pathname = cleanPath;
     return NextResponse.redirect(url, 308);
   }
 
-  // Standard response with security and observability headers
-  const response = NextResponse.next();
+  const response = await updateSession(request);
   const requestId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
   response.headers.set('X-Request-Id', requestId);
   response.headers.set('X-Canonical-Domain', 'dreambeesai.com');
-
   return response;
 }
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|assets|favicon.ico).*)',
+    '/((?!_next/|assets/|favicon.ico|sw.js|manifest.webmanifest|robots.txt|sitemap|feed.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff|woff2|mp4|mp3)$).*)',
   ],
 };
