@@ -8,8 +8,6 @@ import '../styles/floating-bar.css';
 import '../styles/views.css';
 import '../styles/animations.css';
 import '../styles/multiplayer.css';
-import '../styles/side-chat.css';
-import '../styles/spaces.css';
 import '../styles/prestige.css';
 import '../styles/battleRoyale.css';
 import '../styles/tournamentHub.css';

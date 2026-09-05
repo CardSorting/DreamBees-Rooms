@@ -17,7 +17,6 @@ import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import { useAppContext } from '../context/AppContext';
 import { renderLeftSidebar } from './leftSidebar';
 import { renderFloatingBar } from './floatingBar';
-import { setupSideChat } from './sideChat';
 import { setupPeerSimulator } from './peerSimulator';
 import { setupModalSystem } from './modalViews';
 import { closeModalFromUrl, setNavigationRouter } from '../lib/navigation';
@@ -51,7 +50,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const initializedRef = useRef(false);
   const leftSidebarRef = useRef<HTMLElement | null>(null);
-  const sideChatRef = useRef<HTMLElement | null>(null);
   const floatingDockRef = useRef<HTMLElement | null>(null);
 
   // Synchronize currentRoomId from URL pathname if on /rooms/[slug] or /.../room/[slug]
@@ -88,11 +86,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     // 1. Mount Persistent Left Navigation Sidebar
     if (leftSidebarRef.current) {
       renderLeftSidebar(leftSidebarRef.current, currentRoom, eventBus, walletManager, pathname);
-    }
-
-    // 2. Mount Persistent Right Sidebar (Spaces live audio huddle & chat stream)
-    if (sideChatRef.current) {
-      setupSideChat(sideChatRef.current, currentRoom, eventBus);
     }
 
     // 3. Mount Persistent Floating Bottom Creation Dock
@@ -206,8 +199,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </div>
 
-      {/* Right Sidebar Hub (Live Audio Stage & Chat Stream) */}
-      <aside className="app-right-sidebar side-chat-drawer" id="side-chat-drawer" ref={sideChatRef} />
+
 
       {/* Floating Bottom Creation Dock */}
       <footer

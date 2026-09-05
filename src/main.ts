@@ -9,7 +9,6 @@ import { renderRoomHeader } from './components/roomHeader';
 import { renderLeftSidebar } from './components/leftSidebar';
 import { renderMasonryGrid } from './components/masonryGrid';
 import { renderFloatingBar } from './components/floatingBar';
-import { setupSideChat } from './components/sideChat';
 import { executeGeneration } from './components/generationEngine';
 import { setupPeerSimulator } from './components/peerSimulator';
 import { setupModalSystem } from './components/modalViews';
@@ -76,7 +75,6 @@ const topHeaderContainer = document.getElementById('room-top-header');
 const leftSidebarContainer = document.getElementById('app-left-sidebar');
 const masonryGridContainer = document.getElementById('masonry-grid');
 const floatingDockContainer = document.getElementById('floating-dock-wrapper');
-const sideChatContainer = document.getElementById('side-chat-drawer');
 
 // --------------------------------------------------------------------------
 // 1. Mount Current Room
@@ -105,10 +103,7 @@ function loadRoomView(): void {
     renderFloatingBar(floatingDockContainer, currentRoom, eventBus);
   }
 
-  // 5. Render Google Meet Style Side Chat Bar
-  if (sideChatContainer) {
-    setupSideChat(sideChatContainer, currentRoom, eventBus);
-  }
+
 }
 
 // --------------------------------------------------------------------------

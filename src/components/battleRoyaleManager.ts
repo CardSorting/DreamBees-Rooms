@@ -69,17 +69,6 @@ export interface CasterFeedItem {
   text: string;
   time: string;
 }
-
-export interface ArenaChatMessage {
-  id: string;
-  author: string;
-  role: string;
-  avatar: string;
-  color: string;
-  text: string;
-  time: string;
-}
-
 export interface ActiveAudienceBet {
   matchId: string;
   side: 'A' | 'B';
@@ -145,11 +134,10 @@ export class BattleRoyaleManager {
   subTickInterval: any = null;
 
   // Esports Multi-Caster Studio & Streaming Feed State
-  activeSpeaker: string; // 'Apex' | 'Nova' | 'Chat'
+  activeSpeaker: string; // 'Apex' | 'Nova'
   crowdHypeLevel: number;
   currentCasterQuote: string;
   casterFeed: CasterFeedItem[];
-  arenaChatMessages: ArenaChatMessage[];
   bracket: BattleBracket;
   currentLeader: string | null = null;
   activePrediction: any = null;
@@ -210,7 +198,6 @@ export class BattleRoyaleManager {
   totalAudiencePoolA: number = 7200;
   totalAudiencePoolB: number = 5400;
   userInfluencedVotesThisMatch: number = 0;
-  audienceSidebarTab: 'sportsbook' | 'chat' = 'sportsbook';
 
   constructor(eventBus: IEventBus, prestigeManager: PrestigeManager, getCurrentRoom?: () => Room) {
     this.eventBus = eventBus;
@@ -242,15 +229,7 @@ export class BattleRoyaleManager {
     this.casterFeed = [
       { speaker: 'Apex', tagClass: 'tag-apex', text: 'DREAMBEES WORLD INVITATIONAL is LIVE! Single elimination tournament underway!', time: 'LIVE' },
       { speaker: 'Nova', tagClass: 'tag-nova', text: 'Challengers seeded with top latent loadouts! Watch the bonding curves!', time: 'LIVE' },
-      { speaker: 'Chat', tagClass: 'tag-chat', text: '🔥 xX_CyberGod_Xx: MASH THAT NITRO BURST!!', time: 'LIVE' }
-    ];
-
-    // Live Esports Arena Chat State (Right Sidebar)
-    this.arenaChatMessages = [
-      { id: 'c1', author: 'CyberSamurai', role: 'VIP', avatar: '⚡', color: '#fbbf24', text: 'Card A prompt latent morph is insane! Overclocking now!', time: '14:30' },
-      { id: 'c2', author: 'CryptoDegen_99', role: 'DEGEN', avatar: '🚀', color: '#ec4899', text: '100 REP on Kai Takahashi, bonding curve is gonna fly!', time: '14:30' },
-      { id: 'c3', author: 'NovaPixel', role: 'PRO', avatar: '🎨', color: '#06b6d4', text: 'The specular polish on Card A is next level.', time: '14:31' },
-      { id: 'c4', author: 'PromptQueen', role: 'MOD', avatar: '👑', color: '#10b981', text: 'HOLD NITRO! Blitz countdown is entering critical zone!', time: '14:31' }
+      { speaker: 'Apex', tagClass: 'tag-apex', text: '🔥 Arena crowd roaring as the duel countdown begins!', time: 'LIVE' }
     ];
 
     // Initialize 8-Player Esports Bracket Tree
@@ -1852,7 +1831,7 @@ export class BattleRoyaleManager {
   }
 
   pushCasterCommentary(speaker: string, text: string): void {
-    const tagClass = speaker === 'Apex' ? 'tag-apex' : (speaker === 'Nova' ? 'tag-nova' : 'tag-chat');
+    const tagClass = speaker === 'Apex' ? 'tag-apex' : 'tag-nova';
     const now = new Date();
     const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
 
@@ -1902,73 +1881,7 @@ export class BattleRoyaleManager {
     }
   }
 
-  renderArenaChatHtml(): string {
-    return this.arenaChatMessages.map(msg => `
-      <div class="arena-chat-msg-row">
-        <div class="chat-msg-avatar" style="background: ${msg.color || '#3b82f6'};">
-          ${msg.avatar || '🧑'}
-        </div>
-        <div class="chat-msg-content">
-          <div class="chat-msg-header">
-            <span class="chat-msg-author" style="color: ${msg.color || '#ffffff'};">${msg.author}</span>
-            <span class="chat-role-badge role-${msg.role.toLowerCase()}">${msg.role}</span>
-            <span class="chat-msg-time">${msg.time}</span>
-          </div>
-          <span class="chat-msg-text">${msg.text}</span>
-        </div>
-      </div>
-    `).join('');
-  }
 
-  sendUserChatMessage(text: string): void {
-    if (!text || !text.trim()) return;
-    const cleanText = text.trim();
-    const now = new Date();
-    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
-
-    this.arenaChatMessages.push({
-      id: `usr-${Date.now()}`,
-      author: 'You',
-      role: 'YOU',
-      avatar: '🧑',
-      color: '#38bdf8',
-      text: cleanText,
-      time: timeStr
-    });
-    if (this.arenaChatMessages.length > 25) this.arenaChatMessages.shift();
-
-    SoundFx.playPop();
-    this.updateArenaChatUi();
-
-    // Occasional simulated audience response
-    setTimeout(() => {
-      const peers = [
-        { author: 'ApexLegend', role: 'PRO', avatar: '⚡', color: '#fbbf24', text: `🔥 Big momentum call @You!` },
-        { author: 'TokenSniper', role: 'DEGEN', avatar: '🚀', color: '#ec4899', text: `Watching that bonding curve pump!` },
-        { author: 'ArtMatrix', role: 'VIP', avatar: '💎', color: '#10b981', text: `That latent prompt composition is legendary!` }
-      ];
-      const peer = peers[Math.floor(Math.random() * peers.length)];
-      this.arenaChatMessages.push({
-        id: `peer-${Date.now()}`,
-        author: peer.author,
-        role: peer.role,
-        avatar: peer.avatar,
-        color: peer.color,
-        text: peer.text,
-        time: timeStr
-      });
-      if (this.arenaChatMessages.length > 25) this.arenaChatMessages.shift();
-      this.updateArenaChatUi();
-    }, 1400);
-  }
-
-  updateArenaChatUi(): void {
-    const streamBox = document.getElementById('arena-chat-stream-box');
-    if (streamBox) {
-      streamBox.innerHTML = this.renderArenaChatHtml();
-      streamBox.scrollTop = streamBox.scrollHeight;
-    }
-  }
 
   updateVoteMeterUi(): void {
     const match = this.getCurrentMatch();
@@ -2318,156 +2231,112 @@ export class BattleRoyaleManager {
               </div>
             </div>
 
-            <!-- RIGHT SIDEBAR: LIVE ARENA CHAT & AUDIENCE PREDICTIONS STREAM (Audience Only) -->
+            <!-- RIGHT SIDEBAR: AUDIENCE PREDICTIONS & SPORTSBOOK (Audience Only) -->
             ${this.isAudience ? `
               <div class="arena-live-chat-panel">
-                <div class="arena-chat-header" style="flex-direction: column; gap: 8px; align-items: stretch; padding: 12px 14px;">
-                  <div style="display: flex; align-items: center; justify-content: space-between;">
-                    <div class="arena-chat-title-group">
-                      <span>🔮</span>
-                      <span>ARENA PREDICTIONS</span>
-                    </div>
-                    <div class="arena-chat-online-pill">
-                      <span class="arena-chat-online-dot"></span>
-                      <span>1,482 Watching</span>
-                    </div>
+                <div class="arena-chat-header" style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px;">
+                  <div class="arena-chat-title-group">
+                    <span>🔮</span>
+                    <span>ARENA PREDICTIONS</span>
                   </div>
-
-                  <!-- Segmented View Tabs -->
-                  <div class="audience-tab-switcher">
-                    <button class="audience-tab-btn ${this.audienceSidebarTab === 'sportsbook' ? 'is-active' : ''}" id="tab-audience-sportsbook">
-                      🔮 Prediction Slip & Pool
-                    </button>
-                    <button class="audience-tab-btn ${this.audienceSidebarTab === 'chat' ? 'is-active' : ''}" id="tab-audience-chat">
-                      💬 Audience Chat
-                    </button>
+                  <div class="arena-chat-online-pill">
+                    <span class="arena-chat-online-dot"></span>
+                    <span>1,482 Watching</span>
                   </div>
                 </div>
 
-                ${this.audienceSidebarTab === 'sportsbook' ? `
-                  <div class="sportsbook-sidebar-content">
-                    <!-- Active Prediction Slip -->
-                    <div class="sportsbook-slip-box">
-                      <div class="slip-header">
-                        <span class="slip-title">YOUR ACTIVE PREDICTION SLIP</span>
-                        <span class="slip-status ${this.activeAudienceBet ? this.activeAudienceBet.status : 'empty'}">
-                          ${this.activeAudienceBet ? (this.activeAudienceBet.status === 'active' ? '⚡ IN PLAY' : (this.activeAudienceBet.status === 'won' ? '👑 HIT' : '❌ MISSED')) : 'NO PREDICTION'}
-                        </span>
-                      </div>
-
-                      ${this.activeAudienceBet ? `
-                        <div class="active-slip-card">
-                          <div class="slip-row">
-                            <span class="slip-label">Contender:</span>
-                            <span class="slip-val highlight">${this.activeAudienceBet.fighterName}</span>
-                          </div>
-                          <div class="slip-row">
-                            <span class="slip-label">Allocation:</span>
-                            <span class="slip-val">${this.activeAudienceBet.wager} 🪙 @ ${this.activeAudienceBet.odds}x</span>
-                          </div>
-                          <div class="slip-row">
-                            <span class="slip-label">Potential Payout:</span>
-                            <span class="slip-val profit">+${this.activeAudienceBet.potentialPayout} 🪙</span>
-                          </div>
-                          <div class="slip-row">
-                            <span class="slip-label">Quadratic Impact:</span>
-                            <span class="slip-val quadratic">+${this.activeAudienceBet.voteInfluence} Votes (√W)</span>
-                          </div>
-                        </div>
-                      ` : `
-                        <div class="empty-slip-card">
-                          <span>🎯 Select a contender and lock in your prediction for the clash!</span>
-                        </div>
-                      `}
+                <div class="sportsbook-sidebar-content" style="flex: 1; max-height: none;">
+                  <!-- Active Prediction Slip -->
+                  <div class="sportsbook-slip-box">
+                    <div class="slip-header">
+                      <span class="slip-title">YOUR ACTIVE PREDICTION SLIP</span>
+                      <span class="slip-status ${this.activeAudienceBet ? this.activeAudienceBet.status : 'empty'}">
+                        ${this.activeAudienceBet ? (this.activeAudienceBet.status === 'active' ? '⚡ IN PLAY' : (this.activeAudienceBet.status === 'won' ? '👑 HIT' : '❌ MISSED')) : 'NO PREDICTION'}
+                      </span>
                     </div>
 
-                    <!-- Anti-Whale Safeguard Box -->
-                    <div class="anti-whale-shield-card">
-                      <div class="shield-header">
-                        <span>🛡️</span>
-                        <span>ANTI-WHALE FAIR PLAY SAFEGUARD</span>
-                      </div>
-                      <p class="shield-desc">
-                        Matches cannot be bought by whales. Voting influence follows a <strong>Quadratic Diminishing Curve</strong>:
-                      </p>
-                      <div class="shield-formula-chip">
-                        <span>Formula:</span> <code>Influence = 3 × √Credits</code>
-                      </div>
-                      <div class="shield-stats-grid">
-                        <div class="shield-stat-item">
-                          <span class="stat-label">Hard Cap</span>
-                          <span class="stat-val">75 Votes / Match</span>
+                    ${this.activeAudienceBet ? `
+                      <div class="active-slip-card">
+                        <div class="slip-row">
+                          <span class="slip-label">Contender:</span>
+                          <span class="slip-val highlight">${this.activeAudienceBet.fighterName}</span>
                         </div>
-                        <div class="shield-stat-item">
-                          <span class="stat-label">Your Used Impact</span>
-                          <span class="stat-val">${this.userInfluencedVotesThisMatch} / 75</span>
+                        <div class="slip-row">
+                          <span class="slip-label">Allocation:</span>
+                          <span class="slip-val">${this.activeAudienceBet.wager} 🪙 @ ${this.activeAudienceBet.odds}x</span>
                         </div>
-                        <div class="shield-stat-item">
-                          <span class="stat-label">AI Art Aesthetic</span>
-                          <span class="stat-val">50% Match Anchor</span>
+                        <div class="slip-row">
+                          <span class="slip-label">Potential Payout:</span>
+                          <span class="slip-val profit">+${this.activeAudienceBet.potentialPayout} 🪙</span>
                         </div>
-                        <div class="shield-stat-item">
-                          <span class="stat-label">Parimutuel Odds</span>
-                          <span class="stat-val">Dynamic 5% Vigorish</span>
+                        <div class="slip-row">
+                          <span class="slip-label">Quadratic Impact:</span>
+                          <span class="slip-val quadratic">+${this.activeAudienceBet.voteInfluence} Votes (√W)</span>
                         </div>
                       </div>
-                    </div>
+                    ` : `
+                      <div class="empty-slip-card">
+                        <span>🎯 Select a contender and lock in your prediction for the clash!</span>
+                      </div>
+                    `}
+                  </div>
 
-                    <!-- Parimutuel Pool Breakdown -->
-                    <div class="sportsbook-pool-breakdown">
-                      <div class="pool-header">
-                        <span>📊 TOTAL LIQUIDITY POOL</span>
-                        <span class="pool-total">🪙 ${(this.totalAudiencePoolA + this.totalAudiencePoolB).toLocaleString()}</span>
+                  <!-- Anti-Whale Safeguard Box -->
+                  <div class="anti-whale-shield-card">
+                    <div class="shield-header">
+                      <span>🛡️</span>
+                      <span>ANTI-WHALE FAIR PLAY SAFEGUARD</span>
+                    </div>
+                    <p class="shield-desc">
+                      Matches cannot be bought by whales. Voting influence follows a <strong>Quadratic Diminishing Curve</strong>:
+                    </p>
+                    <div class="shield-formula-chip">
+                      <span>Formula:</span> <code>Influence = 3 × √Credits</code>
+                    </div>
+                    <div class="shield-stats-grid">
+                      <div class="shield-stat-item">
+                        <span class="stat-label">Hard Cap</span>
+                        <span class="stat-val">75 Votes / Match</span>
                       </div>
-                      <div class="pool-bars-wrap">
-                        <div class="pool-fighter-row">
-                          <span>${playerA.name.split(' ')[0]} (${oddsA}x)</span>
-                          <span>🪙 ${this.totalAudiencePoolA.toLocaleString()}</span>
-                        </div>
-                        <div class="pool-bar-track">
-                          <div class="pool-bar-fill side-a" style="width: ${Math.round((this.totalAudiencePoolA / (this.totalAudiencePoolA + this.totalAudiencePoolB)) * 100)}%;"></div>
-                        </div>
-                        <div class="pool-fighter-row">
-                          <span>${playerB.name.split(' ')[0]} (${oddsB}x)</span>
-                          <span>🪙 ${this.totalAudiencePoolB.toLocaleString()}</span>
-                        </div>
-                        <div class="pool-bar-track">
-                          <div class="pool-bar-fill side-b" style="width: ${Math.round((this.totalAudiencePoolB / (this.totalAudiencePoolA + this.totalAudiencePoolB)) * 100)}%;"></div>
-                        </div>
+                      <div class="shield-stat-item">
+                        <span class="stat-label">Your Used Impact</span>
+                        <span class="stat-val">${this.userInfluencedVotesThisMatch} / 75</span>
+                      </div>
+                      <div class="shield-stat-item">
+                        <span class="stat-label">AI Art Aesthetic</span>
+                        <span class="stat-val">50% Match Anchor</span>
+                      </div>
+                      <div class="shield-stat-item">
+                        <span class="stat-label">Parimutuel Odds</span>
+                        <span class="stat-val">Dynamic 5% Vigorish</span>
                       </div>
                     </div>
                   </div>
-                ` : `
-                  <!-- Quick Hype Reaction Chips -->
-                  <div class="arena-chat-emotes-bar">
-                    <button class="chat-quick-emote-btn" data-emote="🚀">🚀 Hype</button>
-                    <button class="chat-quick-emote-btn" data-emote="🔥">🔥 Fire</button>
-                    <button class="chat-quick-emote-btn" data-emote="⚡">⚡ Nitro</button>
-                    <button class="chat-quick-emote-btn" data-emote="💎">💎 Gem</button>
-                    <button class="chat-quick-emote-btn" data-emote="👑">👑 Winner</button>
-                  </div>
 
-                  <!-- Live Scrolling Chat Stream -->
-                  <div class="arena-chat-stream-box" id="arena-chat-stream-box">
-                    ${this.renderArenaChatHtml()}
+                  <!-- Parimutuel Pool Breakdown -->
+                  <div class="sportsbook-pool-breakdown">
+                    <div class="pool-header">
+                      <span>📊 TOTAL LIQUIDITY POOL</span>
+                      <span class="pool-total">🪙 ${(this.totalAudiencePoolA + this.totalAudiencePoolB).toLocaleString()}</span>
+                    </div>
+                    <div class="pool-bars-wrap">
+                      <div class="pool-fighter-row">
+                        <span>${playerA.name.split(' ')[0]} (${oddsA}x)</span>
+                        <span>🪙 ${this.totalAudiencePoolA.toLocaleString()}</span>
+                      </div>
+                      <div class="pool-bar-track">
+                        <div class="pool-bar-fill side-a" style="width: ${Math.round((this.totalAudiencePoolA / (this.totalAudiencePoolA + this.totalAudiencePoolB)) * 100)}%;"></div>
+                      </div>
+                      <div class="pool-fighter-row">
+                        <span>${playerB.name.split(' ')[0]} (${oddsB}x)</span>
+                        <span>🪙 ${this.totalAudiencePoolB.toLocaleString()}</span>
+                      </div>
+                      <div class="pool-bar-track">
+                        <div class="pool-bar-fill side-b" style="width: ${Math.round((this.totalAudiencePoolA / (this.totalAudiencePoolA + this.totalAudiencePoolB)) * 100)}%;"></div>
+                      </div>
+                    </div>
                   </div>
-
-                  <!-- User Interactive Chat Input Bar -->
-                  <div class="arena-chat-input-bar">
-                    <input 
-                      type="text" 
-                      class="arena-chat-input-field" 
-                      id="arena-chat-input" 
-                      placeholder="Drop a cheer or prediction..." 
-                      maxlength="140"
-                      autocomplete="off"
-                    />
-                    <button class="arena-chat-send-btn" id="arena-chat-send-btn">
-                      <span>Send</span>
-                      <span>↵</span>
-                    </button>
-                  </div>
-                `}
+                </div>
               </div>
             ` : ''}
           </div>
@@ -4167,48 +4036,7 @@ export class BattleRoyaleManager {
       });
     });
 
-    // Audience Sidebar View Tabs (Sportsbook vs Chat)
-    this.mountContainer.querySelector('#tab-audience-sportsbook')?.addEventListener('click', () => {
-      this.audienceSidebarTab = 'sportsbook';
-      SoundFx.playPop();
-      this.render();
-    });
 
-    this.mountContainer.querySelector('#tab-audience-chat')?.addEventListener('click', () => {
-      this.audienceSidebarTab = 'chat';
-      SoundFx.playPop();
-      this.render();
-    });
-
-    // Live Arena Chat Send Button & Enter Key Handlers
-    const chatInput = this.mountContainer.querySelector('#arena-chat-input') as HTMLInputElement | null;
-    const chatSendBtn = this.mountContainer.querySelector('#arena-chat-send-btn');
-
-    const handleSendChat = () => {
-      if (!chatInput) return;
-      const text = chatInput.value;
-      if (text && text.trim()) {
-        this.sendUserChatMessage(text);
-        chatInput.value = '';
-      }
-    };
-
-    chatSendBtn?.addEventListener('click', handleSendChat);
-    chatInput?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        handleSendChat();
-      }
-    });
-
-    // Quick Emote Reactions Bar
-    this.mountContainer.querySelectorAll('.chat-quick-emote-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const emote = btn.getAttribute('data-emote') || '🔥';
-        this.sendUserChatMessage(`${emote} ${emote} ${emote}!`);
-        this.eventBus.emit('trigger-firework', { emoji: emote });
-      });
-    });
 
     // Fast-Forward Skip Button
     this.mountContainer.querySelector('#btn-fast-forward')?.addEventListener('click', () => {

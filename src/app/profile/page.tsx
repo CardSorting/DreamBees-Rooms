@@ -1,5 +1,10 @@
-import { redirect } from 'next/navigation';
+import { AccountPanel } from '@/components/auth/AccountPanel';
+
+export const metadata = {
+  title: 'Your account',
+  robots: { index: false, follow: false },
+};
 
 export default function ProfilePage() {
-  redirect('/u/LeadDesigner');
+  return <AccountPanel />;
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { TaxonomyService, PRODUCTION_DOMAIN } from '../../services/taxonomyService';
-import { WalletView } from '../../components/WalletView';
+import { AccountWallet } from '../../components/AccountWallet';
 import { JsonLd } from '../../components/seo/JsonLd';
 
 export const metadata: Metadata = {
@@ -41,7 +41,7 @@ export default function WalletPage() {
     <>
       <JsonLd data={walletJsonLd} />
       <JsonLd data={breadcrumbsJsonLd} />
-      <WalletView />
+      <AccountWallet />
     </>
   );
 }

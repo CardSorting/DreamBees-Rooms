@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { TaxonomyService, PRODUCTION_DOMAIN } from '../../../services/taxonomyService';
 import { RankedTournamentView } from '../../../components/tournament/RankedTournamentView';
 import { JsonLd } from '../../../components/seo/JsonLd';
+import { BattlePools } from '@/components/tournament/BattlePools';
 
 export const metadata: Metadata = {
   title: 'Ranked Battle Royale Tournament — Single Elimination (Paid Credits)',
@@ -42,6 +43,7 @@ export default function RankedTournamentPage() {
     <>
       <JsonLd data={tournamentJsonLd} />
       <JsonLd data={breadcrumbsJsonLd} />
+      <BattlePools />
       <RankedTournamentView initialTab="clash" />
     </>
   );

@@ -88,22 +88,8 @@ export function renderLeftSidebar(
           <a href="${ROUTES.wallet()}" class="x-nav-link ${isWalletActive ? 'active' : ''}" id="x-nav-wallet" title="Studio Web3 Wallet & Treasury">
             <span class="x-nav-icon">👛</span>
             <span class="x-nav-label">Wallet</span>
-            <span class="x-nav-badge-pill wallet-badge" id="x-nav-wallet-badge">${walletState ? `$${Math.round(walletState.cashBalanceUsd).toLocaleString()}` : '$2,450'}</span>
           </a>
 
-          <!-- 6. Stage Spaces -->
-          <button class="x-nav-link" id="x-nav-spaces" title="Live Stage Audio Space">
-            <span class="x-nav-icon">🎙️</span>
-            <span class="x-nav-label">Spaces</span>
-            <span class="x-nav-badge-pill live">● Live</span>
-          </button>
-
-          <!-- 8. In-Room Chat / Stage -->
-          <button class="x-nav-link" id="x-nav-chat" title="Toggle Side Chat & Discussion Drawer">
-            <span class="x-nav-icon">💬</span>
-            <span class="x-nav-label">Team Chat</span>
-            <span class="x-chat-unread-dot" id="x-chat-unread-dot" style="display: none;"></span>
-          </button>
 
           <!-- 9. User Profile -->
           <a href="${ROUTES.profile()}" class="x-nav-link ${isProfileActive ? 'active' : ''}" id="x-nav-profile" title="View Your Profile & Portfolio">
@@ -114,30 +100,14 @@ export function renderLeftSidebar(
 
         <!-- 3. Left-Sidebar Interactive Wallet Card Widget -->
         <div class="x-sidebar-wallet-card" id="x-sidebar-wallet-widget" title="Open Studio Web3 Wallet">
-          <div class="x-wallet-card-header">
-            <div class="x-wallet-provider-pill">
-              <span class="x-wallet-live-dot"></span>
-              <span id="x-wallet-card-provider">${walletState?.provider || 'Phantom'}</span>
-            </div>
-            <div class="x-wallet-address-pill" id="x-wallet-card-copy-addr" title="Copy Address">
-              <span id="x-wallet-card-addr-text">${walletState?.truncatedAddress || '8xPt...9K2q'}</span>
-              <span class="x-wallet-copy-icon">📋</span>
-            </div>
-          </div>
           <div class="x-wallet-balance-row">
-            <span class="x-wallet-balance-label">Treasury Vault</span>
+            <span class="x-wallet-balance-label">Account wallet</span>
             <div class="x-wallet-balance-val">
-              <span id="x-wallet-card-usd-val">${walletState?.formattedBalance || '$2,450.00'}</span>
-              <span class="x-wallet-balance-sub" id="x-wallet-card-sol-val">≈ ${walletState?.solBalance || '14.85'} SOL</span>
+              <span>Credits &amp; SOL</span>
             </div>
           </div>
           <div class="x-wallet-quick-actions">
-            <button class="x-wallet-quick-btn deposit" id="x-wallet-card-deposit-btn" title="Fast Deposit $100">
-              <span>⚡</span> Deposit
-            </button>
-            <button class="x-wallet-quick-btn send" id="x-wallet-card-send-btn" title="Send Liquidity">
-              <span>↗</span> Send
-            </button>
+            <a class="x-wallet-quick-btn deposit" href="/wallet" style="display:flex;align-items:center;justify-content:center;min-height:44px;white-space:nowrap;text-decoration:none">View balances</a>
           </div>
         </div>
       </div>
@@ -205,16 +175,7 @@ export function renderLeftSidebar(
   handleLinkClick('#x-nav-profile', ROUTES.profile());
   handleLinkClick('#x-account-profile-btn', ROUTES.profile());
 
-  // Drawer toggles
-  container.querySelector('#x-nav-spaces')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    eventBus.emit('toggle-side-chat');
-  });
 
-  container.querySelector('#x-nav-chat')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    eventBus.emit('toggle-side-chat');
-  });
 
   // Wallet Card Click -> Opens full Wallet Page
   container.querySelector('#x-sidebar-wallet-widget')?.addEventListener('click', (e) => {

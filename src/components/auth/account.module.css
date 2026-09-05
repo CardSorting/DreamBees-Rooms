@@ -1,0 +1,69 @@
+.account {
+  width: min(calc(100% - 210px), 720px);
+  margin-inline-start: calc(210px + max(0px, (100vw - 210px - 720px) / 2));
+  padding: clamp(24px, 5vw, 64px) clamp(20px, 4vw, 48px) 120px;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.account h1 { font-family: var(--font-display); font-size: clamp(28px, 4vw, 36px); color: var(--text-header); }
+.account h2 { font-size: 20px; color: var(--text-header); margin-block-end: 12px; }
+.intro { color: var(--text-secondary); margin-block-start: 8px; }
+.section { padding-block: 32px; border-block-end: 1px solid var(--border-medium); }
+.section p { max-width: 65ch; }
+.form { display: flex; flex-direction: column; gap: 16px; }
+.form label { font-weight: 600; margin-block-start: 8px; }
+.form input { width: 100%; min-height: 48px; padding: 12px; border-radius: var(--radius-sm); border-color: var(--border-bright); font-size: 16px; }
+.primary, .secondary { min-height: 44px; padding: 12px 20px; border-radius: var(--radius-sm); font-weight: 600; align-self: flex-start; }
+.primary { background: var(--brand-hover); color: var(--text-header); }
+.primary:hover:not(:disabled) { background: var(--brand); }
+.secondary { border: 1px solid var(--border-bright); margin-block-start: 20px; }
+.secondary:hover:not(:disabled) { background: var(--bg-surface-elevated); }
+.account button:disabled { opacity: 0.65; cursor: not-allowed; }
+.account :is(a, button, input):focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 4px; }
+.links { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-block-start: 20px; }
+.links a { color: var(--text-accent); text-underline-offset: 4px; padding-block: 10px; }
+.address { overflow-wrap: anywhere; }
+.error { margin-block-start: 20px; color: var(--text-header); }
+.balances { display: grid; gap: 24px; margin-block: 24px; }
+.balances dd { font-size: 24px; font-variant-numeric: tabular-nums; margin-block: 4px; }
+.balances p, .activity time { color: var(--text-secondary); font-size: 14px; }
+.activity { list-style: none; }
+.activity li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-block: 16px; border-block-end: 1px solid var(--border-subtle); }
+.activity time { display: block; }
+.poolSection { margin-inline-start: 210px; padding: 28px; max-width: 100%; font-size: 16px; overflow-wrap: anywhere; }
+.poolSection h2 { margin-block-end: 12px; }
+.poolSection p { margin-block: 12px; max-width: 70ch; }
+.poolSection button { margin-block: 12px; }
+.assetChoice { border: 0; display: flex; flex-wrap: wrap; gap: 20px; margin-block: 20px; }
+.assetChoice legend { margin-block-end: 12px; font-weight: 600; }
+.assetChoice label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.assetChoice input { accent-color: var(--brand); }
+.form + .form { margin-block-start: 28px; }
+@media (max-width: 700px) {
+  .account { width: 100%; margin-inline: 0; }
+  :global(.app-root):has(.account) :global(.app-left-sidebar) {
+    position: static;
+    width: 100%;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--border-medium);
+    box-shadow: none;
+  }
+  :global(.app-root):has(.account) :global(.x-sidebar-container) { height: auto; }
+  :global(.app-root):has(.account) :global(.x-sidebar-header),
+  :global(.app-root):has(.account) :global(.x-sidebar-bottom),
+  :global(.app-root):has(.account) :global(.x-sidebar-wallet-card),
+  :global(.app-root):has(.account) :global(.x-nav-badge-pill) { display: none; }
+  :global(.app-root):has(.account) :global(.x-nav-menu) {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  :global(.app-root):has(.account) :global(.x-nav-link) {
+    width: auto;
+    min-height: 44px;
+    flex-shrink: 0;
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account button { transition: none; }
+}

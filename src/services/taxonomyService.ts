@@ -554,7 +554,7 @@ export class TaxonomyService {
           name: 'How do collaborative style rooms work in DreamBees?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Multiple creators can co-create in shared rooms, sharing style DNA, prompt seeds, and real-time audio Spaces stages without losing state across view transitions.',
+            text: 'Multiple creators can co-create in shared rooms, sharing style DNA, prompt seeds, and generative style parameters without losing state across view transitions.',
           },
         },
         {
