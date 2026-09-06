@@ -19,27 +19,32 @@ This pass hardens the prediction wagering architecture to match tier-1 industry 
    - `finance.prediction_settlements`: Stores immutable, tamper-evident post-settlement manifests per `(battle_id, asset)`.
    - Records: `winning_side`, `total_staked`, `staked_winner`, `staked_loser`, `distributable_pool`, `total_payout`, `platform_rake`, `dust_amount`, `winners_count`, `losers_count`, `settlement_digest` (deterministic SHA-256 hex string over canonical pool metrics), and timestamp.
    - Guarded by `guard_prediction_settlements` trigger preventing any update or deletion.
-3. **Idempotency & Race Protection**:
+3. **Hardened Winner/Loser Fund Flow & On-Chain Claim Lifecycle (Migration 027)**:
+   - `finance.prediction_wagers` columns added: `claim_status` (`unclaimed`, `claiming`, `claimed`, `forfeited`, `refunded`), `claim_withdrawal_id` (foreign key to `finance.withdrawals(id)`), `claim_signature`, `claimed_at`, and `claim_destination`.
+   - **Loser Stake Surrender**: Loser wagers are authoritatively marked `status = 'lost', payout_amount = 0, claim_status = 'forfeited'`. Their stakes are absorbed into the winning distributable pool and protocol rake.
+   - **Winner Claim Invariant**: Winner wagers start as `claim_status = 'unclaimed'`. Users can initiate on-chain claim via atomic procedure `finance.claim_prediction_wager(p_wager_id, p_destination)`, transitioning the wager to `claiming` and linking `claim_withdrawal_id`. Double-claims are rejected with 409 Conflict.
+   - **Self-Healing State Rollback Trigger**: Trigger `sync_prediction_wager_claim_state` on `finance.withdrawals` automatically marks wagers `claimed` upon on-chain confirmation (`NEW.state = 'confirmed'`), and rolls back to `unclaimed` if a withdrawal lease is cancelled (`NEW.state = 'cancelled'`), preventing stranded funds.
+   - **Salted Cryptographic Privacy**: `finance.public_user_alias(p_user uuid)` upgraded from raw UUID slicing to deterministic salted SHA-256 hashing (`encode(sha256(p_user || salt), 'hex')`). Non-Web3 accounts receive deterministic player tags (`Player #<hash>`) without revealing internal database UUID substrings.
+4. **Idempotency & Race Protection**:
    - Added `idempotency_key text` to `finance.prediction_wagers` with unique constraint `(user_id, battle_id, idempotency_key)`.
    - `finance.place_prediction_wager` handles duplicate key submission gracefully without duplicate debits or race condition double-dipping.
    - Enforced strict tick size bounds: Min 10 / Max 1,000,000 for `CREDITS`; Min 10,000,000 lamports (0.01 SOL) / Max 100,000,000,000 lamports (100 SOL) for `SOL_DEVNET` and `SOL`.
-4. **Direct On-Chain Claim Pipeline**:
-   - `POST /api/battles/[id]/wagers/claim`: Allows winners of Solana prediction wagers to claim their winnings directly to their verified on-chain Solana wallet.
+5. **Direct On-Chain Claim Pipeline**:
+   - `POST /api/battles/[id]/wagers/claim`: Allows winners of Solana prediction wagers to claim their winnings directly to their verified on-chain Solana wallet either per wager ticket (`wagerId`) or batch (`claim_battle_prediction_wagers`).
    - Atomically reserves an on-chain custodial disbursement in `finance.withdrawal_leases` and enqueues to the persist-before-broadcast outbox worker.
-5. **Multi-Asset Segregation (Composite PK `(battle_id, asset)`)**:
+6. **Multi-Asset Segregation (Composite PK `(battle_id, asset)`)**:
    - Prediction markets support independent pools for `CREDITS`, `SOL_DEVNET`, and `SOL`.
    - Distinct escrow accounts (`finance.account(p_asset, 'prediction', p_battle || ':' || p_asset)`) prevent any cross-asset contamination or currency leakage.
-   - Fixed receipt validation predicate to join strictly on `where m.battle_id = w.battle_id and m.asset = w.asset`.
-6. **Anonymized Identity & Privacy Hardening**:
-   - `finance.public_user_alias(p_user uuid)`: Eliminates raw internal Supabase UUID leakage in public market views and activity feeds.
-   - Canonical prefix stripping: Correctly parses Supabase Auth `web3:solana:<base58>` identities to output base58 pseudonymous tags (`8xPt...38Lq`) and non-sensitive player handles (`Player #4a7b9c`).
-   - `finance.v_public_prediction_wagers`: Secure public view exposing only `contributor_alias`, battle info, side, amount, and status with zero private ID exposure.
+   - Strict receipt integrity predicate enforces `where m.battle_id = w.battle_id and m.asset = w.asset` across all valid claim and settlement states.
 7. **API Surface**:
    - `POST /api/battles/[id]/wagers`: Authenticated endpoint validating side ('A' | 'B'), asset (`CREDITS`, `SOL_DEVNET`, `SOL`), idempotency key, and positive integer amounts; calls `finance.place_prediction_wager` atomically.
-   - `GET /api/battles/[id]/wagers`: Public endpoint returning multi-asset pool metrics, live parimutuel odds, verifiable settlement manifests, masked spectator wagers, and private user receipts if authenticated.
-   - `POST /api/battles/[id]/wagers/claim`: Authenticated endpoint reserving direct-to-wallet disbursements for winning Solana slips.
+   - `GET /api/battles/[id]/wagers`: Public endpoint returning multi-asset pool metrics, live parimutuel odds, verifiable settlement manifests, masked spectator wagers, and private user receipts with claim status and transaction signatures.
+   - `POST /api/battles/[id]/wagers/claim`: Authenticated endpoint executing atomic wager claims or batch battle claims directly to verified Solana wallets.
 8. **Interactive UI**:
-   - `battleRoyaleManager.ts`: Added dual-currency wager asset switcher (`🪙 CREDITS` and `🟣 SOL DEVNET`), dynamic chip presets (50–500 Credits, 0.05–0.5 SOL), real-time odds and potential win multipliers, quadratic crowd influence calculations, client idempotency keys, interactive "CLAIM +X SOL TO WALLET" button on winning slips, and Verifiable Settlement Manifest card.
+   - `battleRoyaleManager.ts`:
+     - Loser Prediction Slip: Displays `❌ FORFEITED`, exact stake surrendered (`-${wager} SOL`), and pool re-allocation explanation.
+     - Winner Prediction Slip: Displays `⚡ CLAIM +X SOL TO WALLET` when unclaimed, `⏳ BROADCASTING (#JOB_ID)` when queued, and `✅ DISBURSED ON-CHAIN` with clickable Solana Explorer link when confirmed.
+     - Settlement Manifest Card: Renders winning/losing pool breakdown, platform rake, dust sweep, and verified SHA-256 clearing digest.
    - `PredictionsView.tsx`: Displays real-time Credits and SOL balances in the arena top bar and lobby header, multi-asset pool breakdown in match cards, and verified manifest status chips.
 
 ---
@@ -48,15 +53,16 @@ This pass hardens the prediction wagering architecture to match tier-1 industry 
 - **Ledger Solvency**: Net pool clearing verified with `finance.assert_prediction_funding`. After settlement, prediction escrow account balance is strictly 0.
 - **Strict Asset Segregation**: SOL deposits, wagers, and payouts operate solely on `SOL_DEVNET` and `SOL` ledger accounts without touchpoints to `CREDITS`.
 - **Anti-Spoofing & Input Bounds**: Rejects negative, fractional, zero, or `> Number.MAX_SAFE_INTEGER` amounts, invalid prediction sides, closed markets, and mismatched origin headers.
-- **Anti-Correlation Privacy**: Public endpoints never return internal `user_id` UUIDs.
+- **Anti-Correlation Salted Privacy**: Public endpoints never return internal `user_id` UUIDs or identifiable UUID substrings.
 - **Tamper-Evident Manifests**: Settlement manifests cannot be altered or purged after creation; verifiable by any party via deterministic SHA-256 hash.
+- **Single-Claim Invariant**: Row-level locking and status validation ensure each winning ticket is disbursed at most once.
 
 ---
 
 ## 3. Verification Evidence
 - **Full Test Suite (`npm test`)**:
-  - 118 passing unit and integration tests across 14 test files.
-  - Dedicated suite `scripts/test-parimutuel-wagers.mjs` validates pro-rata parimutuel solvency, capital preservation, zero-winner refunds, tie refunds, public alias masking, tick bounds, idempotency deduplication, and deterministic SHA-256 settlement manifests.
+  - 120 passing unit and integration tests across 14 test files (0 failures).
+  - Dedicated suite `scripts/test-parimutuel-wagers.mjs` validates pro-rata parimutuel solvency, capital preservation, zero-winner refunds, tie refunds, public alias masking, tick bounds, idempotency deduplication, deterministic SHA-256 settlement manifests, winner/loser claim lifecycle, double-claim prevention, and self-healing rollback.
 - **SQL Ledger Suites (`npm run test:ledger`)**:
   - All 12 PostgreSQL migration test suites pass, including `judge-contract.sql`, `ledger.sql`, and 7 concurrent race condition stress tests.
 - **Drill Verifications (`npm run test:drills`)**:

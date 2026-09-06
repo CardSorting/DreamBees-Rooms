@@ -80,6 +80,10 @@ export interface ActiveAudienceBet {
   voteInfluence: number;
   placedAt: number;
   status: 'active' | 'won' | 'lost';
+  wagerId?: string;
+  claimStatus?: 'unclaimed' | 'claiming' | 'claimed' | 'forfeited' | 'refunded';
+  claimWithdrawalId?: string;
+  claimSignature?: string;
 }
 
 export class BattleRoyaleManager {
@@ -902,8 +906,33 @@ export class BattleRoyaleManager {
       potentialPayout,
       voteInfluence: actualInfluence,
       placedAt: Date.now(),
-      status: 'active'
+      status: 'active',
+      claimStatus: 'unclaimed'
     };
+
+    // Asynchronously synchronize wager to ledger API with idempotency key
+    if (typeof fetch !== 'undefined') {
+      const amountUnits = isSol ? Math.round(wager * 1_000_000_000) : Math.round(wager);
+      fetch(`/api/battles/${match.id}/wagers`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          side,
+          amount: amountUnits,
+          asset,
+          idempotencyKey
+        })
+      }).then(async res => {
+        if (res.ok) {
+          const data = await res.json();
+          if (this.activeAudienceBet && data.wagerId) {
+            this.activeAudienceBet.wagerId = data.wagerId;
+          }
+        }
+      }).catch(() => {
+        // Offline / simulated fallback
+      });
+    }
 
     // Audio & Haptic Feedback
     SoundFx.playSuccess();
@@ -1179,19 +1208,21 @@ export class BattleRoyaleManager {
     if (this.activeAudienceBet && this.activeAudienceBet.matchId === match.id) {
       const wonBet = (this.activeAudienceBet.side === 'A' && isAWinner) || (this.activeAudienceBet.side === 'B' && !isAWinner);
       const isSol = this.activeAudienceBet.asset === 'SOL_DEVNET';
+      const currencySymbol = isSol ? 'SOL' : 'CREDITS';
       if (wonBet) {
         this.activeAudienceBet.status = 'won';
+        this.activeAudienceBet.claimStatus = 'unclaimed';
         const payout = this.activeAudienceBet.potentialPayout;
         if (this.walletManager && typeof this.walletManager.addFunds === 'function') {
           const payoutUsd = isSol ? Math.round(payout * (this.walletManager.solPrice || 165)) : payout;
           this.walletManager.addFunds(payoutUsd, `Prediction Payout on ${this.activeAudienceBet.fighterName} (${this.activeAudienceBet.odds}x)`);
         }
         SoundFx.playBalatroChime();
-        const currencySymbol = isSol ? 'SOL' : 'CREDITS';
         this.pushCasterCommentary('Apex', `🔮 PREDICTION HIT! Forecasters on ${this.activeAudienceBet.fighterName} earned +${payout} ${currencySymbol}!`);
       } else {
         this.activeAudienceBet.status = 'lost';
-        this.pushCasterCommentary('Nova', `📉 PREDICTION CONCLUDED: Spectator forecast on ${this.activeAudienceBet.fighterName} missed.`);
+        this.activeAudienceBet.claimStatus = 'forfeited';
+        this.pushCasterCommentary('Nova', `📉 PREDICTION FORFEITED: Spectator stake (-${this.activeAudienceBet.wager} ${currencySymbol}) surrendered to winning pool.`);
       }
       settledBetObj = { ...this.activeAudienceBet };
       this.lastSettledBet = settledBetObj;
@@ -2318,51 +2349,103 @@ export class BattleRoyaleManager {
                     <div class="slip-header">
                       <span class="slip-title">YOUR ACTIVE PREDICTION SLIP</span>
                       <span class="slip-status ${this.activeAudienceBet ? this.activeAudienceBet.status : 'empty'}">
-                        ${this.activeAudienceBet ? (this.activeAudienceBet.status === 'active' ? '⚡ IN PLAY' : (this.activeAudienceBet.status === 'won' ? '👑 HIT' : '❌ MISSED')) : 'NO PREDICTION'}
+                        ${this.activeAudienceBet ? (this.activeAudienceBet.status === 'active' ? '⚡ IN PLAY' : (this.activeAudienceBet.status === 'won' ? '👑 HIT' : '❌ FORFEITED')) : 'NO PREDICTION'}
                       </span>
                     </div>
 
                     ${this.activeAudienceBet ? `
-                      <div class="active-slip-card">
+                      <div class="active-slip-card ${this.activeAudienceBet.status === 'lost' ? 'lost' : ''}" style="${this.activeAudienceBet.status === 'lost' ? 'border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.05);' : ''}">
                         <div class="slip-row">
                           <span class="slip-label">Contender:</span>
-                          <span class="slip-val highlight">${this.activeAudienceBet.fighterName}</span>
+                          <span class="slip-val ${this.activeAudienceBet.status === 'lost' ? '' : 'highlight'}" style="${this.activeAudienceBet.status === 'lost' ? 'color: #f87171;' : ''}">
+                            ${this.activeAudienceBet.fighterName} ${this.activeAudienceBet.status === 'lost' ? '(Defeated)' : ''}
+                          </span>
                         </div>
                         <div class="slip-row">
-                          <span class="slip-label">Allocation:</span>
-                          <span class="slip-val">${this.activeAudienceBet.wager} ${this.activeAudienceBet.asset === 'SOL_DEVNET' ? 'SOL' : '🪙'} @ ${this.activeAudienceBet.odds}x</span>
+                          <span class="slip-label">${this.activeAudienceBet.status === 'lost' ? 'Capital Surrendered:' : 'Allocation:'}</span>
+                          <span class="slip-val" style="${this.activeAudienceBet.status === 'lost' ? 'color: #f87171; font-weight: 700;' : ''}">
+                            ${this.activeAudienceBet.status === 'lost' ? '-' : ''}${this.activeAudienceBet.wager} ${this.activeAudienceBet.asset === 'SOL_DEVNET' ? 'SOL' : '🪙'} ${this.activeAudienceBet.status === 'lost' ? '' : `@ ${this.activeAudienceBet.odds}x`}
+                          </span>
                         </div>
-                        <div class="slip-row">
-                          <span class="slip-label">Potential Payout:</span>
-                          <span class="slip-val profit">+${this.activeAudienceBet.potentialPayout} ${this.activeAudienceBet.asset === 'SOL_DEVNET' ? 'SOL' : '🪙'}</span>
-                        </div>
-                        <div class="slip-row">
-                          <span class="slip-label">Quadratic Impact:</span>
-                          <span class="slip-val quadratic">+${this.activeAudienceBet.voteInfluence} Votes (√W)</span>
-                        </div>
+                        ${this.activeAudienceBet.status === 'lost' ? `
+                          <div class="slip-row">
+                            <span class="slip-label">Pool Re-allocation:</span>
+                            <span class="slip-val" style="color: var(--text-dimmed); font-size: 10px;">Absorbed by Winners & Protocol Rake</span>
+                          </div>
+                          <div class="slip-row">
+                            <span class="slip-label">Clearing Status:</span>
+                            <span class="slip-val" style="color: #06b6d4; font-size: 9.5px;">100% Solvent • Manifest Settled</span>
+                          </div>
+                        ` : `
+                          <div class="slip-row">
+                            <span class="slip-label">Potential Payout:</span>
+                            <span class="slip-val profit">+${this.activeAudienceBet.potentialPayout} ${this.activeAudienceBet.asset === 'SOL_DEVNET' ? 'SOL' : '🪙'}</span>
+                          </div>
+                          <div class="slip-row">
+                            <span class="slip-label">Quadratic Impact:</span>
+                            <span class="slip-val quadratic">+${this.activeAudienceBet.voteInfluence} Votes (√W)</span>
+                          </div>
+                        `}
                         ${(this.activeAudienceBet.status === 'won' && this.activeAudienceBet.asset === 'SOL_DEVNET') ? `
                           <div style="margin-top: 10px;">
-                            <button class="claim-winnings-btn" id="btn-claim-sol-winnings" style="
-                              width: 100%;
-                              padding: 8px 12px;
-                              background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-                              color: #ffffff;
-                              border: 1px solid #34d399;
-                              border-radius: var(--radius-sm);
-                              font-family: var(--font-mono);
-                              font-size: 11px;
-                              font-weight: 800;
-                              cursor: pointer;
-                              display: flex;
-                              align-items: center;
-                              justify-content: center;
-                              gap: 6px;
-                              box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
-                              transition: all 0.15s ease;
-                            ">
-                              <span>⚡</span>
-                              <span>CLAIM +${this.activeAudienceBet.potentialPayout} SOL TO WALLET</span>
-                            </button>
+                            ${this.activeAudienceBet.claimStatus === 'claimed' || this.activeAudienceBet.claimSignature ? `
+                              <a href="https://explorer.solana.com/tx/${this.activeAudienceBet.claimSignature || ''}?cluster=devnet" target="_blank" rel="noopener noreferrer" style="
+                                width: 100%;
+                                padding: 8px 12px;
+                                background: rgba(16, 185, 129, 0.15);
+                                color: #34d399;
+                                border: 1px solid #10b981;
+                                border-radius: var(--radius-sm);
+                                font-family: var(--font-mono);
+                                font-size: 11px;
+                                font-weight: 800;
+                                text-decoration: none;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                gap: 6px;
+                              ">
+                                <span>✅ DISBURSED ON-CHAIN</span>
+                                <span style="font-size: 9.5px; opacity: 0.8;">(View Explorer ↗)</span>
+                              </a>
+                            ` : (this.activeAudienceBet.claimStatus === 'claiming' ? `
+                              <div style="
+                                width: 100%;
+                                padding: 8px 12px;
+                                background: rgba(16, 185, 129, 0.2);
+                                color: #6ee7b7;
+                                border: 1px dashed #34d399;
+                                border-radius: var(--radius-sm);
+                                font-family: var(--font-mono);
+                                font-size: 11px;
+                                font-weight: 800;
+                                text-align: center;
+                              ">
+                                <span>⏳ BROADCASTING TO SOLANA (#${this.activeAudienceBet.claimWithdrawalId?.slice(0, 8) || 'QUEUED'})</span>
+                              </div>
+                            ` : `
+                              <button class="claim-winnings-btn" id="btn-claim-sol-winnings" style="
+                                width: 100%;
+                                padding: 8px 12px;
+                                background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+                                color: #ffffff;
+                                border: 1px solid #34d399;
+                                border-radius: var(--radius-sm);
+                                font-family: var(--font-mono);
+                                font-size: 11px;
+                                font-weight: 800;
+                                cursor: pointer;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                gap: 6px;
+                                box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+                                transition: all 0.15s ease;
+                              ">
+                                <span>⚡</span>
+                                <span>CLAIM +${this.activeAudienceBet.potentialPayout} SOL TO WALLET</span>
+                              </button>
+                            `)}
                           </div>
                         ` : ''}
                       </div>
@@ -4197,13 +4280,20 @@ export class BattleRoyaleManager {
         const res = await fetch(`/api/battles/${this.activeAudienceBet.matchId}/wagers/claim`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ asset: this.activeAudienceBet.asset })
+          body: JSON.stringify({
+            asset: this.activeAudienceBet.asset,
+            wagerId: this.activeAudienceBet.wagerId
+          })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to claim');
         SoundFx.playBalatroChime();
+        this.activeAudienceBet.claimStatus = 'claiming';
+        if (data.withdrawalId) {
+          this.activeAudienceBet.claimWithdrawalId = data.withdrawalId;
+        }
         this.pushCasterCommentary('Apex', `⚡ ON-CHAIN CLAIM CONFIRMED: ${this.activeAudienceBet.potentialPayout} SOL queued in custodial outbox! Tx Job: #${data.withdrawalId?.slice(0, 8)}`);
-        targetBtn.innerHTML = '<span>✓</span><span>QUEUED ON-CHAIN!</span>';
+        targetBtn.innerHTML = `<span>✓</span><span>QUEUED ON-CHAIN (#${data.withdrawalId?.slice(0, 8) || 'OUTBOX'})</span>`;
         targetBtn.style.background = '#059669';
       } catch (err: any) {
         SoundFx.playBuzzer();

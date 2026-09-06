@@ -148,7 +148,7 @@ export async function GET(
     let { data: recentWagers, error: wagerError } = await supabase
       .schema('finance')
       .from('v_public_prediction_wagers')
-      .select('wager_id, battle_id, asset, target_side, amount, locked_odds, quadratic_influence, contributor_alias, status, payout_amount, created_at')
+      .select('wager_id, battle_id, asset, target_side, amount, locked_odds, quadratic_influence, contributor_alias, status, payout_amount, claim_status, claim_signature, created_at')
       .eq('battle_id', id)
       .order('created_at', { ascending: false })
       .limit(25);
@@ -156,7 +156,7 @@ export async function GET(
     if (wagerError && wagerError.message?.includes('schema "finance" does not exist')) {
       const fallback = await supabase
         .from('v_public_prediction_wagers')
-        .select('wager_id, battle_id, asset, target_side, amount, locked_odds, quadratic_influence, contributor_alias, status, payout_amount, created_at')
+        .select('wager_id, battle_id, asset, target_side, amount, locked_odds, quadratic_influence, contributor_alias, status, payout_amount, claim_status, claim_signature, created_at')
         .eq('battle_id', id)
         .order('created_at', { ascending: false })
         .limit(25);
@@ -169,7 +169,7 @@ export async function GET(
       const { data: myData } = await supabase
         .schema('finance')
         .from('prediction_wagers')
-        .select('id, battle_id, asset, target_side, amount, locked_odds, quadratic_influence, status, payout_amount, created_at, settled_at')
+        .select('id, battle_id, asset, target_side, amount, locked_odds, quadratic_influence, status, payout_amount, claim_status, claim_withdrawal_id, claim_signature, claim_destination, created_at, settled_at, claimed_at')
         .eq('battle_id', id)
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });

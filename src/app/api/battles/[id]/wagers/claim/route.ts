@@ -50,104 +50,119 @@ export async function POST(
       ? preferredDestination
       : userAddresses[0];
 
-    if (!isSolanaBase58(destination, 32)) {
-      return reply('Invalid destination Solana address.', 400);
-    }
+    const wagerId = typeof rawBody.wagerId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawBody.wagerId)
+      ? rawBody.wagerId
+      : null;
 
-    // 1. Fetch user's won wagers for this battle and asset
-    let { data: wonWagers, error: wagerError } = await supabase
-      .schema('finance')
-      .from('prediction_wagers')
-      .select('id, asset, amount, payout_amount, status')
-      .eq('battle_id', id)
-      .eq('user_id', user.id)
-      .eq('asset', asset)
-      .eq('status', 'won');
+    // Call atomic stored procedure: single wager claim or batch battle claim
+    if (wagerId) {
+      let { data: claimResult, error: claimError } = await supabase
+        .schema('finance')
+        .rpc('claim_prediction_wager', {
+          p_wager_id: wagerId,
+          p_destination: destination,
+        });
 
-    if (wagerError && wagerError.message?.includes('schema "finance" does not exist')) {
-      const fallback = await supabase
-        .from('prediction_wagers')
-        .select('id, asset, amount, payout_amount, status')
-        .eq('battle_id', id)
-        .eq('user_id', user.id)
-        .eq('asset', asset)
-        .eq('status', 'won');
-      wonWagers = fallback.data;
-      wagerError = fallback.error;
-    }
-
-    if (wagerError || !wonWagers || wonWagers.length === 0) {
-      return reply('No winning prediction wagers found for this battle and asset.', 404);
-    }
-
-    const totalWonLamports = wonWagers.reduce((sum, w) => sum + BigInt(w.payout_amount || 0), 0n);
-    if (totalWonLamports <= 0n) {
-      return reply('Winning prediction balance is zero.', 400);
-    }
-
-    // 2. Fetch current ledger balance to bound the disbursement
-    let { data: balanceRows } = await supabase
-      .schema('finance')
-      .from('accounts')
-      .select('balance')
-      .eq('owner_id', user.id)
-      .eq('asset', asset)
-      .eq('purpose', 'user')
-      .limit(1);
-
-    const availableLamports = BigInt(balanceRows?.[0]?.balance ?? 0);
-    const standardFeeLamports = 5000n;
-
-    const claimableLamports = totalWonLamports < availableLamports ? totalWonLamports : availableLamports;
-    if (claimableLamports <= standardFeeLamports) {
-      return reply('Available balance is insufficient to cover the standard Solana gas reserve (5,000 lamports).', 409);
-    }
-
-    const netDisbursementLamports = claimableLamports - standardFeeLamports;
-
-    // 3. Reserve custodial withdrawal outbox entry
-    let { data: withdrawalId, error: withdrawError } = await supabase
-      .schema('finance')
-      .rpc('request_sol_withdrawal', {
-        p_asset: asset,
-        p_destination: destination,
-        p_amount: Number(netDisbursementLamports),
-        p_fee_lamports: Number(standardFeeLamports)
-      });
-
-    if (withdrawError && withdrawError.message?.includes('schema "finance" does not exist')) {
-      const fallback = await supabase.rpc('request_sol_withdrawal', {
-        p_asset: asset,
-        p_destination: destination,
-        p_amount: Number(netDisbursementLamports),
-        p_fee_lamports: Number(standardFeeLamports)
-      });
-      withdrawalId = fallback.data;
-      withdrawError = fallback.error;
-    }
-
-    if (withdrawError) {
-      const msg = withdrawError.message || '';
-      if (msg.includes('insufficient_funds')) {
-        return reply('Insufficient ledger balance to disburse winnings.', 409);
+      if (claimError && claimError.message?.includes('schema "finance" does not exist')) {
+        const fallback = await supabase.rpc('claim_prediction_wager', {
+          p_wager_id: wagerId,
+          p_destination: destination,
+        });
+        claimResult = fallback.data;
+        claimError = fallback.error;
       }
-      return reply(msg || 'Failed to disburse winning prediction payout.', 500);
-    }
 
-    return Response.json(
-      {
-        success: true,
-        withdrawalId,
-        battleId: id,
-        asset,
-        destination,
-        amountLamports: netDisbursementLamports.toString(),
-        feeLamports: standardFeeLamports.toString(),
-        status: 'queued',
-        message: 'Prediction winnings successfully queued for on-chain broadcast.'
-      },
-      { status: 201, headers }
-    );
+      if (claimError) {
+        const msg = claimError.message || '';
+        if (msg.includes('wager_already_claimed')) {
+          return reply('This prediction wager has already been claimed.', 409);
+        }
+        if (msg.includes('insufficient_funds')) {
+          return reply('Available balance is insufficient to disburse winnings.', 409);
+        }
+        if (msg.includes('payout_insufficient_for_fee')) {
+          return reply('Winning payout is insufficient to cover the Solana network gas fee reserve.', 409);
+        }
+        if (msg.includes('wager_not_won')) {
+          return reply('Only winning prediction slips are eligible for on-chain payout.', 400);
+        }
+        if (msg.includes('wager_not_found')) {
+          return reply('Prediction wager not found.', 404);
+        }
+        if (msg.includes('unverified_wallet') || msg.includes('unauthorized')) {
+          return reply('Destination address must be an authenticated Web3 identity of your account.', 403);
+        }
+        return reply(msg || 'Failed to claim winning prediction.', 500);
+      }
+
+      const resObj = typeof claimResult === 'object' && claimResult !== null ? (claimResult as Record<string, unknown>) : {};
+
+      return Response.json(
+        {
+          success: true,
+          battleId: id,
+          wagerId,
+          withdrawalId: resObj.withdrawal_id,
+          amountLamports: String(resObj.amount_lamports || '0'),
+          feeLamports: String(resObj.fee_lamports || '5000'),
+          destination,
+          status: 'queued',
+          explorerUrl: null,
+          message: 'Winning prediction payout successfully reserved and enqueued for on-chain broadcast.'
+        },
+        { status: 201, headers }
+      );
+    } else {
+      // Batch claim all eligible wagers for this battle
+      let { data: batchResult, error: batchError } = await supabase
+        .schema('finance')
+        .rpc('claim_battle_prediction_wagers', {
+          p_battle: id,
+          p_asset: asset,
+          p_destination: destination,
+        });
+
+      if (batchError && batchError.message?.includes('schema "finance" does not exist')) {
+        const fallback = await supabase.rpc('claim_battle_prediction_wagers', {
+          p_battle: id,
+          p_asset: asset,
+          p_destination: destination,
+        });
+        batchResult = fallback.data;
+        batchError = fallback.error;
+      }
+
+      if (batchError) {
+        const msg = batchError.message || '';
+        if (msg.includes('wager_already_claimed')) {
+          return reply('All winning prediction wagers for this battle have already been claimed.', 409);
+        }
+        if (msg.includes('insufficient_funds')) {
+          return reply('Available balance is insufficient to disburse winnings.', 409);
+        }
+        return reply(msg || 'Failed to claim winning predictions.', 500);
+      }
+
+      const batchObj = typeof batchResult === 'object' && batchResult !== null ? (batchResult as Record<string, unknown>) : {};
+      const claimedCount = Number(batchObj.claimed_count || 0);
+
+      if (claimedCount === 0) {
+        return reply('No unclaimed winning prediction wagers found for this battle and asset.', 404);
+      }
+
+      return Response.json(
+        {
+          success: true,
+          battleId: id,
+          asset,
+          claimedCount,
+          claims: batchObj.claims || [],
+          status: 'queued',
+          message: `Successfully queued ${claimedCount} winning prediction payouts for on-chain broadcast.`
+        },
+        { status: 201, headers }
+      );
+    }
   } catch (error) {
     if (error instanceof AccountSessionError) {
       return reply(error.status === 401 ? 'Sign in before claiming winnings.' : error.message, error.status);

@@ -92,7 +92,7 @@ function calculateParimutuelSettlement({
 
 /**
  * Public User Alias Generator
- * Mirrors finance.public_user_alias (migrations 025 & 026)
+ * Mirrors finance.public_user_alias (migrations 025, 026 & 027)
  */
 function publicUserAlias(userUuid, rawProviderId) {
   if (!userUuid) return 'Anonymous';
@@ -102,7 +102,8 @@ function publicUserAlias(userUuid, rawProviderId) {
       return `${wallet.slice(0, 4)}...${wallet.slice(-4)}`;
     }
   }
-  return `Player #${userUuid.slice(0, 6)}`;
+  const hash = createHash('sha256').update(`${userUuid}dreambees_privacy_salt_v1`).digest('hex');
+  return `Player #${hash.slice(0, 6)}`;
 }
 
 test('parimutuel math preserves 100% solvency without deficit or unbacked payouts', () => {
@@ -214,9 +215,11 @@ test('privacy hardening: public user identifier cleanly strips web3:solana: pref
   const directAddress = '8xPt7NaeW4YqM9K2qVxR1zT5dLe8uN3mB7kP989938Lq';
   assert.equal(publicUserAlias(internalUuid, directAddress), '8xPt...38Lq');
 
-  // 3. Unlinked user produces canonical non-sensitive player tag
+  // 3. Unlinked user produces canonical salted non-sensitive player tag
   const fallbackAlias = publicUserAlias(internalUuid, null);
-  assert.equal(fallbackAlias, 'Player #4a7b9c');
+  const expectedHash = createHash('sha256').update(`${internalUuid}dreambees_privacy_salt_v1`).digest('hex').slice(0, 6);
+  assert.equal(fallbackAlias, `Player #${expectedHash}`);
+  assert.equal(fallbackAlias.includes('4a7b9c'), false, 'Raw UUID substring must not be leaked');
   assert.equal(fallbackAlias.includes(internalUuid), false, 'Internal full UUID must not be leaked');
 
   // 4. Null or empty
@@ -276,4 +279,105 @@ test('tick bounds reject dust attacks, overflows, and out-of-range wagers', () =
   assert.equal(validateWagerBounds('SOL_DEVNET', 100_000_000n), true); // 0.1 SOL
   assert.equal(validateWagerBounds('SOL_DEVNET', 5_000_000n), false); // 0.005 SOL (dust attack)
   assert.equal(validateWagerBounds('SOL_DEVNET', 200_000_000_000n), false); // 200 SOL (above 100 SOL limit)
+});
+
+test('winner and loser fund lifecycle: losers forfeited to pool, winners transition to claiming/claimed', () => {
+  // Model prediction wager transitions
+  const wagers = [
+    { id: 'w_win', userId: 'u1', side: 'A', amount: 100_000_000n, status: 'active', claimStatus: 'unclaimed' },
+    { id: 'w_lose', userId: 'u2', side: 'B', amount: 200_000_000n, status: 'active', claimStatus: 'unclaimed' },
+  ];
+
+  // Settlement: Side A wins
+  const settlement = calculateParimutuelSettlement({
+    activeWagers: wagers,
+    winningSide: 'A',
+    feeBps: 250,
+  });
+
+  assert.equal(settlement.status, 'settled');
+  assert.equal(settlement.stakedWinner, 100_000_000n);
+  assert.equal(settlement.stakedLoser, 200_000_000n);
+
+  // Apply settlement status
+  for (const w of wagers) {
+    if (w.side === 'A') {
+      w.status = 'won';
+      w.claimStatus = 'unclaimed';
+      w.payout = settlement.payouts.find(p => p.wagerId === w.id)?.amount;
+    } else {
+      w.status = 'lost';
+      w.claimStatus = 'forfeited';
+      w.payout = 0n;
+    }
+  }
+
+  // Loser is strictly forfeited with zero payout
+  const loser = wagers.find(w => w.id === 'w_lose');
+  assert.equal(loser.status, 'lost');
+  assert.equal(loser.claimStatus, 'forfeited');
+  assert.equal(loser.payout, 0n);
+
+  // Winner has positive payout and is unclaimed
+  const winner = wagers.find(w => w.id === 'w_win');
+  assert.equal(winner.status, 'won');
+  assert.equal(winner.claimStatus, 'unclaimed');
+  assert.equal(winner.payout > winner.amount, true, 'Winner must receive principal plus loser share');
+
+  // Claim initiation
+  function claimWager(w, destination) {
+    if (w.status !== 'won') throw new Error('wager_not_won');
+    if (w.claimStatus !== 'unclaimed') throw new Error('wager_already_claimed');
+    const withdrawalId = 'lease_uuid_777';
+    w.claimStatus = 'claiming';
+    w.claimWithdrawalId = withdrawalId;
+    w.claimDestination = destination;
+    return { withdrawalId, amount: w.payout - 5000n, fee: 5000n };
+  }
+
+  const claimReceipt = claimWager(winner, '8xPt7NaeW4YqM9K2qVxR1zT5dLe8uN3mB7kP989938Lq');
+  assert.equal(winner.claimStatus, 'claiming');
+  assert.equal(winner.claimWithdrawalId, 'lease_uuid_777');
+
+  // Re-claim attempt fails closed
+  assert.throws(() => claimWager(winner, '8xPt7NaeW4YqM9K2qVxR1zT5dLe8uN3mB7kP989938Lq'), /wager_already_claimed/);
+
+  // Loser claim attempt fails closed
+  assert.throws(() => claimWager(loser, '8xPt7NaeW4YqM9K2qVxR1zT5dLe8uN3mB7kP989938Lq'), /wager_not_won/);
+
+  // On-chain confirmation
+  function onChainConfirmed(w, signature) {
+    if (w.claimStatus === 'claiming') {
+      w.claimStatus = 'claimed';
+      w.claimSignature = signature;
+    }
+  }
+
+  onChainConfirmed(winner, '5K4V9Z2TxSignatureHash...');
+  assert.equal(winner.claimStatus, 'claimed');
+  assert.equal(winner.claimSignature, '5K4V9Z2TxSignatureHash...');
+});
+
+test('self-healing recovery: cancelled withdrawal lease reverts wager to unclaimed', () => {
+  const wager = {
+    id: 'w_win_2',
+    status: 'won',
+    claimStatus: 'claiming',
+    claimWithdrawalId: 'lease_failed_111',
+    payout: 500_000_000n
+  };
+
+  // Trigger sync_prediction_wager_claim_state on cancellation
+  function syncClaimStateOnWithdrawalUpdate(w, withdrawalState) {
+    if (withdrawalState === 'cancelled') {
+      w.claimStatus = 'unclaimed';
+      w.claimWithdrawalId = null;
+    } else if (withdrawalState === 'confirmed') {
+      w.claimStatus = 'claimed';
+    }
+  }
+
+  syncClaimStateOnWithdrawalUpdate(wager, 'cancelled');
+  assert.equal(wager.claimStatus, 'unclaimed', 'Must revert to unclaimed on cancellation');
+  assert.equal(wager.claimWithdrawalId, null, 'Lease reference must be cleared');
 });
