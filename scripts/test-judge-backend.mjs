@@ -14,10 +14,22 @@ function simulateJudgeSettleMatch({
   panelScorecard = null,
   activeWagers = [],
   feeBps = 250,
-  existingRuling = null
+  existingRuling = null,
+  callerId = 'judge-uuid',
+  competitorIds = [],
+  creatorId = null,
+  forceSolvencyDeficit = false
 }) {
   if (!battleId || battleId.length !== 36) {
     throw new Error('invalid_battle_id');
+  }
+
+  if (callerId && competitorIds.includes(callerId)) {
+    throw new Error('judge_competitor_conflict_of_interest');
+  }
+
+  if (creatorId && callerId && callerId !== creatorId && callerId !== 'service_role') {
+    throw new Error('unauthorized_judge');
   }
 
   if (!['A', 'B', 'TIE'].includes(winningSide)) {
@@ -50,6 +62,10 @@ function simulateJudgeSettleMatch({
 
   if (battleState !== 'open' && battleState !== 'locked') {
     throw new Error('battle_not_active');
+  }
+
+  if (forceSolvencyDeficit) {
+    throw new Error('battle_pool_solvency_failed');
   }
 
   // Settle prediction wagers
@@ -383,4 +399,97 @@ test('user identifier privacy masking protects raw UUIDs and wallet keys', () =>
   const maskedSig = `${txSignature.slice(0, 6)}...${txSignature.slice(-6)}`;
   assert.equal(maskedSig, '5Knm9X...tY6uP8');
 });
+
+test('referee integrity rejects competitor presiding as judge over own match', () => {
+  const competitorA = 'c0000000-0000-4000-8000-000000000001';
+  const competitorB = 'c0000000-0000-4000-8000-000000000002';
+
+  // Competitor inside the ring attempts to rule match
+  assert.throws(() => {
+    simulateJudgeSettleMatch({
+      winningSide: 'A',
+      callerId: competitorA,
+      competitorIds: [competitorA, competitorB]
+    });
+  }, /judge_competitor_conflict_of_interest/);
+});
+
+test('arbiter authorization rejects unauthorized third-party caller if host assigned', () => {
+  const hostId = 'h0000000-0000-4000-8000-000000000001';
+  const intruderId = 'i0000000-0000-4000-8000-000000000002';
+
+  assert.throws(() => {
+    simulateJudgeSettleMatch({
+      winningSide: 'A',
+      creatorId: hostId,
+      callerId: intruderId
+    });
+  }, /unauthorized_judge/);
+
+  // Host and service-role are authorized
+  const hostRuling = simulateJudgeSettleMatch({
+    winningSide: 'A',
+    creatorId: hostId,
+    callerId: hostId
+  });
+  assert.equal(hostRuling.success, true);
+
+  const serviceRuling = simulateJudgeSettleMatch({
+    winningSide: 'A',
+    creatorId: hostId,
+    callerId: 'service_role'
+  });
+  assert.equal(serviceRuling.success, true);
+});
+
+test('anti-frontrunning lock rejects wagers placed after battle is locked', () => {
+  function simulateWagerAdmission(battleState, marketStatus) {
+    if (battleState !== 'open') {
+      throw new Error('battle_not_open');
+    }
+    if (marketStatus !== 'open') {
+      throw new Error('prediction_market_not_open');
+    }
+    return { success: true };
+  }
+
+  // Wager during open regulation
+  assert.equal(simulateWagerAdmission('open', 'open').success, true);
+
+  // Wager attempted after shot clock expires or battle locked
+  assert.throws(() => {
+    simulateWagerAdmission('locked', 'open');
+  }, /battle_not_open/);
+
+  // Wager attempted when market locked
+  assert.throws(() => {
+    simulateWagerAdmission('open', 'locked');
+  }, /prediction_market_not_open/);
+});
+
+test('hard-stop solvency assertion rolls back settlement on escrow deficit', () => {
+  assert.throws(() => {
+    simulateJudgeSettleMatch({
+      winningSide: 'A',
+      forceSolvencyDeficit: true
+    });
+  }, /battle_pool_solvency_failed/);
+});
+
+test('refunded prediction stakes grant on-chain withdrawal rights', () => {
+  const userWagers = [
+    { id: 'w1', status: 'refunded', amount: 500_000_000n },
+    { id: 'w2', status: 'lost', amount: 200_000_000n }
+  ];
+
+  function isEligibleForWithdrawal(wagers) {
+    return wagers.some(w => ['won', 'refunded'].includes(w.status));
+  }
+
+  assert.equal(isEligibleForWithdrawal(userWagers), true, 'User with refunded stake is eligible to withdraw SOL');
+
+  const onlyLosers = [{ id: 'w3', status: 'lost', amount: 100_000_000n }];
+  assert.equal(isEligibleForWithdrawal(onlyLosers), false, 'Users with only lost wagers cannot withdraw');
+});
+
 

@@ -85,14 +85,20 @@ export async function POST(
 
     if (error) {
       const msg = error.message || '';
+      if (msg.includes('judge_competitor_conflict_of_interest')) {
+        return reply('Conflict of interest: competitors inside the ring cannot preside as judge over their own match.', 403);
+      }
+      if (msg.includes('unauthorized_judge')) {
+        return reply('Unauthorized judge: only the designated battle host or presiding arbiter can submit official rulings.', 403);
+      }
       if (msg.includes('battle_not_active')) {
         return reply('Battle is already finalized or not active for judging.', 409);
       }
       if (msg.includes('settlement_conflict')) {
         return reply('Conflicting settlement result submitted.', 409);
       }
-      if (msg.includes('prediction_escrow_not_cleared')) {
-        return reply('Solvency verification failure: parimutuel escrow account did not clear to zero.', 500);
+      if (msg.includes('prediction_escrow_not_cleared') || msg.includes('battle_pool_solvency_failed')) {
+        return reply('Solvency verification failure: pool accounts did not clear to exactly zero.', 500);
       }
       if (msg.includes('invalid_results')) {
         return reply('Ranked competitors do not match registered battle entrants.', 400);

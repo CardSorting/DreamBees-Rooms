@@ -236,7 +236,8 @@ create or replace function public.judge_settle_match(
   );
 $$;
 
-grant execute on function public.judge_settle_match(uuid, text, text, text, jsonb, text, uuid[]) to authenticated, service_role;
+revoke all on function public.judge_settle_match(uuid, text, text, text, jsonb, text, uuid[]) from public, anon, authenticated;
+grant execute on function public.judge_settle_match(uuid, text, text, text, jsonb, text, uuid[]) to service_role;
 
 -- 3. Hardened settle_battle with Entrant Ordinality Corner Resolution
 create or replace function finance.settle_battle(p_battle uuid, p_ranked_users uuid[]) returns void

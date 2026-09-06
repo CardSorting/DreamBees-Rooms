@@ -102,7 +102,7 @@ export async function POST(
       if (msg.includes('insufficient_funds') || msg.includes('balance') || msg.includes('violates check constraint') || msg.includes('negative')) {
         return reply('Insufficient balance to place this prediction wager.', 409);
       }
-      if (msg.includes('prediction_market_not_open')) {
+      if (msg.includes('prediction_market_not_open') || msg.includes('battle_not_open')) {
         return reply('This prediction market is closed for new wagers.', 409);
       }
       if (msg.includes('battle_not_active')) {

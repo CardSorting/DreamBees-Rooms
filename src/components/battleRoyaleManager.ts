@@ -614,6 +614,21 @@ export class BattleRoyaleManager {
           }
         }, 1800);
       }
+
+      // Synchronize live backend prediction market if match has a UUID
+      if (typeof fetch !== 'undefined' && match.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(match.id)) {
+        fetch(`/api/battles/${match.id}/wagers`)
+          .then(res => res.ok ? res.json() : null)
+          .then(data => {
+            if (data?.markets?.[0]) {
+              const m = data.markets[0];
+              if (m.staked_a) this.totalAudiencePoolA = Math.max(100, Number(m.staked_a));
+              if (m.staked_b) this.totalAudiencePoolB = Math.max(100, Number(m.staked_b));
+              this.render();
+            }
+          })
+          .catch(() => {});
+      }
     }
 
     let subTickCounter = 0;
@@ -925,7 +940,11 @@ export class BattleRoyaleManager {
 
   placeAudienceWager(side: 'A' | 'B'): void {
     const match = this.getCurrentMatch();
-    if (!match || !match.playerA || !match.playerB || match.status === 'completed') return;
+    if (!match || !match.playerA || !match.playerB || match.status === 'completed' || (match as any).status === 'locked' || this.timeLeft <= 0) {
+      SoundFx.playBuzzer();
+      this.pushCasterCommentary('Nova', '⚠️ BETTING CLOSED: Match is locked for judging deliberations.');
+      return;
+    }
 
     const chosen = side === 'A' ? match.playerA : match.playerB;
     const wager = this.selectedWagerAmount;
