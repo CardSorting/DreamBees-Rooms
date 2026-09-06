@@ -96,6 +96,17 @@ export async function POST(
       }
 
       const resObj = typeof claimResult === 'object' && claimResult !== null ? (claimResult as Record<string, unknown>) : {};
+      const status = typeof resObj.status === 'string' ? resObj.status : 'queued';
+      const signature = typeof resObj.signature === 'string' ? resObj.signature : null;
+      const explorerUrl = signature
+        ? `https://explorer.solana.com/tx/${signature}${asset === 'SOL_DEVNET' ? '?cluster=devnet' : ''}`
+        : null;
+
+      const message = status === 'confirmed'
+        ? 'Winning prediction payout confirmed on Solana.'
+        : (status === 'in_flight'
+          ? 'Winning prediction payout is already in flight to Solana.'
+          : 'Winning prediction payout successfully reserved and enqueued for on-chain broadcast.');
 
       return Response.json(
         {
@@ -103,14 +114,15 @@ export async function POST(
           battleId: id,
           wagerId,
           withdrawalId: resObj.withdrawal_id,
+          signature,
           amountLamports: String(resObj.amount_lamports || '0'),
           feeLamports: String(resObj.fee_lamports || '5000'),
-          destination,
-          status: 'queued',
-          explorerUrl: null,
-          message: 'Winning prediction payout successfully reserved and enqueued for on-chain broadcast.'
+          destination: resObj.destination || destination,
+          status,
+          explorerUrl,
+          message
         },
-        { status: 201, headers }
+        { status: status === 'queued' ? 201 : 200, headers }
       );
     } else {
       // Batch claim all eligible wagers for this battle

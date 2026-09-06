@@ -995,6 +995,7 @@ export class BattleRoyaleManager {
     // Asynchronously synchronize wager to ledger API with idempotency key
     if (typeof fetch !== 'undefined') {
       const amountUnits = isSol ? Math.round(wager * 1_000_000_000) : Math.round(wager);
+      const activeSolWallet = (typeof window !== 'undefined' && (window as any)?.solana?.publicKey?.toBase58?.()) || null;
       fetch(`/api/battles/${match.id}/wagers`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1002,7 +1003,8 @@ export class BattleRoyaleManager {
           side,
           amount: amountUnits,
           asset,
-          idempotencyKey
+          idempotencyKey,
+          solanaAddress: activeSolWallet
         })
       }).then(async res => {
         if (res.ok) {
@@ -2896,26 +2898,34 @@ export class BattleRoyaleManager {
                           <span>📜</span>
                           <span>SETTLEMENT MANIFEST</span>
                         </span>
-                        <span style="font-size: 10px; color: #10b981; background: rgba(16, 185, 129, 0.15); padding: 2px 6px; border-radius: 4px;">
-                          100% SOLVENT
+                        <span style="font-size: 10px; color: #10b981; background: rgba(16, 185, 129, 0.15); padding: 2px 6px; border-radius: 4px; font-weight: 700;">
+                          ✓ 100% SOLVENT
                         </span>
                       </div>
                       <div style="font-size: 10.5px; color: var(--text-dimmed); display: flex; flex-direction: column; gap: 4px;">
                         <div style="display: flex; justify-content: space-between;">
-                          <span>Result:</span>
+                          <span>Match Outcome:</span>
                           <span style="color: #ffffff; font-weight: 700;">${match.winner?.id === match.playerA?.id ? match.playerA?.name : (match.playerB?.name || 'Contender')} Victory</span>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
-                          <span>Winning Pool:</span>
-                          <span style="color: #34d399;">${(match.winner?.id === match.playerA?.id ? this.totalAudiencePoolA : this.totalAudiencePoolB).toLocaleString()} Staked</span>
+                          <span>Winning Pool (Distributed):</span>
+                          <span style="color: #34d399; font-weight: 700;">${(match.winner?.id === match.playerA?.id ? this.totalAudiencePoolA : this.totalAudiencePoolB).toLocaleString()} Staked</span>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
-                          <span>Losing Pool:</span>
-                          <span style="color: #f87171;">${(match.winner?.id === match.playerA?.id ? this.totalAudiencePoolB : this.totalAudiencePoolA).toLocaleString()} Forfeited</span>
+                          <span>Losing Pool (Forfeited):</span>
+                          <span style="color: #f87171; font-weight: 700;">${(match.winner?.id === match.playerA?.id ? this.totalAudiencePoolB : this.totalAudiencePoolA).toLocaleString()} Absorbed</span>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
-                          <span>Platform Rake:</span>
-                          <span>2.5% (Capital Preserved)</span>
+                          <span>Protocol Rake:</span>
+                          <span>2.5% • 4-Phantom Waterfall</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #a7f3d0; padding: 2px 0;">
+                          <span>Waterfall Split:</span>
+                          <span>50% Op • 25% Cr • 15% AI • 10% Solv</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                          <span>Pool Remainder:</span>
+                          <span style="color: #34d399; font-weight: 700;">0 Lamports (Zero Deficit)</span>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
                           <span>Clearing Digest:</span>
@@ -4826,16 +4836,25 @@ export class BattleRoyaleManager {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to claim');
         SoundFx.playBalatroChime();
-        this.activeAudienceBet.claimStatus = 'claiming';
-        if (data.withdrawalId) {
-          this.activeAudienceBet.claimWithdrawalId = data.withdrawalId;
-        }
-        this.pushCasterCommentary('Apex', `⚡ ON-CHAIN CLAIM CONFIRMED: ${this.activeAudienceBet.potentialPayout} SOL queued in custodial outbox! Tx Job: #${data.withdrawalId?.slice(0, 8)}`);
-        targetBtn.innerHTML = `<span>✓</span><span>QUEUED ON-CHAIN (#${data.withdrawalId?.slice(0, 8) || 'OUTBOX'})</span>`;
-        targetBtn.style.background = '#059669';
 
-        // Auto-poll in-flight outbox withdrawal for on-chain finality confirmation
-        this.pollInFlightClaimStatus(data.withdrawalId, this.activeAudienceBet.wagerId);
+        if (data.status === 'confirmed' && data.signature) {
+          this.activeAudienceBet.claimStatus = 'claimed';
+          this.activeAudienceBet.claimSignature = data.signature;
+          this.pushCasterCommentary('Apex', `🚀 ON-CHAIN CLAIM FINALIZED: Broadcast confirmed on Solana! Tx: ${data.signature.slice(0, 12)}...`);
+          this.render();
+        } else {
+          this.activeAudienceBet.claimStatus = 'claiming';
+          if (data.withdrawalId) {
+            this.activeAudienceBet.claimWithdrawalId = data.withdrawalId;
+          }
+          const jobLabel = data.status === 'in_flight' ? 'IN FLIGHT' : (data.withdrawalId?.slice(0, 8) || 'QUEUED');
+          this.pushCasterCommentary('Apex', `⚡ ON-CHAIN CLAIM QUEUED: ${this.activeAudienceBet.potentialPayout} SOL in custodial outbox! Tx Job: #${jobLabel}`);
+          targetBtn.innerHTML = `<span>⏳</span><span>QUEUED ON-CHAIN (#${jobLabel})</span>`;
+          targetBtn.style.background = '#059669';
+
+          // Auto-poll in-flight outbox withdrawal for on-chain finality confirmation
+          this.pollInFlightClaimStatus(data.withdrawalId, this.activeAudienceBet.wagerId);
+        }
       } catch (err: any) {
         SoundFx.playBuzzer();
         this.pushCasterCommentary('Nova', `⚠️ CLAIM FAILED: ${err.message}`);

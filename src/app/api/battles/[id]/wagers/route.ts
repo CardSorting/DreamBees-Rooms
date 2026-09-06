@@ -31,8 +31,21 @@ export async function POST(
       return reply('Invalid wager payload.', 400);
     }
 
-    const { side, amount, asset: rawAsset, idempotencyKey: rawIdempotencyKey } = body as Record<string, unknown>;
+    const {
+      side,
+      amount,
+      asset: rawAsset,
+      idempotencyKey: rawIdempotencyKey,
+      sender: rawSender,
+      solanaAddress: rawSolanaAddress,
+      depositSignature: rawDepositSignature
+    } = body as Record<string, unknown>;
+
     const idempotencyKey = typeof rawIdempotencyKey === 'string' && rawIdempotencyKey.trim().length > 0 ? rawIdempotencyKey.trim() : null;
+    const requestedSolAddress = typeof rawSolanaAddress === 'string' && rawSolanaAddress.trim().length > 0
+      ? rawSolanaAddress.trim()
+      : (typeof rawSender === 'string' && rawSender.trim().length > 0 ? rawSender.trim() : null);
+    const depositSig = typeof rawDepositSignature === 'string' && rawDepositSignature.trim().length > 0 ? rawDepositSignature.trim() : null;
 
     if (side !== 'A' && side !== 'B') {
       return reply('Invalid prediction side. Must be "A" or "B".', 400);
@@ -48,6 +61,9 @@ export async function POST(
       if (solanaAddresses.length === 0) {
         return reply('A verified Solana wallet is required to place SOL prediction wagers.', 403);
       }
+      if (requestedSolAddress && !solanaAddresses.includes(requestedSolAddress)) {
+        return reply('Selected wallet is not an authenticated Web3 identity of this account.', 403);
+      }
     }
 
     if (typeof amount !== 'number' || !Number.isInteger(amount) || amount <= 0 || amount > Number.MAX_SAFE_INTEGER) {
@@ -59,7 +75,9 @@ export async function POST(
       p_side: side,
       p_amount: amount,
       p_asset: asset,
-      p_idempotency_key: idempotencyKey
+      p_idempotency_key: idempotencyKey,
+      p_solana_address: requestedSolAddress,
+      p_deposit_signature: depositSig
     });
 
     if (error && error.message?.includes('schema "finance" does not exist')) {
@@ -68,7 +86,9 @@ export async function POST(
         p_side: side,
         p_amount: amount,
         p_asset: asset,
-        p_idempotency_key: idempotencyKey
+        p_idempotency_key: idempotencyKey,
+        p_solana_address: requestedSolAddress,
+        p_deposit_signature: depositSig
       });
       data = fallback.data;
       error = fallback.error;
@@ -220,12 +240,26 @@ export async function GET(
       };
     });
 
+    // 6. Solvency Audit Manifest
+    let solvency: Record<string, unknown> | null = null;
+    try {
+      const { data: solvencyData } = await supabase
+        .schema('finance')
+        .rpc('verify_battle_pool_solvency', { p_battle: id });
+      if (solvencyData && typeof solvencyData === 'object') {
+        solvency = solvencyData as Record<string, unknown>;
+      }
+    } catch {
+      // Solvency verification is non-fatal for public metadata
+    }
+
     return Response.json(
       {
         battleId: id,
         markets: formattedMarkets,
         recentWagers: recentWagers || [],
         settlements: settlements || [],
+        solvency,
         myWagers
       },
       { headers }

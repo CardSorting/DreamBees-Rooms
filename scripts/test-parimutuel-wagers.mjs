@@ -588,3 +588,169 @@ test('verifiedSolanaAddresses parses both web3 and solana provider identities ro
   assert.ok(!verified.includes('FiDUzjq8fUBfx3QKebgYXiDdYaovsPxeVawEpSK5iGPb'), 'Wrong user ID must be rejected');
 });
 
+test('idempotent claiming lifecycle returns in_flight and confirmed details without 409 conflict', () => {
+  // Simulating the idempotent stored procedure behavior
+  function simulateClaimProcedure(wager, requestedDestination) {
+    if (wager.status !== 'won') throw new Error('wager_not_won');
+
+    // Idempotent branch 1: already claiming (in-flight)
+    if (wager.claimStatus === 'claiming') {
+      return {
+        success: true,
+        wagerId: wager.id,
+        withdrawalId: wager.claimWithdrawalId,
+        amountLamports: wager.payoutAmount - 5000n,
+        feeLamports: 5000n,
+        destination: wager.claimDestination,
+        status: 'in_flight'
+      };
+    }
+
+    // Idempotent branch 2: already claimed (confirmed)
+    if (wager.claimStatus === 'claimed') {
+      return {
+        success: true,
+        wagerId: wager.id,
+        withdrawalId: wager.claimWithdrawalId,
+        signature: wager.claimSignature,
+        destination: wager.claimDestination,
+        status: 'confirmed'
+      };
+    }
+
+    if (wager.claimStatus !== 'unclaimed') throw new Error('wager_already_claimed');
+
+    // Fresh claim
+    const withdrawalId = 'withdrawal-job-999';
+    wager.claimStatus = 'claiming';
+    wager.claimWithdrawalId = withdrawalId;
+    wager.claimDestination = requestedDestination;
+
+    return {
+      success: true,
+      wagerId: wager.id,
+      withdrawalId,
+      amountLamports: wager.payoutAmount - 5000n,
+      feeLamports: 5000n,
+      destination: requestedDestination,
+      status: 'queued'
+    };
+  }
+
+  const winningWager = {
+    id: 'wager-win-101',
+    status: 'won',
+    claimStatus: 'unclaimed',
+    payoutAmount: 200_000_000n, // 0.2 SOL
+    claimWithdrawalId: null,
+    claimDestination: null,
+    claimSignature: null
+  };
+
+  const walletAddress = '2NbbF4Ybhub1gDa1zHcGr3jbq4mhE4vg9gh6bhroosCb';
+
+  // 1. Initial claim -> queued
+  const firstClaim = simulateClaimProcedure(winningWager, walletAddress);
+  assert.equal(firstClaim.status, 'queued');
+  assert.equal(firstClaim.withdrawalId, 'withdrawal-job-999');
+  assert.equal(winningWager.claimStatus, 'claiming');
+
+  // 2. Client retry while in-flight -> in_flight (idempotent, no error)
+  const retryClaim = simulateClaimProcedure(winningWager, walletAddress);
+  assert.equal(retryClaim.status, 'in_flight');
+  assert.equal(retryClaim.withdrawalId, 'withdrawal-job-999');
+
+  // 3. Worker confirms on Solana -> claimed
+  winningWager.claimStatus = 'claimed';
+  winningWager.claimSignature = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d11111111111111111111111111111111111111111111';
+
+  // 4. Client polls/submits claim after finality -> confirmed (idempotent)
+  const confirmedClaim = simulateClaimProcedure(winningWager, walletAddress);
+  assert.equal(confirmedClaim.status, 'confirmed');
+  assert.equal(confirmedClaim.signature, winningWager.claimSignature);
+});
+
+test('verify_battle_pool_solvency verifies zero remainder across battle entry pools and prediction escrows', () => {
+  function verifyBattleSolvency({
+    battleState,
+    entryPoolBalance,
+    predictionMarketBalance,
+    entriesCount,
+    wagersCount
+  }) {
+    const poolCleared = battleState === 'settled' ? entryPoolBalance === 0n : true;
+    const marketCleared = battleState === 'settled' ? predictionMarketBalance === 0n : true;
+
+    return {
+      battle_id: '10000000-0000-4000-8000-000000000001',
+      state: battleState,
+      entries_count: entriesCount,
+      wagers_count: wagersCount,
+      pool_accounts_cleared: poolCleared,
+      market_accounts_cleared: marketCleared,
+      solvency_verified: poolCleared && marketCleared
+    };
+  }
+
+  // 1. Settled battle with zero balances -> 100% solvent
+  const solventAudit = verifyBattleSolvency({
+    battleState: 'settled',
+    entryPoolBalance: 0n,
+    predictionMarketBalance: 0n,
+    entriesCount: 8,
+    wagersCount: 24
+  });
+  assert.equal(solventAudit.solvency_verified, true);
+  assert.equal(solventAudit.pool_accounts_cleared, true);
+  assert.equal(solventAudit.market_accounts_cleared, true);
+
+  // 2. Settled battle with uncleared dust leakage -> insolvent
+  const leakyAudit = verifyBattleSolvency({
+    battleState: 'settled',
+    entryPoolBalance: 5n,
+    predictionMarketBalance: 0n,
+    entriesCount: 8,
+    wagersCount: 24
+  });
+  assert.equal(leakyAudit.solvency_verified, false);
+  assert.equal(leakyAudit.pool_accounts_cleared, false);
+});
+
+test('multi-wallet user can specify explicit verified wallet for wager placement', () => {
+  const user = {
+    id: 'user-multi-123',
+    identities: [
+      { provider: 'web3', user_id: 'user-multi-123', identity_data: { sub: 'web3:solana:2NbbF4Ybhub1gDa1zHcGr3jbq4mhE4vg9gh6bhroosCb' } },
+      { provider: 'web3', user_id: 'user-multi-123', identity_data: { sub: 'web3:solana:5SZjvCVDvLASGJCgc7EiK7KinEsJ9vsPwPU3j9bukhZ9' } }
+    ]
+  };
+
+  const allowedWallets = verifiedSolanaAddresses(user);
+
+  function resolveWagerWallet(user, requestedWallet) {
+    const verified = verifiedSolanaAddresses(user);
+    if (requestedWallet) {
+      if (!verified.includes(requestedWallet)) {
+        throw new Error('unverified_wallet');
+      }
+      return requestedWallet;
+    }
+    if (verified.length === 0) throw new Error('unverified_wallet');
+    return verified[0];
+  }
+
+  // 1. Explicit secondary wallet selection
+  const walletChoice = resolveWagerWallet(user, '5SZjvCVDvLASGJCgc7EiK7KinEsJ9vsPwPU3j9bukhZ9');
+  assert.equal(walletChoice, '5SZjvCVDvLASGJCgc7EiK7KinEsJ9vsPwPU3j9bukhZ9');
+
+  // 2. Default to primary when omitted
+  const defaultWallet = resolveWagerWallet(user, null);
+  assert.equal(defaultWallet, '2NbbF4Ybhub1gDa1zHcGr3jbq4mhE4vg9gh6bhroosCb');
+
+  // 3. Reject unauthenticated/unowned address
+  assert.throws(() => {
+    resolveWagerWallet(user, 'FiDUzjq8fUBfx3QKebgYXiDdYaovsPxeVawEpSK5iGPb');
+  }, /unverified_wallet/);
+});
+
+
