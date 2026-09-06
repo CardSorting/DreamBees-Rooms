@@ -34,7 +34,8 @@ export async function POST(
       winningSide,
       resolutionType = 'unanimous',
       officialStoppageTime,
-      panelScorecard
+      panelScorecard,
+      rankedUsers
     } = body as Record<string, unknown>;
 
     if (winningSide !== 'A' && winningSide !== 'B' && winningSide !== 'TIE') {
@@ -54,13 +55,18 @@ export async function POST(
       ? panelScorecard
       : null;
 
+    const rankedUsersList = Array.isArray(rankedUsers) && rankedUsers.length > 0 && rankedUsers.every(u => typeof u === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(u))
+      ? rankedUsers
+      : null;
+
     let { data, error } = await supabase.schema('finance').rpc('judge_settle_match', {
       p_battle: id,
       p_winning_side: winningSide,
       p_resolution_type: resolutionType,
       p_official_stoppage_time: stoppageTimeStr,
       p_panel_scorecard: scorecardObj,
-      p_ruled_by: 'presiding_judge'
+      p_ruled_by: 'presiding_judge',
+      p_ranked_users: rankedUsersList
     });
 
     if (error && error.message?.includes('schema "finance" does not exist')) {
@@ -70,7 +76,8 @@ export async function POST(
         p_resolution_type: resolutionType,
         p_official_stoppage_time: stoppageTimeStr,
         p_panel_scorecard: scorecardObj,
-        p_ruled_by: 'presiding_judge'
+        p_ruled_by: 'presiding_judge',
+        p_ranked_users: rankedUsersList
       });
       data = fallback.data;
       error = fallback.error;
@@ -83,6 +90,12 @@ export async function POST(
       }
       if (msg.includes('settlement_conflict')) {
         return reply('Conflicting settlement result submitted.', 409);
+      }
+      if (msg.includes('prediction_escrow_not_cleared')) {
+        return reply('Solvency verification failure: parimutuel escrow account did not clear to zero.', 500);
+      }
+      if (msg.includes('invalid_results')) {
+        return reply('Ranked competitors do not match registered battle entrants.', 400);
       }
       return reply(msg || 'Failed to record judge ruling.', 500);
     }

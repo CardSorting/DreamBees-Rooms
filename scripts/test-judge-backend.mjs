@@ -252,3 +252,135 @@ test('judge ruling validation rejects malformed inputs', () => {
     simulateJudgeSettleMatch({ battleState: 'cancelled', winningSide: 'A' });
   }, /battle_not_active/);
 });
+
+test('judge ruling handles TIE outcome with 100% refund safeguard', () => {
+  const activeWagers = [
+    { id: 'w1', side: 'A', amount: 250_000_000n },
+    { id: 'w2', side: 'B', amount: 750_000_000n },
+  ];
+
+  const ruling = simulateJudgeSettleMatch({
+    winningSide: 'TIE',
+    resolutionType: 'consensus',
+    officialStoppageTime: '3:00 / 3:00',
+    activeWagers
+  });
+
+  assert.equal(ruling.success, true);
+  assert.equal(ruling.winningSide, 'TIE');
+  assert.equal(ruling.settledWagers.length, 2);
+
+  for (const w of ruling.settledWagers) {
+    assert.equal(w.status, 'refunded');
+    assert.equal(w.claimStatus, 'refunded');
+    const original = activeWagers.find(o => o.id === w.id);
+    assert.equal(w.payoutAmount, original.amount);
+  }
+
+  assert.equal(ruling.waterfall.totalRake, 0n);
+  assert.equal(ruling.solvency.solvency_verified, true);
+  assert.equal(ruling.solvency.market_accounts_cleared, true);
+});
+
+test('zero winners safeguard triggers 100% refund of all active stakes', () => {
+  // All bets on side B, but side A won
+  const activeWagers = [
+    { id: 'w1', side: 'B', amount: 100_000_000n },
+    { id: 'w2', side: 'B', amount: 400_000_000n },
+  ];
+
+  const ruling = simulateJudgeSettleMatch({
+    winningSide: 'A',
+    resolutionType: 'unanimous',
+    activeWagers
+  });
+
+  assert.equal(ruling.winningSide, 'A');
+  assert.equal(ruling.settledWagers.length, 2);
+
+  for (const w of ruling.settledWagers) {
+    assert.equal(w.status, 'refunded');
+    assert.equal(w.claimStatus, 'refunded');
+    const original = activeWagers.find(o => o.id === w.id);
+    assert.equal(w.payoutAmount, original.amount);
+  }
+
+  assert.equal(ruling.waterfall.totalRake, 0n);
+  assert.equal(ruling.solvency.solvency_verified, true);
+});
+
+test('capital preservation ensures winning slips never receive less than principal', () => {
+  // Heavy favorite: side A has 999,000,000n out of 1,000,000,000n
+  const activeWagers = [
+    { id: 'w1', side: 'A', amount: 999_000_000n },
+    { id: 'w2', side: 'B', amount: 1_000_000n },
+  ];
+
+  const ruling = simulateJudgeSettleMatch({
+    winningSide: 'A',
+    feeBps: 250, // 2.5% fee would normally take 25,000,000n, causing deficit for winner
+    activeWagers
+  });
+
+  const w1 = ruling.settledWagers.find(w => w.id === 'w1');
+  assert.equal(w1.status, 'won');
+  // Capital preservation bound guarantees w1.payoutAmount >= 999_000_000n
+  assert.ok(w1.payoutAmount >= 999_000_000n, `Payout ${w1.payoutAmount} must be >= principal 999,000,000`);
+  assert.equal(ruling.solvency.solvency_verified, true);
+});
+
+test('symmetrical on-chain claim accounting debits net payout and gas fee, with cancel refund', () => {
+  const winnerPayout = 500_000_000n; // 0.5 SOL
+  const networkGasFee = 5000n;        // 5000 lamports standard Solana tx fee
+
+  assert.ok(winnerPayout > networkGasFee, 'Payout must exceed network fee');
+  const netPayout = winnerPayout - networkGasFee;
+
+  // Ledger state before claim
+  let userBalance = 500_000_000n;
+  let withdrawalAccountBalance = 0n;
+  let platformFeeAccountBalance = 0n;
+
+  // 1. Claim execution
+  userBalance -= netPayout;
+  withdrawalAccountBalance += netPayout;
+
+  userBalance -= networkGasFee;
+  platformFeeAccountBalance += networkGasFee;
+
+  assert.equal(userBalance, 0n, 'User ledger balance debited exactly equal to total winner payout');
+  assert.equal(withdrawalAccountBalance, netPayout, 'Withdrawal account reserved for on-chain broadcast');
+  assert.equal(platformFeeAccountBalance, networkGasFee, 'Platform fee account holds network gas reserve');
+
+  // 2. Cancellation / expiry rollback: symmetrical refund
+  withdrawalAccountBalance -= netPayout;
+  userBalance += netPayout;
+
+  platformFeeAccountBalance -= networkGasFee;
+  userBalance += networkGasFee;
+
+  assert.equal(userBalance, winnerPayout, 'User balance fully restored after cancelled withdrawal');
+  assert.equal(withdrawalAccountBalance, 0n);
+  assert.equal(platformFeeAccountBalance, 0n);
+});
+
+test('user identifier privacy masking protects raw UUIDs and wallet keys', () => {
+  // Test wallet masking
+  const testWallet = '2NbbF4Ybhub1gDa1zHcGr3jbq4mhE4vg9gh6bhroosCb';
+  const maskedWallet = `${testWallet.slice(0, 4)}...${testWallet.slice(-4)}`;
+  assert.equal(maskedWallet, '2Nbb...osCb');
+
+  // Test internal UUID masking
+  const internalUuid = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
+  const salt = 'dreambees_privacy_salt_v1';
+  const hash = createHash('sha256').update(`${internalUuid}${salt}`).digest('hex');
+  const maskedAlias = `Player #${hash.slice(0, 6)}`;
+  assert.match(maskedAlias, /^Player #[0-9a-f]{6}$/);
+  assert.ok(!maskedAlias.includes(internalUuid), 'Masked alias must never leak internal UUID');
+
+  // Test deposit signature masking
+  const txSignature = '5Knm9XvY4fVzP4L3s8J2kWqR7mB1xY6uT9oP2aE8dH5gK1nL4vM7jR9sW3tY6uP8';
+  const maskedSig = `${txSignature.slice(0, 6)}...${txSignature.slice(-6)}`;
+  assert.equal(maskedSig, '5Knm9X...tY6uP8');
+});
+

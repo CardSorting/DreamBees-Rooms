@@ -56,3 +56,8 @@ export function maskSolanaAddress(address: unknown): string {
   return `${address.slice(0, 4)}...${address.slice(-4)}`;
 }
 
+export function maskDepositSignature(signature: unknown): string {
+  if (typeof signature !== 'string' || !isSolanaBase58(signature, 64)) return '';
+  return `${signature.slice(0, 6)}...${signature.slice(-6)}`;
+}
+
