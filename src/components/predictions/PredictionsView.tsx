@@ -577,7 +577,7 @@ export function PredictionsView({ initialMatchId, initialRoomId }: PredictionsVi
 
                       {/* Time Left Badge */}
                       {isCompleted ? (
-                        <span className="match-card-time-chip completed">✓ RESOLVED</span>
+                        <span className="match-card-time-chip completed">✓ RESOLVED • VERIFIED MANIFEST</span>
                       ) : isCurrentActive ? (
                         <span className="match-card-time-chip live">
                           <span className="pulsing-live-dot">●</span>

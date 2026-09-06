@@ -30,7 +30,8 @@ export async function POST(
       return reply('Invalid wager payload.', 400);
     }
 
-    const { side, amount, asset: rawAsset } = body as Record<string, unknown>;
+    const { side, amount, asset: rawAsset, idempotencyKey: rawIdempotencyKey } = body as Record<string, unknown>;
+    const idempotencyKey = typeof rawIdempotencyKey === 'string' && rawIdempotencyKey.trim().length > 0 ? rawIdempotencyKey.trim() : null;
 
     if (side !== 'A' && side !== 'B') {
       return reply('Invalid prediction side. Must be "A" or "B".', 400);
@@ -49,7 +50,8 @@ export async function POST(
       p_battle: id,
       p_side: side,
       p_amount: amount,
-      p_asset: asset
+      p_asset: asset,
+      p_idempotency_key: idempotencyKey
     });
 
     if (error && error.message?.includes('schema "finance" does not exist')) {
@@ -57,7 +59,8 @@ export async function POST(
         p_battle: id,
         p_side: side,
         p_amount: amount,
-        p_asset: asset
+        p_asset: asset,
+        p_idempotency_key: idempotencyKey
       });
       data = fallback.data;
       error = fallback.error;
@@ -173,7 +176,22 @@ export async function GET(
       myWagers = myData || [];
     }
 
-    // 4. Calculate dynamic parimutuel multipliers for public view
+    // 4. Fetch verifiable settlement manifests if market concluded
+    let { data: settlements } = await supabase
+      .schema('finance')
+      .from('prediction_settlements')
+      .select('asset, winning_side, total_staked, staked_winner, staked_loser, distributable_pool, total_payout, platform_rake, dust_amount, winners_count, losers_count, settlement_digest, settled_at')
+      .eq('battle_id', id);
+
+    if (!settlements) {
+      const fallback = await supabase
+        .from('prediction_settlements')
+        .select('asset, winning_side, total_staked, staked_winner, staked_loser, distributable_pool, total_payout, platform_rake, dust_amount, winners_count, losers_count, settlement_digest, settled_at')
+        .eq('battle_id', id);
+      settlements = fallback.data;
+    }
+
+    // 5. Calculate dynamic parimutuel multipliers for public view
     const formattedMarkets = (markets || []).map(m => {
       const total = Number(m.total_staked || 0);
       const stakedA = Number(m.staked_a || 0);
@@ -196,6 +214,7 @@ export async function GET(
         battleId: id,
         markets: formattedMarkets,
         recentWagers: recentWagers || [],
+        settlements: settlements || [],
         myWagers
       },
       { headers }
