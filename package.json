@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test scripts/test-money.mjs scripts/test-entry-request.mjs scripts/test-solana.mjs scripts/test-signed-transactions.mjs scripts/test-withdrawal-persistence.mjs scripts/test-boundaries.mjs && npm run test:ledger",
+    "test": "node --test scripts/test-money.mjs scripts/test-entry-request.mjs scripts/test-solana.mjs scripts/test-signed-transactions.mjs scripts/test-withdrawal-persistence.mjs scripts/test-boundaries.mjs scripts/test-wallet.mjs scripts/test-treasury.mjs && npm run test:ledger",
+    "test:browser": "playwright test",
     "test:ledger": "node scripts/test-ledger.mjs"
   },
   "dependencies": {

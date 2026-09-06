@@ -13,8 +13,8 @@ Project: `axzraakrkwyhylkswylw` (DreamBees-Rooms).
 
 - Solana Web3 sign-in is enabled. Web3 rate limit: 10 per five-minute interval per IP.
 - Sign-in URL and domain-root allowlist entries include dreambeesai.com, www.dreambeesai.com, and localhost ports 3000/3100. Existing entries are preserved.
-- Migrations 001–010 are applied. The latest postflight verifies allocation guards, zero account/asset/receipt/pool/byte mismatches, the generated transaction digest, no financial activity and revoked legacy worker access.
-- `finance` is a private schema. The current repository defines 13 RLS-protected tables, including custody configuration; all ten migrations are observed deployed. Narrow public RPCs enforce access. [Current hardening evidence](evidence/g1-battle-allocations-2026-09-05.md) distinguishes local execution tests from production aggregate observations.
+- Migrations 001–011 are applied. The latest postflight verifies treasury RPC privileges, allocation guards, zero account/asset/receipt/pool/byte mismatches, the generated transaction digest, no financial activity and revoked legacy worker access.
+- `finance` is a private schema. The current repository defines 13 RLS-protected tables, including custody configuration; all eleven migrations are observed deployed. Narrow public RPCs enforce access. [Current hardening evidence](evidence/g1-receipts-treasury-2026-09-05.md) distinguishes local execution tests from production aggregate observations and remaining application/live-chain deployment work.
 - Credits are enabled. Mainnet SOL and devnet SOL are separate assets, both disabled for entry until custody infrastructure is configured.
 - No production balances, battles, prizes, deposits, or withdrawals were seeded.
 
@@ -42,7 +42,7 @@ All arithmetic uses integer credit units or integer lamports. APIs encode amount
 
 The [allocation contract](evidence/g1-battle-allocations-2026-09-05.md) reconciles every fee, prize, bonus and refund against its intended recipient and frozen rules. A terminal pool must have the correct distribution as well as a zero balance. Terminal retries recheck integrity, and terminal pools reject further transfers. Non-winning entries incur no additional debit: their original contribution is already distributed through prizes and fees. Calculations use exact integer quotients even near bigint capacity.
 
-`wallet_summary` adds the caller's latest 50 entry receipts to `/api/wallet`. Each distinguishes `pending`, `prize`, `no_prize` and `refunded`, and separately reports `gain`, `loss` or `break_even` with exact stake/return/net strings. A prize smaller than the stake is a net loss. Pending net amounts are null. Receipts omit user IDs, other entrants and wallet addresses. The backend exposes this contract; displaying it belongs to the selected authoritative battle flow.
+`wallet_summary` adds the caller's latest 50 entry receipts to `/api/wallet`. Each distinguishes `pending`, `prize`, `no_prize` and `refunded`, and separately reports `gain`, `loss` or `break_even` with exact stake/return/net strings. A prize smaller than the stake is a net loss. Pending net amounts are null. Receipts omit user IDs, other entrants and wallet addresses. The [wallet now displays these receipts](evidence/g1-receipts-treasury-2026-09-05.md) with keyboard-expandable amount details. The API and browser validate a minimal DTO; account changes invalidate pending reads immediately. Fractional SOL losses keep their exact sign and precision. Frontend application deployment remains separate from the database rollout.
 
 ## Ledger and operations
 
@@ -68,6 +68,7 @@ Trusted service-role RPCs:
 - `create_battle`, `fund_battle_bonus`, `open_battle`, `lock_battle`: configure and fund a competition.
 - `settle_battle`, `cancel_battle`: authoritative outcome and refunds. Never call these from the browser or the simulated arena.
 - `solana_custody_config`: read the private asset/genesis/treasury binding and independent custody controls. Configuration writes require database administration.
+- `sol_treasury_snapshot`: an aggregate read of all same-asset non-clearing balances, including fees and reservations, plus internal integrity and observation markers. Customer/worker identifiers are omitted. Use the [treasury observer and response pathway](evidence/g1-receipts-treasury-2026-09-05.md) for two-provider finalized comparisons; it cannot sign, pay, refund or establish an atomic cross-system balance.
 - `record_sol_deposit`: called only after finality, chain, signer, recipient and amount checks; the database rechecks configured treasury, enabled deposit control and current provider-owned wallet identity.
 - `claim_sol_withdrawals`, `save_leased_sol_withdrawal`, `confirm_leased_sol_withdrawal`, `release_sol_withdrawal_claim`: bounded worker claims and fenced changes. The previous unfenced worker endpoints lose service-role access in 008.
 - `sol_withdrawal_status`: one-intent inspection with a database-derived transaction digest, without customer IDs, claim tokens or signed bytes. `cancel_unsigned_withdrawal` requires an unsigned intent with no active claim.

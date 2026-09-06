@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseWalletSummary } from '../src/lib/wallet-contract.ts';
 
 // Never accept a database URL or an existing cluster. Disable TCP entirely.
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -125,10 +126,19 @@ try {
   }
   run(bin('psql'), [...psql, '-f', 'supabase/verification/finance-postflight.sql']);
   console.log('PASS operator postflight in a PostgreSQL read-only transaction');
-  for (const test of ['ledger.sql', 'authorization.sql', 'invalid-intents.sql', 'custody-contracts.sql', 'pool-contracts.sql', 'admission-deadline.sql', 'receipt-integrity.sql', 'withdrawal-leases.sql', 'signed-wire.sql', 'battle-allocations.sql']) {
+  for (const test of ['ledger.sql', 'authorization.sql', 'invalid-intents.sql', 'custody-contracts.sql', 'pool-contracts.sql', 'admission-deadline.sql', 'receipt-integrity.sql', 'withdrawal-leases.sql', 'signed-wire.sql', 'battle-allocations.sql', 'treasury-snapshot.sql']) {
     run(bin('psql'), [...psql, '-f', `supabase/tests/${test}`]);
     console.log(`PASS ${test}`);
   }
+  const walletFixture = readFileSync(join(root, 'supabase/tests/ledger.sql'), 'utf8').replace('\nbegin;\n', '\n').replace(/rollback;\s*$/, '');
+  const walletOutput = run(bin('psql'), [...psql, '-tA'], { input: `begin;\n${walletFixture}
+    select 'WALLET_JSON:'||public.wallet_summary()::text;
+    select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+    select 'WALLET_JSON:'||public.wallet_summary()::text; rollback;` });
+  const summaries = walletOutput.split('\n').filter(line => line.startsWith('WALLET_JSON:'));
+  if (summaries.length !== 2) throw new Error('Missing SQL wallet contract evidence');
+  summaries.forEach(line => parseWalletSummary(JSON.parse(line.slice('WALLET_JSON:'.length))));
+  console.log('PASS actual SQL wallet responses satisfy the API/browser receipt contract');
   run(process.execPath, ['scripts/test-ledger-concurrency.mjs'], {
     env: { ...env, TEST_PG_SOCKET: directory, TEST_PG_BIN: process.env.TEST_PG_BIN ?? '' }, stdio: 'inherit',
   });

@@ -19,7 +19,7 @@
 .secondary { border: 1px solid var(--border-bright); margin-block-start: 20px; }
 .secondary:hover:not(:disabled) { background: var(--bg-surface-elevated); }
 .account button:disabled { opacity: 0.65; cursor: not-allowed; }
-.account :is(a, button, input):focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 4px; }
+.account :is(a, button, input, summary):focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 4px; }
 .links { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-block-start: 20px; }
 .links a { color: var(--text-accent); text-underline-offset: 4px; padding-block: 10px; }
 .address { overflow-wrap: anywhere; }
@@ -30,6 +30,27 @@
 .activity { list-style: none; }
 .activity li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-block: 16px; border-block-end: 1px solid var(--border-subtle); }
 .activity time { display: block; }
+.receipts { list-style: none; margin-block-start: 20px; }
+.receipt { border-block-end: 1px solid var(--border-subtle); }
+.receipt summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 24px; padding-block: 20px; cursor: pointer; }
+.receipt summary::after { content: 'View receipt'; color: var(--text-accent); font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+.receipt[open] summary::after { content: 'Hide receipt'; }
+.receipt summary:hover { background: var(--bg-surface-elevated); }
+.receiptTitle, .receiptNet { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.receiptTitle span, .receiptNet > span, .receiptBody > p { color: var(--text-secondary); font-size: 14px; }
+.receiptNet { text-align: end; font-variant-numeric: tabular-nums; }
+.receiptAmounts { display: grid; gap: 12px; margin-block: 20px; font-variant-numeric: tabular-nums; }
+.receiptAmounts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
+.receiptAmounts dd { margin: 0; text-align: end; }
+.receiptBody { padding-block: 12px 24px; }
+.receiptBody > p + p { margin-block-start: 12px; }
+.receiptReference { margin-block-start: 20px; }
+.receiptReference span { display: block; }
+.receiptEmpty { margin-block-start: 20px; }
+@media (max-width: 420px) {
+  .receipt summary { grid-template-columns: minmax(0, 1fr); }
+  .receiptNet { text-align: start; }
+}
 .poolSection { margin-inline-start: 210px; padding: 28px; max-width: 100%; font-size: 16px; overflow-wrap: anywhere; }
 .poolSection h2 { margin-block-end: 12px; }
 .poolSection p { margin-block: 12px; max-width: 70ch; }

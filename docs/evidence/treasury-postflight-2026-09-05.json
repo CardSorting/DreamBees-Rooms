@@ -1,0 +1,152 @@
+{
+  "observed_at": "2026-09-06T01:51:08.470Z",
+  "project": "axzraakrkwyhylkswylw",
+  "mode": "read_only",
+  "inventory": {
+    "migrations": [
+      "202609050001",
+      "202609050002",
+      "202609050003",
+      "202609050004",
+      "202609050005",
+      "202609050006",
+      "202609050007",
+      "202609050008",
+      "202609050009",
+      "202609050010",
+      "202609050011"
+    ],
+    "relations": [
+      "accounts",
+      "assets",
+      "awards",
+      "battle_pools",
+      "battles",
+      "bonus_funding",
+      "entries",
+      "pool_reconciliation",
+      "receipt_mismatches",
+      "results",
+      "settlements",
+      "solana_custody",
+      "solana_deposits",
+      "transfers",
+      "withdrawals"
+    ]
+  },
+  "counts": [
+    {
+      "counters": {
+        "pools": 0,
+        "battles": 0,
+        "entries": 0,
+        "accounts": 0,
+        "deposits": 0,
+        "transfers": 0,
+        "withdrawals": 0,
+        "unbalanced_assets": 0,
+        "account_mismatches": 0,
+        "pending_withdrawals": 0
+      },
+      "admission": [
+        {
+          "asset": "CREDITS",
+          "entry_enabled": true
+        },
+        {
+          "asset": "SOL",
+          "entry_enabled": false
+        },
+        {
+          "asset": "SOL_DEVNET",
+          "entry_enabled": false
+        }
+      ]
+    }
+  ],
+  "controls": [],
+  "receipts": {
+    "status": "requires_operator_read_only_probe",
+    "file": "supabase/verification/finance-postflight.sql"
+  },
+  "privileges": [
+    {
+      "legacy_worker_service_execute": 0,
+      "exposed_worker_rpcs": 0
+    }
+  ],
+  "manifest": [
+    {
+      "file": "202609050001_wallet_battle_ledger.sql",
+      "sha256": "71755a68e5bc39a56a89b3cb5ffeea5cabb2b59c896a5474f3c03eb4dc129808",
+      "recorded_remote": true
+    },
+    {
+      "file": "202609050002_withdrawal_outbox.sql",
+      "sha256": "83b776a2f6698baea0034392276ed0c4fb6f89213dacf6e9b67b4b35dfbddbee",
+      "recorded_remote": true
+    },
+    {
+      "file": "202609050003_lock_financial_rules.sql",
+      "sha256": "20e894178f030f13da40764a6354727bb91d1e9ba8bac89607c5081dc73498c5",
+      "recorded_remote": true
+    },
+    {
+      "file": "202609050004_reject_null_financial_intents.sql",
+      "sha256": "6bc71189297a8e5595951405d9826c3afa639bf6ad53a666690065b4d1bfbd64",
+      "recorded_remote": true
+    },
+    {
+      "file": "202609050005_enforce_pool_account_contracts.sql",
+      "sha256": "71491d8bf41a3a2b4d3aac3dc06489171f93df7a53a6155c29a8429917ae014f",
+      "recorded_remote": true
+    },
+    {
+      "file": "202609050006_bind_solana_custody.sql",
+      "sha256": "4781347bf316be58907d29d0efc1b4e14792dc095cfaf1e3a4c5725c23ba2e12",
+      "recorded_remote": true
+    },
+    {
+      "file": "202609050007_validate_financial_receipts.sql",
+      "sha256": "09c23f3ee942598e35dc4575d2b22dcfeadda26eabea84e4c37c6f753d8ce983",
+      "recorded_remote": true
+    },
+    {
+      "file": "202609050008_fence_withdrawal_workers.sql",
+      "sha256": "a42b2ce555ac456b2ead2c80f0642dbcafda7ee5ead4ce22b23a53c4f3190354",
+      "recorded_remote": true
+    },
+    {
+      "file": "202609050009_bind_signed_transaction_bytes.sql",
+      "sha256": "52998b2c5e05e6ff0989c1e401723a6680e88bb9fba22decd5bb9bea698f405c",
+      "recorded_remote": true
+    },
+    {
+      "file": "202609050010_reconcile_battle_allocations.sql",
+      "sha256": "1e178a5bd7e89424518868e48cb8110363b4a27157e8bec9599d592f4836205e",
+      "recorded_remote": true
+    },
+    {
+      "file": "202609050011_observe_treasury_liabilities.sql",
+      "sha256": "691a1dba1c65cc98f341566348ece6d430bff601b0b3fc55f520584bf40db6ae",
+      "recorded_remote": true
+    }
+  ],
+  "limitation": "Separate read-only snapshots, not an upgrade rehearsal, backup verification, or proof of chain solvency.",
+  "operator_probe": {
+    "file": "supabase/verification/finance-postflight.sql",
+    "rows": [
+      {
+        "reconciliation": {
+          "account_mismatches": 0,
+          "pending_withdrawals": 0,
+          "pool_mismatches": 0,
+          "receipt_mismatches": 0,
+          "unbalanced_assets": 0
+        },
+        "signed_wire_mismatches": 0,
+        "transaction_read_only": "on"
+      }
+    ]
+  }
+}

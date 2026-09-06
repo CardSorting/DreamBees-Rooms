@@ -17,6 +17,11 @@ begin
       and tgname='validate_battle_completion' and tgenabled='O')
     or exists(select 1 from finance.battles where not finance.battle_allocation_valid(id))
     then raise exception 'postflight_battle_allocation_failed'; end if;
+  if to_regprocedure('public.sol_treasury_snapshot(text)') is null
+    or not pg_catalog.has_function_privilege('service_role','public.sol_treasury_snapshot(text)','EXECUTE')
+    or pg_catalog.has_function_privilege('anon','public.sol_treasury_snapshot(text)','EXECUTE')
+    or pg_catalog.has_function_privilege('authenticated','public.sol_treasury_snapshot(text)','EXECUTE')
+    then raise exception 'postflight_treasury_snapshot_access'; end if;
   if exists(select 1 from finance.solana_custody) or
     (select count(*) from finance.assets where code in ('SOL','SOL_DEVNET') and not entry_enabled)<>2
     then raise exception 'postflight_custody_must_remain_inactive'; end if;
