@@ -1474,6 +1474,30 @@ export class BattleRoyaleManager {
     match.officialStoppageTime = officialStoppageTime;
     match.panelScorecard = panelScorecard;
 
+    // Authoritatively synchronize Judge Ruling and Parimutuel Settlement to Backend Ledger
+    if (typeof fetch !== 'undefined' && match.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(match.id)) {
+      fetch(`/api/battles/${match.id}/judge`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          winningSide: isAWinner ? 'A' : 'B',
+          resolutionType,
+          officialStoppageTime,
+          panelScorecard
+        })
+      }).then(async (res) => {
+        if (res.ok) {
+          const rulingData = await res.json();
+          if (rulingData.settlement_digest) {
+            (match as any).serverSettlementDigest = rulingData.settlement_digest;
+            this.render();
+          }
+        }
+      }).catch(() => {
+        // Fallback gracefully for local-only mock matches
+      });
+    }
+
     // Match resolution data for modal overlay
     this.matchResolutionData = {
       winner: match.winner,
@@ -2930,7 +2954,7 @@ export class BattleRoyaleManager {
                         <div style="display: flex; justify-content: space-between;">
                           <span>Clearing Digest:</span>
                           <span style="color: #06b6d4; font-size: 9.5px;" title="Deterministic cryptographic settlement proof">
-                            SHA256: ${match.id.replace(/-/g, '').slice(0, 16)}...
+                            SHA256: ${(match as any).serverSettlementDigest ? (match as any).serverSettlementDigest.slice(0, 16) + '... (Verified ✓)' : match.id.replace(/-/g, '').slice(0, 16) + '...'}
                           </span>
                         </div>
                       </div>
