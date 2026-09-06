@@ -15,7 +15,29 @@ async function main() {
   const rpcs = createSolanaWitnesses(process.env.SOLANA_RPC_URL,process.env.SOLANA_WITNESS_RPC_URL);
   const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.SUPABASE_SECRET_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
   const report = await observeSolanaTreasury({ asset,rpcs,readSnapshot: async () => {
-    const {data,error} = await supabase.rpc('sol_treasury_snapshot',{p_asset:asset}).abortSignal(AbortSignal.timeout(15000));
+    const { data: rows, error: relError } = await supabase.schema('finance').rpc('get_sol_treasury_relational', { p_asset: asset }).abortSignal(AbortSignal.timeout(15000));
+    if (!relError && Array.isArray(rows) && rows.length > 0) {
+      const r = rows[0];
+      return {
+        asset: r.asset,
+        genesis_hash: r.genesis_hash,
+        treasury: r.treasury,
+        amounts: {
+          available: r.available,
+          pools: r.pools,
+          bonuses: r.bonuses,
+          fees: r.fees,
+          reserved: r.reserved,
+          total: r.total,
+        },
+        transfer_count: r.transfer_count,
+        queued_count: r.queued_count,
+        signed_count: r.signed_count,
+        deposit_slot: r.deposit_slot,
+        reconciled: r.reconciled,
+      };
+    }
+    const { data, error } = await supabase.rpc('sol_treasury_snapshot', { p_asset: asset }).abortSignal(AbortSignal.timeout(15000));
     if (error) throw new Error('Treasury snapshot unavailable');
     return data;
   } });

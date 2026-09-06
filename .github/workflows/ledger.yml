@@ -18,8 +18,10 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y postgresql
       - name: Add PostgreSQL tools to PATH
         run: pg_config --bindir >> "$GITHUB_PATH"
-      - run: npm test
+      - run: npm run lint
       - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
   wallet-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 10

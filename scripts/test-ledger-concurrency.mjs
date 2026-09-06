@@ -17,7 +17,7 @@ const setup=await sql(`
 insert into auth.users(id) values('${user}');
 select public.grant_credits('${user}',100,'${randomUUID()}');
 select public.create_battle('${one}','race-${one}','Race 1',2,now()-interval '1 hour',now()+interval '1 hour','[{"asset":"CREDITS","entry_amount":"100","fee_bps":0,"prize_bps":[10000]}]');
-select public.create_battle('${two}','race-${two}','Race 2',2,now()-interval '1 hour',now()+interval '1 hour','[{"asset":"CREDITS","entry_amount":"100","fee_bps":0,"prize_bps":[10000]}]');
+select public.create_battle_relational('${two}','race-${two}','Race 2',2,now()-interval '1 hour',now()+interval '1 hour',array[finance.make_pool_spec('CREDITS',100,0,array[10000])]);
 select public.open_battle('${one}'); select public.open_battle('${two}');`);
 assert.equal(setup.code,0,setup.error);
 const enter=id=>sql(`begin; set local role authenticated; select set_config('request.jwt.claim.sub','${user}',true); select public.enter_battle('${id}','CREDITS'); select pg_sleep(0.1); commit;`);
@@ -53,7 +53,7 @@ console.log('PASS concurrent capacity enforcement and rejected entrant retains f
 // until the second backend is observed waiting on that lock.
 for (const first of ['settle', 'cancel']) {
   const id = randomUUID();
-  await checked(`select public.create_battle('${id}','terminal-${id}','Terminal race',2,now()-interval '1 hour',now()+interval '1 hour','[{"asset":"CREDITS","entry_amount":"100","fee_bps":0,"prize_bps":[10000]}]');
+  await checked(`select public.create_battle_relational('${id}','terminal-${id}','Terminal race',2,now()-interval '1 hour',now()+interval '1 hour',array[finance.make_pool_spec('CREDITS',100,0,array[10000])]);
 select public.open_battle('${id}');
 ${entrants.map(user => `select public.grant_credits('${user}',100,'${randomUUID()}'); select set_config('request.jwt.claim.sub','${user}',false); select public.enter_battle('${id}','CREDITS');`).join('\n')}
 select public.lock_battle('${id}');`);

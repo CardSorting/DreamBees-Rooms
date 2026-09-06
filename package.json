@@ -7,9 +7,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint src scripts tests",
+    "lint:fix": "eslint src scripts tests --fix",
     "typecheck": "tsc --noEmit",
-    "test": "node --test scripts/test-money.mjs scripts/test-entry-request.mjs scripts/test-solana.mjs scripts/test-signed-transactions.mjs scripts/test-withdrawal-persistence.mjs scripts/test-boundaries.mjs scripts/test-wallet.mjs scripts/test-treasury.mjs && npm run test:ledger",
+    "test": "node --test scripts/test-money.mjs scripts/test-entry-request.mjs scripts/test-solana.mjs scripts/test-signed-transactions.mjs scripts/test-withdrawal-persistence.mjs scripts/test-boundaries.mjs scripts/test-wallet.mjs scripts/test-treasury.mjs tests/judging/engine.test.mjs tests/judging/judge-agent.test.mjs tests/signer/policy.test.mjs tests/signer/signing.test.mjs && npm run test:ledger",
+    "test:drills": "node scripts/drills/drill-crash-recovery.mjs && node scripts/drills/drill-rpc-partition.mjs && node scripts/drills/drill-db-restore.mjs",
     "test:browser": "playwright test",
     "test:ledger": "node scripts/test-ledger.mjs"
   },
@@ -25,10 +27,18 @@
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
+    "@babel/core": "^8.0.1",
+    "@babel/eslint-parser": "^8.0.1",
+    "@babel/preset-react": "^8.0.1",
+    "@babel/preset-typescript": "^8.0.1",
+    "@eslint/js": "^10.0.1",
+    "@next/eslint-plugin-next": "^16.3.4",
     "@playwright/test": "^1.63.0",
     "@types/node": "^26.4.1",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
-    "typescript": "^7.0.2"
+    "eslint": "^10.10.0",
+    "typescript": "^7.0.2",
+    "typescript-eslint": "^8.69.0"
   }
 }

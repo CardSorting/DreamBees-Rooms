@@ -17,12 +17,32 @@ async function main() {
   const payload=await readBoundedJson({headers:new Headers({'content-type':'application/json'}),body:Readable.toWeb(process.stdin)},4096,AbortSignal.timeout(5000));
   const rpcs=createSolanaWitnesses(process.env.SOLANA_RPC_URL,process.env.SOLANA_WITNESS_RPC_URL);
   const client=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.SUPABASE_SECRET_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
-  const {data:snapshot,error:readError}=await client.rpc('sol_withdrawal_status',{p_id:id});
-  if(readError || !snapshot || snapshot.id!==id.toLowerCase()) throw new Error('Withdrawal unavailable');
-  const {data:config,error:configError}=await client.rpc('solana_custody_config',{p_asset:snapshot.asset});
-  if(configError || !config) throw new Error('Custody configuration unavailable');
+  let snapshot = null;
+  const { data: snapshotRows, error: readError } = await client.schema('finance').rpc('get_withdrawal_status_relational', { p_id: id });
+  if (!readError && Array.isArray(snapshotRows) && snapshotRows.length > 0) {
+    snapshot = snapshotRows[0];
+  } else {
+    const { data: legacySnapshot, error: legacyReadError } = await client.rpc('sol_withdrawal_status', { p_id: id });
+    if (legacyReadError || !legacySnapshot) throw new Error('Withdrawal unavailable');
+    snapshot = legacySnapshot;
+  }
+  if (snapshot.id !== id.toLowerCase()) throw new Error('Withdrawal unavailable');
+
+  let config = null;
+  const { data: configRows, error: configError } = await client.schema('finance').rpc('get_solana_custody_relational', { p_asset: snapshot.asset });
+  if (!configError && Array.isArray(configRows) && configRows.length > 0) {
+    config = configRows[0];
+  } else {
+    const { data: legacyConfig, error: legacyConfigError } = await client.rpc('solana_custody_config', { p_asset: snapshot.asset });
+    if (legacyConfigError || !legacyConfig) throw new Error('Custody configuration unavailable');
+    config = legacyConfig;
+  }
   const result=await persistVerifiedSolanaWithdrawal({snapshot,config,payload,rpcs,save:async command=>{
-    const {error}=await client.rpc('save_leased_sol_withdrawal',command);
+    let {error}=await client.schema('finance').rpc('save_leased_sol_withdrawal',command);
+    if(error) {
+      const fallback = await client.rpc('save_leased_sol_withdrawal',command);
+      error = fallback.error;
+    }
     if(error) throw new Error('Withdrawal persistence rejected');
   }});
   // No customer identifier, claim token, signed bytes or key material in logs.

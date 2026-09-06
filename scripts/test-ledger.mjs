@@ -126,7 +126,7 @@ try {
   }
   run(bin('psql'), [...psql, '-f', 'supabase/verification/finance-postflight.sql']);
   console.log('PASS operator postflight in a PostgreSQL read-only transaction');
-  for (const test of ['ledger.sql', 'authorization.sql', 'invalid-intents.sql', 'custody-contracts.sql', 'pool-contracts.sql', 'admission-deadline.sql', 'receipt-integrity.sql', 'withdrawal-leases.sql', 'signed-wire.sql', 'battle-allocations.sql', 'treasury-snapshot.sql']) {
+  for (const test of ['ledger.sql', 'authorization.sql', 'invalid-intents.sql', 'custody-contracts.sql', 'pool-contracts.sql', 'admission-deadline.sql', 'receipt-integrity.sql', 'withdrawal-leases.sql', 'signed-wire.sql', 'battle-allocations.sql', 'treasury-snapshot.sql', 'judge-contract.sql']) {
     run(bin('psql'), [...psql, '-f', `supabase/tests/${test}`]);
     console.log(`PASS ${test}`);
   }

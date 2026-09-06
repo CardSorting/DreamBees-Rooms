@@ -15,6 +15,7 @@ import { IEventBus, Room, Artwork, Author } from '../types/index';
 import { PrestigeManager, PRESTIGE_TIERS } from './prestigeManager';
 import { ROUTES } from '../lib/routes';
 import { navigateTo, updateSearchParam } from '../lib/navigation';
+import { JudgeAgent } from '../lib/judging/judge-agent.ts';
 
 export interface BattleChallenger {
   id: string;
@@ -132,6 +133,7 @@ export class BattleRoyaleManager {
   overdriveA: number = 0;
   overdriveB: number = 0;
   subTickInterval: any = null;
+  private judgeAgent: JudgeAgent = new JudgeAgent();
 
   // Esports Multi-Caster Studio & Streaming Feed State
   activeSpeaker: string; // 'Apex' | 'Nova'
@@ -555,6 +557,7 @@ export class BattleRoyaleManager {
     this.matchPhase = 'active';
     this.overdriveA = 0;
     this.overdriveB = 0;
+    this.judgeAgent.resetMatchState();
 
     // Reset Audience Sportsbook & Quadratic Influence for new match
     this.userInfluencedVotesThisMatch = 0;
@@ -589,13 +592,20 @@ export class BattleRoyaleManager {
       if (cur && cur.playerA && cur.playerB && (this.matchPhase === 'active' || this.matchPhase === 'domination')) {
         const mult = this.isSuddenDeath ? 2 : 1;
 
-        // Continuous Fluid Micro-Vote Stream (4 ticks/sec)
-        if (Math.random() > 0.4) {
-          cur.votesA += 1 * mult;
-          cur.poolA += 5;
+        // Continuous Fluid Micro-Vote Stream (4 ticks/sec) modulated by Headless Judge Agent
+        const totalDuration = this.getSpeedDuration();
+        const microVote = this.judgeAgent.getBalancedMicroVote(
+          cur.votesA,
+          cur.votesB,
+          this.timeLeft,
+          totalDuration
+        );
+        if (microVote.targetSide === 'A') {
+          cur.votesA += microVote.voteAmount * mult;
+          cur.poolA += microVote.poolAmount;
         } else {
-          cur.votesB += 1 * mult;
-          cur.poolB += 5;
+          cur.votesB += microVote.voteAmount * mult;
+          cur.poolB += microVote.poolAmount;
         }
 
         // Contender Ranking Tier Combat Bonuses
@@ -607,11 +617,15 @@ export class BattleRoyaleManager {
           ? (userTier?.combatBonus || { procRateMultiplier: 1.2, critChanceBonus: 0.15, overdriveVelocity: 1.25, votePowerBonus: 2 })
           : { procRateMultiplier: 1.0, critChanceBonus: 0, overdriveVelocity: 1.0, votePowerBonus: 0 };
 
+        // Modulate challenger latent momentum with Underdog Rage multipliers
+        const rageBonusA = this.judgeAgent.getUnderdogRageModifier('A', cur.votesA, cur.votesB);
+        const rageBonusB = this.judgeAgent.getUnderdogRageModifier('B', cur.votesA, cur.votesB);
+
         // Autonomous Challenger Latent Token Procs & Overdrive Meter
-        if (this.autoClashEnabled && Math.random() < 0.24) {
+        if (this.autoClashEnabled && Math.random() < (0.24 * rageBonusA.procMultiplier)) {
           const tokensA = cur.playerA.tokens || ['Vascular Veins', '8k Octane'];
           const tokenA = tokensA[Math.floor(Math.random() * tokensA.length)];
-          const isCrit = Math.random() < (0.22 + combatBonusA.critChanceBonus);
+          const isCrit = Math.random() < (0.22 + combatBonusA.critChanceBonus + rageBonusA.critBonus);
           const basePower = (isCrit ? Math.floor(5 + Math.random() * 5) : Math.floor(2 + Math.random() * 3));
           const procPower = Math.round((basePower * combatBonusA.procRateMultiplier) + combatBonusA.votePowerBonus) * mult;
           cur.votesA += procPower;
@@ -639,10 +653,10 @@ export class BattleRoyaleManager {
         }
 
         // Autonomous Challenger B Latent Token Procs
-        if (this.autoClashEnabled && Math.random() < 0.26) {
+        if (this.autoClashEnabled && Math.random() < (0.26 * rageBonusB.procMultiplier)) {
           const tokensB = cur.playerB.tokens || ['Cyber Lotus', 'Mercury Pool'];
           const tokenB = tokensB[Math.floor(Math.random() * tokensB.length)];
-          const isCrit = Math.random() < (0.20 + combatBonusB.critChanceBonus);
+          const isCrit = Math.random() < (0.20 + combatBonusB.critChanceBonus + rageBonusB.critBonus);
           const basePower = (isCrit ? Math.floor(5 + Math.random() * 4) : Math.floor(2 + Math.random() * 3));
           const procPower = Math.round((basePower * combatBonusB.procRateMultiplier) + combatBonusB.votePowerBonus) * mult;
           cur.votesB += procPower;
@@ -742,6 +756,14 @@ export class BattleRoyaleManager {
       votePower *= 2;
       labelText = `⚡ 2X ${labelText}`;
     }
+
+    votePower = this.judgeAgent.getAdjustedManualVote(
+      side,
+      votePower,
+      match.votesA,
+      match.votesB,
+      this.comboCount
+    );
 
     if (side === 'A') match.votesA += votePower;
     else match.votesB += votePower;
@@ -1012,9 +1034,12 @@ export class BattleRoyaleManager {
     if (!match || !match.playerA || !match.playerB) return false;
     if (this.matchPhase !== 'active' && this.matchPhase !== 'domination') return false;
 
-    const total = match.votesA + match.votesB;
-    if (total < 24) return false; // Minimum battle sample
+    const totalDuration = this.getSpeedDuration();
+    if (!this.judgeAgent.canTriggerTko(match.votesA, match.votesB, this.timeLeft, totalDuration)) {
+      return false;
+    }
 
+    const total = match.votesA + match.votesB;
     const pctA = (match.votesA / total) * 100;
     const pctB = 100 - pctA;
 
@@ -1078,8 +1103,7 @@ export class BattleRoyaleManager {
 
     // Check for Sudden Death Overclock if timer buzzer and close tie
     if (resolutionType === 'buzzer' && !this.isSuddenDeath) {
-      const voteDelta = Math.abs(match.votesA - match.votesB);
-      if (voteDelta <= 2) {
+      if (this.judgeAgent.shouldTriggerSuddenDeath(match.votesA, match.votesB, this.isSuddenDeath)) {
         this.triggerSuddenDeath();
         return;
       }
