@@ -186,17 +186,16 @@ export function renderLeftSidebar(
     navigateTo(ROUTES.wallet());
   });
 
-  // Wallet Card Deposit Button -> Opens wallet page and deposits simulated funds
+  // Wallet Card Deposit Button -> Opens wallet page with deposit modal
   container.querySelector('#x-wallet-card-deposit-btn')?.addEventListener('click', (e) => {
     e.stopPropagation();
     navigateTo(ROUTES.wallet({ action: 'deposit' }));
-    eventBus.emit('wallet-deposit-request', { amount: 100 });
   });
 
-  // Wallet Card Send Button -> Opens wallet page with send action
+  // Wallet Card Send Button -> Opens wallet page with withdraw modal
   container.querySelector('#x-wallet-card-send-btn')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    navigateTo(ROUTES.wallet({ action: 'send' }));
+    navigateTo(ROUTES.wallet({ action: 'withdraw' }));
   });
 
   // Copy Address Button

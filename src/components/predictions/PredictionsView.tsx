@@ -387,6 +387,24 @@ export function PredictionsView({ initialMatchId, initialRoomId }: PredictionsVi
               <span>🪙</span>
               <span><strong>{Math.round(cashBalance).toLocaleString()}</strong> CREDITS</span>
             </div>
+
+            {/* Available SOL */}
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '4px 10px',
+              borderRadius: 'var(--radius-md)',
+              background: 'rgba(153, 69, 255, 0.12)',
+              border: '1px solid rgba(153, 69, 255, 0.3)',
+              color: '#c084fc',
+              fontFamily: 'var(--font-mono)',
+              fontSize: '11px',
+              fontWeight: 800
+            }}>
+              <span>🟣</span>
+              <span><strong>{walletManager ? walletManager.getSolBalance() : 14.85}</strong> SOL</span>
+            </div>
           </div>
         </div>
 
@@ -434,6 +452,12 @@ export function PredictionsView({ initialMatchId, initialRoomId }: PredictionsVi
                 >
                   +100
                 </button>
+              </div>
+
+              {/* Solana SOL Devnet Balance */}
+              <div className="sportsbook-wallet-balance-box" style={{ borderColor: 'rgba(153, 69, 255, 0.3)', background: 'rgba(153, 69, 255, 0.08)' }}>
+                <span>🟣</span>
+                <span style={{ color: '#c084fc' }}>{walletManager ? walletManager.getSolBalance() : 14.85} SOL</span>
               </div>
             </div>
           </div>
@@ -609,7 +633,8 @@ export function PredictionsView({ initialMatchId, initialRoomId }: PredictionsVi
                   <div className="match-card-footer">
                     <span className="match-pool-stat">
                       <span>🪙</span>
-                      <span>{(totalPool * 6).toLocaleString()} Credits Pool</span>
+                      <span>{(totalPool * 6).toLocaleString()} Credits</span>
+                      <span style={{ color: '#c084fc', marginLeft: '6px' }}>• 🟣 {(totalPool / 25).toFixed(1)} SOL</span>
                     </span>
                     <span className="match-shield-indicator">
                       🛡️ Anti-Whale Quadratic (3×√W)

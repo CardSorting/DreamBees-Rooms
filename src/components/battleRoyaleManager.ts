@@ -74,6 +74,7 @@ export interface ActiveAudienceBet {
   side: 'A' | 'B';
   fighterName: string;
   wager: number;
+  asset: 'CREDITS' | 'SOL_DEVNET';
   odds: number;
   potentialPayout: number;
   voteInfluence: number;
@@ -194,6 +195,7 @@ export class BattleRoyaleManager {
 
   // Sportsbook & Audience Quadratic Betting State
   activeAudienceBet: ActiveAudienceBet | null = null;
+  selectedWagerAsset: 'CREDITS' | 'SOL_DEVNET' = 'CREDITS';
   selectedWagerAmount: number = 100;
   totalAudiencePoolA: number = 7200;
   totalAudiencePoolB: number = 5400;
@@ -841,25 +843,39 @@ export class BattleRoyaleManager {
 
     const chosen = side === 'A' ? match.playerA : match.playerB;
     const wager = this.selectedWagerAmount;
-    const currentCash = this.walletManager ? this.walletManager.cashBalanceUsd : 2700;
+    const asset = this.selectedWagerAsset || 'CREDITS';
+    const isSol = asset === 'SOL_DEVNET';
 
-    if (currentCash < wager) {
-      SoundFx.playBuzzer();
-      this.pushCasterCommentary('Nova', `⚠️ INSUFFICIENT CREDITS! You need ${wager} 🪙 to place this wager.`);
-      return;
-    }
-
-    // Deduct wager from wallet
-    if (this.walletManager && typeof this.walletManager.deduct === 'function') {
-      this.walletManager.deduct(wager, `Sports Bet on ${chosen.name} (${this.getParimutuelOdds(side)}x)`);
+    if (isSol) {
+      const currentSol = this.walletManager ? this.walletManager.getSolBalance() : 14.85;
+      if (currentSol < wager) {
+        SoundFx.playBuzzer();
+        this.pushCasterCommentary('Nova', `⚠️ INSUFFICIENT SOL! You need ${wager} SOL on Devnet to place this wager.`);
+        return;
+      }
+      if (this.walletManager && typeof this.walletManager.deduct === 'function') {
+        const solPrice = this.walletManager.solPrice || 165;
+        this.walletManager.deduct(+(wager * solPrice).toFixed(2), `Sports Bet: ${wager} SOL on ${chosen.name} (${this.getParimutuelOdds(side)}x)`);
+      }
+    } else {
+      const currentCash = this.walletManager ? this.walletManager.cashBalanceUsd : 2700;
+      if (currentCash < wager) {
+        SoundFx.playBuzzer();
+        this.pushCasterCommentary('Nova', `⚠️ INSUFFICIENT CREDITS! You need ${wager} 🪙 to place this wager.`);
+        return;
+      }
+      if (this.walletManager && typeof this.walletManager.deduct === 'function') {
+        this.walletManager.deduct(wager, `Sports Bet on ${chosen.name} (${this.getParimutuelOdds(side)}x)`);
+      }
     }
 
     const odds = this.getParimutuelOdds(side);
-    const potentialPayout = Math.round(wager * odds);
+    const potentialPayout = isSol ? Number((wager * odds).toFixed(3)) : Math.round(wager * odds);
 
-    // Quadratic Weighted Vote Influence: Influence = 3 * sqrt(wager), capped at remaining user cap
+    // Quadratic Weighted Vote Influence: Influence = 3 * sqrt(effectiveWager), capped at remaining user cap
+    const effectiveWagerForInfluence = isSol ? Math.round(wager * 1000) : wager;
     const MAX_INFLUENCE_PER_MATCH = 75;
-    const rawInfluence = Math.round(3 * Math.sqrt(wager));
+    const rawInfluence = Math.round(3 * Math.sqrt(effectiveWagerForInfluence));
     const remainingInfluenceAllowed = Math.max(0, MAX_INFLUENCE_PER_MATCH - this.userInfluencedVotesThisMatch);
     const actualInfluence = Math.min(rawInfluence, remainingInfluenceAllowed);
 
@@ -868,10 +884,10 @@ export class BattleRoyaleManager {
     // Apply vote power to match
     if (side === 'A') {
       match.votesA += actualInfluence;
-      this.totalAudiencePoolA += wager;
+      this.totalAudiencePoolA += effectiveWagerForInfluence;
     } else {
       match.votesB += actualInfluence;
-      this.totalAudiencePoolB += wager;
+      this.totalAudiencePoolB += effectiveWagerForInfluence;
     }
 
     // Store active bet
@@ -880,6 +896,7 @@ export class BattleRoyaleManager {
       side,
       fighterName: chosen.name,
       wager,
+      asset,
       odds,
       potentialPayout,
       voteInfluence: actualInfluence,
@@ -892,8 +909,9 @@ export class BattleRoyaleManager {
     SoundFx.playBalatroChime();
 
     // Spawn floating feedback
-    this.spawnFloatingCrit(side, `🎯 PREDICTION ${wager} 🪙 (+${actualInfluence} VOTES)`);
-    this.pushCasterCommentary('Apex', `🔮 PREDICTION LOCKED: Spectator allocated ${wager} 🪙 on ${chosen.name.split(' ')[0]} @ ${odds}x! (${actualInfluence} Quadratic Votes applied)`);
+    const currencyLabel = isSol ? `${wager} SOL` : `${wager} 🪙`;
+    this.spawnFloatingCrit(side, `🎯 PREDICTION ${currencyLabel} (+${actualInfluence} VOTES)`);
+    this.pushCasterCommentary('Apex', `🔮 PREDICTION LOCKED: Spectator allocated ${currencyLabel} on ${chosen.name.split(' ')[0]} @ ${odds}x! (${actualInfluence} Quadratic Votes applied)`);
 
     // Screen spark & shake
     const frame = document.querySelector(`.card-side-${side.toLowerCase()}`);
@@ -1159,14 +1177,17 @@ export class BattleRoyaleManager {
     let settledBetObj: ActiveAudienceBet | null = null;
     if (this.activeAudienceBet && this.activeAudienceBet.matchId === match.id) {
       const wonBet = (this.activeAudienceBet.side === 'A' && isAWinner) || (this.activeAudienceBet.side === 'B' && !isAWinner);
+      const isSol = this.activeAudienceBet.asset === 'SOL_DEVNET';
       if (wonBet) {
         this.activeAudienceBet.status = 'won';
         const payout = this.activeAudienceBet.potentialPayout;
         if (this.walletManager && typeof this.walletManager.addFunds === 'function') {
-          this.walletManager.addFunds(payout, `Prediction Payout on ${this.activeAudienceBet.fighterName} (${this.activeAudienceBet.odds}x)`);
+          const payoutUsd = isSol ? Math.round(payout * (this.walletManager.solPrice || 165)) : payout;
+          this.walletManager.addFunds(payoutUsd, `Prediction Payout on ${this.activeAudienceBet.fighterName} (${this.activeAudienceBet.odds}x)`);
         }
         SoundFx.playBalatroChime();
-        this.pushCasterCommentary('Apex', `🔮 PREDICTION HIT! Forecasters on ${this.activeAudienceBet.fighterName} earned +${payout} CREDITS!`);
+        const currencySymbol = isSol ? 'SOL' : 'CREDITS';
+        this.pushCasterCommentary('Apex', `🔮 PREDICTION HIT! Forecasters on ${this.activeAudienceBet.fighterName} earned +${payout} ${currencySymbol}!`);
       } else {
         this.activeAudienceBet.status = 'lost';
         this.pushCasterCommentary('Nova', `📉 PREDICTION CONCLUDED: Spectator forecast on ${this.activeAudienceBet.fighterName} missed.`);
@@ -2147,25 +2168,38 @@ export class BattleRoyaleManager {
                     <div class="dedicated-vote-pod side-a sportsbook-mode">
                       <div class="vote-pod-odds-strip">
                         <span class="sportsbook-odds-badge" id="pod-odds-a">🎯 ${oddsA}x Payout</span>
-                        <span class="sportsbook-pool-val">🪙 ${this.totalAudiencePoolA.toLocaleString()} Staked</span>
+                        <span class="sportsbook-pool-val">${this.selectedWagerAsset === 'SOL_DEVNET' ? '🟣 ' + (this.totalAudiencePoolA / 1000).toFixed(1) + ' SOL' : '🪙 ' + this.totalAudiencePoolA.toLocaleString() + ' Staked'}</span>
+                      </div>
+
+                      <!-- Asset Switcher -->
+                      <div class="wager-asset-selector">
+                        <button class="wager-asset-btn ${this.selectedWagerAsset === 'CREDITS' ? 'is-active' : ''}" data-asset="CREDITS">🪙 CREDITS</button>
+                        <button class="wager-asset-btn ${this.selectedWagerAsset === 'SOL_DEVNET' ? 'is-active' : ''}" data-asset="SOL_DEVNET">🟣 SOL DEVNET</button>
                       </div>
 
                       <!-- Wager Chips Selector -->
                       <div class="wager-chip-selector" data-side="A">
-                        <button class="wager-chip-btn ${this.selectedWagerAmount === 50 ? 'is-active' : ''}" data-amount="50">50</button>
-                        <button class="wager-chip-btn ${this.selectedWagerAmount === 100 ? 'is-active' : ''}" data-amount="100">100</button>
-                        <button class="wager-chip-btn ${this.selectedWagerAmount === 250 ? 'is-active' : ''}" data-amount="250">250</button>
-                        <button class="wager-chip-btn ${this.selectedWagerAmount === 500 ? 'is-active' : ''}" data-amount="500">500</button>
+                        ${this.selectedWagerAsset === 'CREDITS' ? `
+                          <button class="wager-chip-btn ${this.selectedWagerAmount === 50 ? 'is-active' : ''}" data-amount="50">50</button>
+                          <button class="wager-chip-btn ${this.selectedWagerAmount === 100 ? 'is-active' : ''}" data-amount="100">100</button>
+                          <button class="wager-chip-btn ${this.selectedWagerAmount === 250 ? 'is-active' : ''}" data-amount="250">250</button>
+                          <button class="wager-chip-btn ${this.selectedWagerAmount === 500 ? 'is-active' : ''}" data-amount="500">500</button>
+                        ` : `
+                          <button class="wager-chip-btn ${this.selectedWagerAmount === 0.05 ? 'is-active' : ''}" data-amount="0.05">0.05</button>
+                          <button class="wager-chip-btn ${this.selectedWagerAmount === 0.1 ? 'is-active' : ''}" data-amount="0.1">0.1</button>
+                          <button class="wager-chip-btn ${this.selectedWagerAmount === 0.25 ? 'is-active' : ''}" data-amount="0.25">0.25</button>
+                          <button class="wager-chip-btn ${this.selectedWagerAmount === 0.5 ? 'is-active' : ''}" data-amount="0.5">0.5</button>
+                        `}
                       </div>
 
                       <button class="sportsbook-wager-btn btn-side-a" id="btn-wager-a" ${hasWinner ? 'disabled' : ''} title="Predict victory for ${playerA.name}">
                         <div class="wager-btn-top">
                           <span>🎯 PREDICT & VOTE ${playerA.name.split(' ')[0].toUpperCase()}</span>
-                          <span class="wager-btn-cost">${this.selectedWagerAmount} 🪙</span>
+                          <span class="wager-btn-cost">${this.selectedWagerAsset === 'CREDITS' ? `${this.selectedWagerAmount} 🪙` : `${this.selectedWagerAmount} SOL`}</span>
                         </div>
                         <div class="wager-btn-sub">
-                          <span>To Win: +${Math.round(this.selectedWagerAmount * oddsA)} 🪙</span>
-                          <span class="wager-influence-chip">⚡ +${Math.min(75 - this.userInfluencedVotesThisMatch, Math.round(3 * Math.sqrt(this.selectedWagerAmount)))} Votes (√W)</span>
+                          <span>To Win: +${this.selectedWagerAsset === 'CREDITS' ? `${Math.round(this.selectedWagerAmount * oddsA)} 🪙` : `${(this.selectedWagerAmount * oddsA).toFixed(3)} SOL`}</span>
+                          <span class="wager-influence-chip">⚡ +${Math.min(75 - this.userInfluencedVotesThisMatch, Math.round(3 * Math.sqrt(this.selectedWagerAsset === 'CREDITS' ? this.selectedWagerAmount : this.selectedWagerAmount * 1000)))} Votes (√W)</span>
                         </div>
                       </button>
                     </div>
@@ -2207,25 +2241,38 @@ export class BattleRoyaleManager {
                     <div class="dedicated-vote-pod side-b sportsbook-mode">
                       <div class="vote-pod-odds-strip">
                         <span class="sportsbook-odds-badge" id="pod-odds-b">🎯 ${oddsB}x Payout</span>
-                        <span class="sportsbook-pool-val">🪙 ${this.totalAudiencePoolB.toLocaleString()} Staked</span>
+                        <span class="sportsbook-pool-val">${this.selectedWagerAsset === 'SOL_DEVNET' ? '🟣 ' + (this.totalAudiencePoolB / 1000).toFixed(1) + ' SOL' : '🪙 ' + this.totalAudiencePoolB.toLocaleString() + ' Staked'}</span>
+                      </div>
+
+                      <!-- Asset Switcher -->
+                      <div class="wager-asset-selector">
+                        <button class="wager-asset-btn ${this.selectedWagerAsset === 'CREDITS' ? 'is-active' : ''}" data-asset="CREDITS">🪙 CREDITS</button>
+                        <button class="wager-asset-btn ${this.selectedWagerAsset === 'SOL_DEVNET' ? 'is-active' : ''}" data-asset="SOL_DEVNET">🟣 SOL DEVNET</button>
                       </div>
 
                       <!-- Wager Chips Selector -->
                       <div class="wager-chip-selector" data-side="B">
-                        <button class="wager-chip-btn ${this.selectedWagerAmount === 50 ? 'is-active' : ''}" data-amount="50">50</button>
-                        <button class="wager-chip-btn ${this.selectedWagerAmount === 100 ? 'is-active' : ''}" data-amount="100">100</button>
-                        <button class="wager-chip-btn ${this.selectedWagerAmount === 250 ? 'is-active' : ''}" data-amount="250">250</button>
-                        <button class="wager-chip-btn ${this.selectedWagerAmount === 500 ? 'is-active' : ''}" data-amount="500">500</button>
+                        ${this.selectedWagerAsset === 'CREDITS' ? `
+                          <button class="wager-chip-btn ${this.selectedWagerAmount === 50 ? 'is-active' : ''}" data-amount="50">50</button>
+                          <button class="wager-chip-btn ${this.selectedWagerAmount === 100 ? 'is-active' : ''}" data-amount="100">100</button>
+                          <button class="wager-chip-btn ${this.selectedWagerAmount === 250 ? 'is-active' : ''}" data-amount="250">250</button>
+                          <button class="wager-chip-btn ${this.selectedWagerAmount === 500 ? 'is-active' : ''}" data-amount="500">500</button>
+                        ` : `
+                          <button class="wager-chip-btn ${this.selectedWagerAmount === 0.05 ? 'is-active' : ''}" data-amount="0.05">0.05</button>
+                          <button class="wager-chip-btn ${this.selectedWagerAmount === 0.1 ? 'is-active' : ''}" data-amount="0.1">0.1</button>
+                          <button class="wager-chip-btn ${this.selectedWagerAmount === 0.25 ? 'is-active' : ''}" data-amount="0.25">0.25</button>
+                          <button class="wager-chip-btn ${this.selectedWagerAmount === 0.5 ? 'is-active' : ''}" data-amount="0.5">0.5</button>
+                        `}
                       </div>
 
                       <button class="sportsbook-wager-btn btn-side-b" id="btn-wager-b" ${hasWinner ? 'disabled' : ''} title="Predict victory for ${playerB.name}">
                         <div class="wager-btn-top">
                           <span>🎯 PREDICT & VOTE ${playerB.name.split(' ')[0].toUpperCase()}</span>
-                          <span class="wager-btn-cost">${this.selectedWagerAmount} 🪙</span>
+                          <span class="wager-btn-cost">${this.selectedWagerAsset === 'CREDITS' ? `${this.selectedWagerAmount} 🪙` : `${this.selectedWagerAmount} SOL`}</span>
                         </div>
                         <div class="wager-btn-sub">
-                          <span>To Win: +${Math.round(this.selectedWagerAmount * oddsB)} 🪙</span>
-                          <span class="wager-influence-chip">⚡ +${Math.min(75 - this.userInfluencedVotesThisMatch, Math.round(3 * Math.sqrt(this.selectedWagerAmount)))} Votes (√W)</span>
+                          <span>To Win: +${this.selectedWagerAsset === 'CREDITS' ? `${Math.round(this.selectedWagerAmount * oddsB)} 🪙` : `${(this.selectedWagerAmount * oddsB).toFixed(3)} SOL`}</span>
+                          <span class="wager-influence-chip">⚡ +${Math.min(75 - this.userInfluencedVotesThisMatch, Math.round(3 * Math.sqrt(this.selectedWagerAsset === 'CREDITS' ? this.selectedWagerAmount : this.selectedWagerAmount * 1000)))} Votes (√W)</span>
                         </div>
                       </button>
                     </div>
@@ -2282,11 +2329,11 @@ export class BattleRoyaleManager {
                         </div>
                         <div class="slip-row">
                           <span class="slip-label">Allocation:</span>
-                          <span class="slip-val">${this.activeAudienceBet.wager} 🪙 @ ${this.activeAudienceBet.odds}x</span>
+                          <span class="slip-val">${this.activeAudienceBet.wager} ${this.activeAudienceBet.asset === 'SOL_DEVNET' ? 'SOL' : '🪙'} @ ${this.activeAudienceBet.odds}x</span>
                         </div>
                         <div class="slip-row">
                           <span class="slip-label">Potential Payout:</span>
-                          <span class="slip-val profit">+${this.activeAudienceBet.potentialPayout} 🪙</span>
+                          <span class="slip-val profit">+${this.activeAudienceBet.potentialPayout} ${this.activeAudienceBet.asset === 'SOL_DEVNET' ? 'SOL' : '🪙'}</span>
                         </div>
                         <div class="slip-row">
                           <span class="slip-label">Quadratic Impact:</span>
@@ -4045,10 +4092,21 @@ export class BattleRoyaleManager {
       this.placeAudienceWager('B');
     });
 
+    // Quick Wager Asset Selector
+    this.mountContainer.querySelectorAll('.wager-asset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const asset = (btn.getAttribute('data-asset') || 'CREDITS') as 'CREDITS' | 'SOL_DEVNET';
+        this.selectedWagerAsset = asset;
+        this.selectedWagerAmount = asset === 'SOL_DEVNET' ? 0.1 : 100;
+        SoundFx.playPop();
+        this.render();
+      });
+    });
+
     // Quick Wager Amount Chips Selector
     this.mountContainer.querySelectorAll('.wager-chip-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        const amt = parseInt(btn.getAttribute('data-amount') || '100', 10);
+        const amt = parseFloat(btn.getAttribute('data-amount') || '100');
         this.selectedWagerAmount = amt;
         SoundFx.playPop();
         this.render();

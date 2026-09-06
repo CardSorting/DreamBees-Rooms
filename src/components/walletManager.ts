@@ -134,70 +134,12 @@ export class WalletManager {
   // Deposit funds into treasury
   deposit(amount: number): void {
     if (amount <= 0 || isNaN(amount)) return;
-    this.cashBalanceUsd += amount;
-
-    const newTx: WalletTransaction = {
-      id: `tx-${Date.now()}`,
-      type: 'deposit',
-      typeLabel: 'Deposit',
-      description: `Treasury Deposit (${this.provider})`,
-      amountUsd: amount,
-      amountSol: +(amount / this.solPrice).toFixed(2),
-      isPositive: true,
-      status: 'confirmed',
-      timestamp: 'Just now',
-      txHash: `${Math.random().toString(36).substring(2, 8)}...${Math.random().toString(36).substring(2, 6)}`
-    };
-
-    this.transactions.unshift(newTx);
-    SoundFx.playSuccess();
-    this.eventBus.emit('trigger-firework', { emoji: '💰' });
-    this.eventBus.emit('wallet-updated', this.getWalletState());
-    this.showToast(`✅ Successfully deposited $${amount.toFixed(2)} USD!`);
-
-    if (this.mountContainer && this.mountContainer.style.display !== 'none') {
-      this.render();
-    }
+    navigateTo(ROUTES.wallet({ action: 'deposit' }));
   }
 
   // Transfer / Send funds
   send(toAddress: string, amountUsd: number): boolean {
-    if (!toAddress || toAddress.trim().length < 4) {
-      alert('⚠️ Please provide a valid recipient address or domain (e.g. solana.sol or 8xPt...)');
-      return false;
-    }
-    if (amountUsd <= 0 || isNaN(amountUsd)) {
-      alert('⚠️ Please enter a positive amount to transfer.');
-      return false;
-    }
-    if (amountUsd > this.cashBalanceUsd) {
-      alert(`⚠️ Insufficient funds! Your available balance is ${this.getFormattedCashBalance()}.`);
-      return false;
-    }
-
-    this.cashBalanceUsd -= amountUsd;
-
-    const newTx: WalletTransaction = {
-      id: `tx-${Date.now()}`,
-      type: 'transfer',
-      typeLabel: 'Transfer',
-      description: `Sent to ${toAddress.slice(0, 6)}...${toAddress.slice(-4)}`,
-      amountUsd: amountUsd,
-      amountSol: +(amountUsd / this.solPrice).toFixed(2),
-      isPositive: false,
-      status: 'confirmed',
-      timestamp: 'Just now',
-      txHash: `${Math.random().toString(36).substring(2, 8)}...${Math.random().toString(36).substring(2, 6)}`
-    };
-
-    this.transactions.unshift(newTx);
-    SoundFx.playSuccess();
-    this.eventBus.emit('wallet-updated', this.getWalletState());
-    this.showToast(`🚀 Transferred $${amountUsd.toFixed(2)} to ${toAddress.slice(0, 6)}...`);
-
-    if (this.mountContainer && this.mountContainer.style.display !== 'none') {
-      this.render();
-    }
+    navigateTo(ROUTES.wallet({ action: 'withdraw' }));
     return true;
   }
 
