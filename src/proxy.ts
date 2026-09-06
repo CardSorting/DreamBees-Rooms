@@ -25,6 +25,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
+  if (/^\/u\/[^/]+\/tokens\/?$/.test(cleanPath)) {
+    const handle = cleanPath.split('/')[2];
+    url.pathname = `/u/${handle}/artworks`;
+    return NextResponse.redirect(url, 308);
+  }
+
   if (cleanPath.startsWith('/rooms/')) {
     const segments = cleanPath.split('/');
     if (segments.length >= 3) {

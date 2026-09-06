@@ -382,7 +382,6 @@
 .sportsbook-lobby-viewport,
 .tournament-hub-viewport,
 .friendly-arena-viewport,
-.derivatives-exchange-viewport,
 .watchlist-viewport,
 .profile-viewport,
 .wallet-viewport {
@@ -406,7 +405,6 @@ body.has-right-sidebar .sportsbook-viewport,
 body.has-right-sidebar .sportsbook-lobby-viewport,
 body.has-right-sidebar .tournament-hub-viewport,
 body.has-right-sidebar .friendly-arena-viewport,
-body.has-right-sidebar .derivatives-exchange-viewport,
 body.has-right-sidebar .watchlist-viewport,
 body.has-right-sidebar .profile-viewport,
 body.has-right-sidebar .wallet-viewport {

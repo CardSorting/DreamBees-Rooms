@@ -11,7 +11,6 @@ import '../styles/multiplayer.css';
 import '../styles/prestige.css';
 import '../styles/battleRoyale.css';
 import '../styles/tournamentHub.css';
-import '../styles/derivativesMarket.css';
 import '../styles/left-sidebar.css';
 import '../styles/profile-watchlist.css';
 import '../styles/wallet.css';

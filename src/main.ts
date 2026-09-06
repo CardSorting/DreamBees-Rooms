@@ -15,7 +15,6 @@ import { setupModalSystem } from './components/modalViews';
 import { InspectionManager } from './components/inspectionManager';
 import { PrestigeManager } from './components/prestigeManager';
 import { BattleRoyaleManager } from './components/battleRoyaleManager';
-import { DerivativesManager } from './components/derivativesManager';
 import { WatchlistManager } from './components/watchlistManager';
 import { ProfileManager } from './components/profileManager';
 import { Room, Artwork, IEventBus } from './types/index';
@@ -50,7 +49,7 @@ const state: {
   currentRoomId: string;
   activeProjectFilter: string;
   activeSortOrder: string;
-  currentViewMode: 'stream' | 'tournament' | 'derivatives' | 'watchlist' | 'profile';
+  currentViewMode: 'stream' | 'tournament' | 'watchlist' | 'profile';
 } = {
   rooms: [...ROOMS],
   currentRoomId: ROOMS[0].id,
@@ -245,7 +244,6 @@ function emitReactionFireworks(emoji = '🔥'): void {
 
 const masonryViewport = document.getElementById('masonry-viewport');
 const tournamentViewport = document.getElementById('tournament-arena-viewport');
-const derivativesViewport = document.getElementById('derivatives-exchange-viewport');
 const watchlistViewport = document.getElementById('watchlist-viewport');
 const profileViewport = document.getElementById('profile-viewport');
 
@@ -255,15 +253,13 @@ const profileViewport = document.getElementById('profile-viewport');
 function init(): void {
   const inspectionManager = new InspectionManager(eventBus);
   const prestigeManager = new PrestigeManager(eventBus);
-  const derivativesManager = new DerivativesManager(eventBus, prestigeManager);
   const battleRoyaleManager = new BattleRoyaleManager(eventBus, prestigeManager, getCurrentRoom);
-  const watchlistManager = new WatchlistManager(eventBus, derivativesManager);
-  const profileManager = new ProfileManager(eventBus, prestigeManager, derivativesManager);
+  const watchlistManager = new WatchlistManager(eventBus);
+  const profileManager = new ProfileManager(eventBus, prestigeManager);
 
   function hideAllViewports(): void {
     if (masonryViewport) masonryViewport.style.display = 'none';
     if (tournamentViewport) tournamentViewport.style.display = 'none';
-    if (derivativesViewport) derivativesViewport.style.display = 'none';
     if (watchlistViewport) watchlistViewport.style.display = 'none';
     if (profileViewport) profileViewport.style.display = 'none';
   }

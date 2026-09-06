@@ -9,7 +9,6 @@
  */
 
 import { SoundFx } from './soundFx';
-import { DerivativesManager } from './derivativesManager';
 import { HighOctaneFx } from './highOctaneFx';
 import { IEventBus, Room, Artwork, Author } from '../types/index';
 import { PrestigeManager, PRESTIGE_TIERS } from './prestigeManager';
@@ -86,11 +85,10 @@ export class BattleRoyaleManager {
   eventBus: IEventBus;
   prestigeManager: PrestigeManager;
   getCurrentRoom?: () => Room;
-  derivativesManager: DerivativesManager;
   highOctaneFx: HighOctaneFx | null;
 
   participantsCap: number;
-  activeTab: string; // 'clash' | 'bracket' | 'predictions' | 'derivatives' | 'standings'
+  activeTab: string; // 'clash' | 'bracket' | 'predictions' | 'standings'
   roundSpeed: string; // 'blitz' (5s) | 'rapid' (8s) | 'standard' (12s)
   activeRoundKey: 'quarterFinals' | 'semiFinals' | 'grandFinal';
   activeMatchIndex: number;
@@ -205,7 +203,6 @@ export class BattleRoyaleManager {
     this.eventBus = eventBus;
     this.prestigeManager = prestigeManager;
     this.getCurrentRoom = getCurrentRoom;
-    this.derivativesManager = new DerivativesManager(eventBus, prestigeManager);
     this.highOctaneFx = null;
 
     this.participantsCap = 8;
@@ -230,7 +227,7 @@ export class BattleRoyaleManager {
     this.currentCasterQuote = 'HIGH VELOCITY BLITZ ARENA ACTIVATED! Mash votes to trigger Combo Multipliers!';
     this.casterFeed = [
       { speaker: 'Apex', tagClass: 'tag-apex', text: 'DREAMBEES WORLD INVITATIONAL is LIVE! Single elimination tournament underway!', time: 'LIVE' },
-      { speaker: 'Nova', tagClass: 'tag-nova', text: 'Challengers seeded with top latent loadouts! Watch the bonding curves!', time: 'LIVE' },
+      { speaker: 'Nova', tagClass: 'tag-nova', text: 'Challengers seeded with top latent loadouts! Watch the odds dynamic!', time: 'LIVE' },
       { speaker: 'Apex', tagClass: 'tag-apex', text: '🔥 Arena crowd roaring as the duel countdown begins!', time: 'LIVE' }
     ];
 
@@ -1180,8 +1177,6 @@ export class BattleRoyaleManager {
       this.lastSettledBet = null;
     }
 
-    // Record winner token in background registry
-    this.derivativesManager.launchWinnerToken(match.winner.card as unknown as Artwork, match.winner as unknown as Author);
 
     // Match resolution data for modal overlay
     this.matchResolutionData = {

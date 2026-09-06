@@ -57,7 +57,7 @@ export class TaxonomyService {
   static readonly CREATOR_HANDLES = ['LeadDesigner', 'elena', 'kai', 'mira', 'ren'] as const;
   static readonly TOKEN_TICKERS = ['qcat', 'ai', 'orchid', 'press', 'qi', 'crystal', 'neo', 'cyber'] as const;
   static readonly TOURNAMENT_TABS = ['clash', 'bracket', 'standings', 'leaderboard', 'career'] as const;
-  static readonly PROFILE_TABS = ['artworks', 'tokens', 'trophies', 'likes'] as const;
+  static readonly PROFILE_TABS = ['artworks', 'trophies', 'likes'] as const;
   static readonly PREDICTION_MATCH_IDS = ['qf-1', 'qf-2', 'qf-3', 'qf-4', 'sf-1', 'sf-2', 'gf-1'] as const;
   static readonly PREDICTION_ROOM_IDS = ['mainstream', 'silo-you', 'silo-elena', 'silo-kai', 'silo-mira', 'silo-ren'] as const;
 
@@ -86,7 +86,6 @@ export class TaxonomyService {
 
   static readonly PROFILE_TAB_LABELS: Record<string, string> = {
     artworks: 'Synthesized Artworks & Latent Prompts',
-    tokens: 'Token Holdings & Portfolio Liquidity',
     trophies: 'Prestige Trophies & Mesh Reputation',
     likes: 'Favorited Community Creations',
   };
@@ -393,7 +392,7 @@ export class TaxonomyService {
         },
         {
           '@type': 'PropertyValue',
-          name: 'BondingCurveProgress',
+          name: 'LiquidityProgress',
           value: '84.2%',
         },
       ],
@@ -655,14 +654,14 @@ export class TaxonomyService {
       '@type': 'FinancialProduct',
       '@id': `${PRODUCTION_DOMAIN}/wallet#treasury`,
       name: 'DreamBees Studio Web3 Treasury & Vault',
-      description: 'Decentralized Solana treasury vault, creator royalties, bonding curve liquidity, and instant SPL asset settlements.',
+      description: 'Decentralized Solana treasury vault, creator royalties, studio liquidity, and instant SPL asset settlements.',
       url: `${PRODUCTION_DOMAIN}/wallet`,
       provider: {
         '@type': 'Organization',
         '@id': `${PRODUCTION_DOMAIN}/#organization`,
         name: 'DreamBees AI',
       },
-      feesAndCommissionsSpecification: 'Zero transaction fees on native room collaborations. 1% bonding curve swap fee.',
+      feesAndCommissionsSpecification: 'Zero transaction fees on native room collaborations. Instant on-chain treasury settlements.',
     };
   }
 }

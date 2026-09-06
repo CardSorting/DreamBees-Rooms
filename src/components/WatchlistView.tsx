@@ -17,7 +17,7 @@ export function WatchlistView() {
     if (!containerRef.current) return;
 
     const tab = searchParams.get('tab');
-    if (tab === 'all' || tab === 'tokens' || tab === 'artworks') {
+    if (tab === 'all' || tab === 'artworks' || tab === 'rooms') {
       watchlistManager.activeTab = tab;
     }
 

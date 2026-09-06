@@ -17,7 +17,7 @@ export function ProfileView({ handle = 'LeadDesigner' }: { handle?: string }) {
     if (!containerRef.current) return;
 
     const tab = searchParams.get('tab');
-    if (tab === 'artworks' || tab === 'tokens' || tab === 'trophies' || tab === 'likes') {
+    if (tab === 'artworks' || tab === 'trophies' || tab === 'likes') {
       profileManager.activeProfileTab = tab;
     }
 

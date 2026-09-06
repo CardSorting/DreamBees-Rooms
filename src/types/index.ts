@@ -292,7 +292,7 @@ export interface UserPrestigeProfile {
     totalGenerations: number;
     totalVotesCast: number;
     tournamentsWon: number;
-    derivativesProfit: number;
+    predictionsWon?: number;
     curatorFavorsGiven: number;
   };
   logs: PrestigeLogEntry[];

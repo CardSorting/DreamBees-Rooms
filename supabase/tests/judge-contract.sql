@@ -665,9 +665,154 @@ select pg_temp.assert(
   'battle state becomes settled after autonomous settlement'
 );
 
+-- Section 22: Test Migration 024 Procedures (Relational Prediction Markets & Career Analytics)
+set local role service_role;
+
+-- 1. Create Battle 7 for Prediction Markets
+select finance.create_battle_relational(
+  '11111111-0000-4000-8000-000000000007',
+  'pred-settle-clash',
+  'Prediction Settle Clash',
+  2,
+  now() - interval '1 hour',
+  now() + interval '1 hour',
+  array[row('CREDITS', 10::bigint, 0::integer, array[10000]::integer[])::finance.battle_pool_spec]
+);
+
+select finance.open_battle('11111111-0000-4000-8000-000000000007');
+
+-- Fund entrants
+select finance.grant_credits('11111111-0000-4000-8000-000000000001', 100, gen_random_uuid());
+select finance.grant_credits('11111111-0000-4000-8000-000000000002', 100, gen_random_uuid());
+
+-- Entrants enter
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-0000-4000-8000-000000000001', true);
+select finance.enter_battle('11111111-0000-4000-8000-000000000007', 'CREDITS');
+select set_config('request.jwt.claim.sub', '11111111-0000-4000-8000-000000000002', true);
+select finance.enter_battle('11111111-0000-4000-8000-000000000007', 'CREDITS');
+
+-- 2. Open Prediction Market
+set local role service_role;
+select finance.open_prediction_market('11111111-0000-4000-8000-000000000007', 'CREDITS');
+
+select pg_temp.assert(
+  (select market_status = 'open' and total_staked = 0 and wagers_count = 0
+   from finance.get_battle_prediction_market('11111111-0000-4000-8000-000000000007')),
+  'finance.open_prediction_market initializes open prediction market with 0 staked'
+);
+
+-- 3. Users place prediction wagers
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-0000-4000-8000-000000000001', true);
+select finance.place_prediction_wager('11111111-0000-4000-8000-000000000007', 'A', 25);
+
+select set_config('request.jwt.claim.sub', '11111111-0000-4000-8000-000000000002', true);
+select finance.place_prediction_wager('11111111-0000-4000-8000-000000000007', 'B', 15);
+
+-- 4. Verify Market State & Parimutuel Pools
+select pg_temp.assert(
+  (select total_staked = 40 and staked_a = 25 and staked_b = 15 and wagers_count = 2
+   from finance.get_battle_prediction_market('11111111-0000-4000-8000-000000000007')),
+  'prediction market updates total staked and side allocations'
+);
+
+-- Verify my_predictions for user 2
+select pg_temp.assert(
+  (select count(*) = 1
+   from finance.my_predictions('11111111-0000-4000-8000-000000000007')
+   where target_side = 'B' and amount = 15 and status = 'active'),
+  'finance.my_predictions returns active wager for authenticated user'
+);
+
+-- Verify anti-spoofing on predictions
+select pg_temp.reject(
+  $q$select * from finance.get_user_predictions_relational('11111111-0000-4000-8000-000000000001')$q$,
+  'unauthorized'
+);
+
+-- 5. Lock and Settle Battle 7 (User 1 wins on Side A)
+set local role service_role;
+select finance.lock_battle('11111111-0000-4000-8000-000000000007');
+
+select finance.settle_battle(
+  '11111111-0000-4000-8000-000000000007',
+  array['11111111-0000-4000-8000-000000000001'::uuid, '11111111-0000-4000-8000-000000000002'::uuid]
+);
+
+-- Verify Prediction Market Auto-Settlement
+select pg_temp.assert(
+  (select market_status = 'settled' and winning_side = 'A'
+   from finance.get_battle_prediction_market('11111111-0000-4000-8000-000000000007')),
+  'finance.settle_battle automatically settles prediction market on winning side'
+);
+
+-- Verify Wager Outcomes
+select pg_temp.assert(
+  (select count(*) = 1
+   from finance.prediction_wagers
+   where battle_id = '11111111-0000-4000-8000-000000000007' and user_id = '11111111-0000-4000-8000-000000000001'
+     and status = 'won' and payout_amount > 25),
+  'winning prediction wager receives profit payout'
+);
+
+select pg_temp.assert(
+  (select count(*) = 1
+   from finance.prediction_wagers
+   where battle_id = '11111111-0000-4000-8000-000000000007' and user_id = '11111111-0000-4000-8000-000000000002'
+     and status = 'lost' and payout_amount = 0),
+  'losing prediction wager marked lost'
+);
+
+-- 6. Test Refund on Cancelled Battle 8
+select finance.create_battle_relational(
+  '11111111-0000-4000-8000-000000000008',
+  'pred-cancel-clash',
+  'Prediction Cancel Clash',
+  2,
+  now() - interval '1 hour',
+  now() + interval '1 hour',
+  array[row('CREDITS', 10::bigint, 0::integer, array[10000]::integer[])::finance.battle_pool_spec]
+);
+
+select finance.open_battle('11111111-0000-4000-8000-000000000008');
+select finance.open_prediction_market('11111111-0000-4000-8000-000000000008', 'CREDITS');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-0000-4000-8000-000000000001', true);
+select finance.place_prediction_wager('11111111-0000-4000-8000-000000000008', 'A', 20);
+
+set local role service_role;
+select finance.cancel_battle('11111111-0000-4000-8000-000000000008');
+
+select pg_temp.assert(
+  (select market_status = 'cancelled'
+   from finance.get_battle_prediction_market('11111111-0000-4000-8000-000000000008')),
+  'finance.cancel_battle sets prediction market status to cancelled'
+);
+
+select pg_temp.assert(
+  (select count(*) = 1
+   from finance.prediction_wagers
+   where battle_id = '11111111-0000-4000-8000-000000000008' and user_id = '11111111-0000-4000-8000-000000000001'
+     and status = 'refunded' and payout_amount = 20),
+  'prediction wager is 100% refunded when battle is cancelled'
+);
+
+-- 7. Test Career Statistics & ELO Rating
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-0000-4000-8000-000000000001', true);
+
+select pg_temp.assert(
+  (select matches_played >= 2 and matches_won >= 2 and win_rate > 50 and elo_rating > 1200
+   from finance.my_career_stats()),
+  'finance.my_career_stats accurately aggregates matches, wins, win rate, and ELO rating'
+);
+
 reset role;
 
 rollback;
+
 
 
 

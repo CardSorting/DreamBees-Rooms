@@ -6,7 +6,6 @@
 
 import { IEventBus } from '../types/index';
 import { SoundFx } from './soundFx';
-import { DerivativesManager } from './derivativesManager';
 import { PrestigeManager } from './prestigeManager';
 import { ROUTES } from '../lib/routes';
 import { navigateTo, updateSearchParam } from '../lib/navigation';
@@ -26,7 +25,6 @@ export interface WalletTransaction {
 
 export class WalletManager {
   eventBus: IEventBus;
-  derivativesManager?: DerivativesManager;
   prestigeManager?: PrestigeManager;
   mountContainer: HTMLElement | null = null;
 
@@ -99,9 +97,8 @@ export class WalletManager {
     }
   ];
 
-  constructor(eventBus: IEventBus, derivativesManager?: DerivativesManager, prestigeManager?: PrestigeManager) {
+  constructor(eventBus: IEventBus, prestigeManager?: PrestigeManager) {
     this.eventBus = eventBus;
-    this.derivativesManager = derivativesManager;
     this.prestigeManager = prestigeManager;
 
     // Listen for external wallet actions
@@ -252,34 +249,12 @@ export class WalletManager {
     }, 2800);
   }
 
-  // Calculate token holdings values
+  // Calculate treasury balances
   getPortfolioDetails() {
-    const holdings = this.derivativesManager?.userHoldings || {};
-    const catalog = this.derivativesManager?.tokens || {};
+    const totalAssetsValue = +(this.cashBalanceUsd).toFixed(2);
+    const totalNetWorth = +(this.cashBalanceUsd).toFixed(2);
 
-    const assets = Object.entries(holdings)
-      .filter(([_ticker, count]) => count > 0)
-      .map(([ticker, count]) => {
-        const token = catalog[ticker] || {
-          ticker,
-          symbol: ticker.replace('$', ''),
-          name: `${ticker.replace('$', '')} Token`,
-          price: 0.00015,
-          marketCap: 150000,
-          card: { image: '/assets/biomorphic_orchid_1788289722363.jpg' }
-        };
-        const valueUsd = +(count * token.price).toFixed(2);
-        return {
-          ...token,
-          count,
-          valueUsd
-        };
-      });
-
-    const totalAssetsValue = assets.reduce((acc, a) => acc + a.valueUsd, 0);
-    const totalNetWorth = +(this.cashBalanceUsd + totalAssetsValue).toFixed(2);
-
-    return { assets, totalAssetsValue, totalNetWorth };
+    return { assets: [], totalAssetsValue, totalNetWorth };
   }
 
   // Render the completely unique Wallet Viewport Page
@@ -372,15 +347,15 @@ export class WalletManager {
             </div>
           </div>
 
-          <!-- Treasury & Tournament Assets -->
+          <!-- Treasury & Settlement Reserves -->
           <div class="wallet-metric-card">
             <div class="wallet-metric-header">
-              <span class="wallet-metric-label">Treasury Assets & Rewards</span>
-              <span class="wallet-metric-icon">🏆</span>
+              <span class="wallet-metric-label">Treasury Reserves</span>
+              <span class="wallet-metric-icon">🏦</span>
             </div>
-            <div class="wallet-metric-value">$${totalAssetsValue.toFixed(2)}</div>
+            <div class="wallet-metric-value">${this.getFormattedCashBalance()}</div>
             <div class="wallet-metric-sub">
-              <b class="blue">${assets.length} Active Rewards</b> in vault
+              <b class="blue">100% Backed</b> double-entry custody
             </div>
           </div>
 
@@ -450,10 +425,10 @@ export class WalletManager {
           </div>
         </div>
 
-        <!-- 4. Navigation Tabs (Assets Portfolio, Activity Ledger, Staking) -->
+        <!-- 4. Navigation Tabs (Treasury Balances, Activity Ledger, Staking) -->
         <div class="wallet-tabs-bar">
           <button class="wallet-tab-btn ${this.activeTab === 'portfolio' ? 'active' : ''}" data-tab="portfolio">
-            <span>🪙</span> Token Holdings (${assets.length})
+            <span>🪙</span> Treasury Balances
           </button>
           <button class="wallet-tab-btn ${this.activeTab === 'activity' ? 'active' : ''}" data-tab="activity">
             <span>📜</span> Activity Ledger (${this.transactions.length})
@@ -479,12 +454,11 @@ export class WalletManager {
           <table class="wallet-table">
             <thead>
               <tr>
-                <th>Asset Token</th>
-                <th>Price (USD)</th>
-                <th>24h Change</th>
-                <th>Holdings</th>
+                <th>Asset</th>
+                <th>Type</th>
+                <th>Balance</th>
                 <th>USD Value</th>
-                <th>Market Cap</th>
+                <th>Status</th>
                 <th style="text-align: right;">Action</th>
               </tr>
             </thead>
@@ -502,50 +476,39 @@ export class WalletManager {
                     </div>
                   </div>
                 </td>
-                <td class="wallet-mono-val">$${this.solPrice.toFixed(2)}</td>
-                <td style="color: #10b981; font-weight: 700;">+6.4%</td>
+                <td class="wallet-mono-val">Layer-1 Native</td>
                 <td class="wallet-mono-val">${this.getSolBalance()} SOL</td>
                 <td class="wallet-mono-val" style="color: #ffffff; font-weight: 800;">${this.getFormattedCashBalance()}</td>
-                <td class="wallet-mono-val" style="color: #94a3b8;">$76.2B</td>
+                <td style="color: #10b981; font-weight: 700;">Active Custody</td>
                 <td style="text-align: right;">
                   <button class="wallet-trade-btn" id="btn-wallet-add-sol">
                     <span>⚡</span> Top-up
                   </button>
                 </td>
               </tr>
-
-              <!-- Tokens Rows -->
-              ${assets.length === 0 ? `
-                <tr>
-                  <td colspan="7" style="text-align: center; padding: 40px; color: #94a3b8;">
-                    No token rewards in vault yet. Compete in <a href="#" id="wallet-goto-tournaments" style="color: #38bdf8; font-weight: 600;">Battle Royale Tournaments</a> to win prizes & rewards!
-                  </td>
-                </tr>
-              ` : assets.map(asset => `
-                <tr>
-                  <td>
-                    <div class="wallet-token-cell">
-                      <div class="wallet-token-avatar">
-                        <img src="${asset.card?.image || '/assets/biomorphic_orchid_1788289722363.jpg'}" alt="${asset.name}" />
-                      </div>
-                      <div class="wallet-token-meta">
-                        <span class="wallet-token-name">${asset.name}</span>
-                        <span class="wallet-token-ticker">${asset.ticker}</span>
-                      </div>
+              <!-- USD Cash Reserve Row -->
+              <tr>
+                <td>
+                  <div class="wallet-token-cell">
+                    <div class="wallet-token-avatar" style="background: rgba(16, 185, 129, 0.2);">
+                      <span>💵</span>
                     </div>
-                  </td>
-                  <td class="wallet-mono-val">$${asset.price.toFixed(6)}</td>
-                  <td style="color: #10b981; font-weight: 700;">+18.2%</td>
-                  <td class="wallet-mono-val">${asset.count.toLocaleString()}</td>
-                  <td class="wallet-mono-val" style="color: #ffffff; font-weight: 800;">$${asset.valueUsd.toFixed(2)}</td>
-                  <td class="wallet-mono-val" style="color: #94a3b8;">$${(asset.marketCap / 1000).toFixed(0)}K</td>
-                  <td style="text-align: right;">
-                    <button class="wallet-trade-btn wallet-token-vault-btn" data-ticker="${asset.ticker}">
-                      <span>🔒</span> Vault
-                    </button>
-                  </td>
-                </tr>
-              `).join('')}
+                    <div class="wallet-token-meta">
+                      <span class="wallet-token-name">USD Clearing Reserves</span>
+                      <span class="wallet-token-ticker">USD • Instant Settlement</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="wallet-mono-val">Clearing Escrow</td>
+                <td class="wallet-mono-val">${this.getFormattedCashBalance()}</td>
+                <td class="wallet-mono-val" style="color: #ffffff; font-weight: 800;">${this.getFormattedCashBalance()}</td>
+                <td style="color: #10b981; font-weight: 700;">Liquid</td>
+                <td style="text-align: right;">
+                  <button class="wallet-trade-btn" id="btn-wallet-deposit-more">
+                    <span>⚡</span> Deposit
+                  </button>
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -748,19 +711,8 @@ export class WalletManager {
       this.deposit(100);
     });
 
-    // 9. Go to Tournaments link
-    this.mountContainer.querySelector('#wallet-goto-tournaments')?.addEventListener('click', (e) => {
-      e.preventDefault();
-      navigateTo(ROUTES.tournament());
-    });
-
-    // 10. Individual Token Vault buttons
-    this.mountContainer.querySelectorAll('.wallet-token-vault-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const ticker = btn.getAttribute('data-ticker') || 'Token';
-        SoundFx.playPop();
-        this.showToast(`🛡️ ${ticker} is secured in your studio vault.`);
-      });
+    this.mountContainer.querySelector('#btn-wallet-deposit-more')?.addEventListener('click', () => {
+      this.deposit(100);
     });
   }
 }

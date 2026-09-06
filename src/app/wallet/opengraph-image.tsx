@@ -83,7 +83,7 @@ export default async function Image() {
           </div>
           <div style={{ display: 'flex', fontSize: '22px', color: '#cbd5e1', maxWidth: '900px' }}>
             <span>
-              Decentralized treasury vault, creator royalties, bonding curve liquidity, and instant SPL asset settlements.
+              Decentralized treasury vault, creator royalties, studio liquidity, and instant SPL asset settlements.
             </span>
           </div>
 

@@ -1,11 +1,10 @@
 /**
  * DreamBees Rooms - Watchlist Page Manager
- * Displays starred tokens, favorited artworks, and watched style rooms.
+ * Displays favorited artworks and watched style rooms.
  */
 
 import { SoundFx } from './soundFx';
 import { IEventBus } from '../types/index';
-import { DerivativesManager } from './derivativesManager';
 import { ROUTES } from '../lib/routes';
 import { navigateTo, updateSearchParam } from '../lib/navigation';
 
@@ -19,15 +18,23 @@ export interface WatchedArtwork {
   rep: string;
 }
 
+export interface BookmarkedRoom {
+  id: string;
+  name: string;
+  slug: string;
+  theme: string;
+  creator: string;
+  collaborators: number;
+  coverImage: string;
+}
+
 export class WatchlistManager {
   eventBus: IEventBus;
-  derivativesManager: DerivativesManager;
-  activeTab: 'all' | 'tokens' | 'artworks';
+  activeTab: 'all' | 'artworks' | 'rooms';
   mountContainer: HTMLElement | null = null;
 
-  constructor(eventBus: IEventBus, derivativesManager: DerivativesManager) {
+  constructor(eventBus: IEventBus) {
     this.eventBus = eventBus;
-    this.derivativesManager = derivativesManager;
     this.activeTab = 'all';
   }
 
@@ -38,13 +45,10 @@ export class WatchlistManager {
     if (typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
       const tab = urlParams.get('tab');
-      if (tab && ['all', 'tokens', 'artworks'].includes(tab)) {
+      if (tab && ['all', 'artworks', 'rooms'].includes(tab)) {
         this.activeTab = tab as any;
       }
     }
-
-    const allTokens = Object.values(this.derivativesManager?.tokens || {});
-    const watchlistTokens = allTokens.filter(t => this.derivativesManager?.watchlist?.has(t.ticker));
 
     const watchedArtworks: WatchedArtwork[] = [
       {
@@ -67,13 +71,36 @@ export class WatchlistManager {
       }
     ];
 
+    const bookmarkedRooms: BookmarkedRoom[] = [
+      {
+        id: 'room-1',
+        name: 'Neo-Tokyo Cyberpunk',
+        slug: 'neo-tokyo',
+        theme: 'Cyberpunk & Synthwave Neon',
+        creator: 'Satoshi_N',
+        collaborators: 18,
+        coverImage: '/assets/neo_tokyo_cyberpunk_1788289753049.jpg'
+      },
+      {
+        id: 'room-2',
+        name: 'Biomorphic Botanicals',
+        slug: 'biomorphic-botanicals',
+        theme: 'Organic Architecture & Flora',
+        creator: 'Elena Vance',
+        collaborators: 12,
+        coverImage: '/assets/biomorphic_lotus_1788289879985.jpg'
+      }
+    ];
+
+    const totalItems = watchedArtworks.length + bookmarkedRooms.length;
+
     this.mountContainer.innerHTML = `
       <div class="watchlist-page-wrapper">
         <!-- Watchlist Header -->
         <div class="watchlist-header-card">
           <div class="watchlist-header-left">
             <h1 class="watchlist-title">🔖 Watchlist & Bookmarks</h1>
-            <p class="watchlist-subtitle">Real-time live monitoring of your starred tokens, winning coins, and saved latent artworks.</p>
+            <p class="watchlist-subtitle">Real-time monitoring of your starred style rooms and saved latent studio artworks.</p>
           </div>
           <div class="watchlist-header-actions" style="display: flex; align-items: center; gap: 10px;">
             <button class="x-share-profile-btn" id="btn-share-watchlist" title="Copy Canonical Watchlist Permalink">
@@ -81,7 +108,7 @@ export class WatchlistManager {
             </button>
             <div class="watchlist-stats-pill">
               <span class="star-icon">⭐</span>
-              <span><b>${watchlistTokens.length}</b> Watched Coins</span>
+              <span><b>${totalItems}</b> Bookmarks</span>
             </div>
           </div>
         </div>
@@ -89,73 +116,19 @@ export class WatchlistManager {
         <!-- Filter Sub-Tabs -->
         <div class="watchlist-tabs-bar">
           <button class="watchlist-tab ${this.activeTab === 'all' ? 'active' : ''}" data-tab="all">
-            All Items (${watchlistTokens.length + watchedArtworks.length})
-          </button>
-          <button class="watchlist-tab ${this.activeTab === 'tokens' ? 'active' : ''}" data-tab="tokens">
-            🪙 Watched Coins (${watchlistTokens.length})
+            All Items (${totalItems})
           </button>
           <button class="watchlist-tab ${this.activeTab === 'artworks' ? 'active' : ''}" data-tab="artworks">
             🎨 Saved Artworks (${watchedArtworks.length})
           </button>
+          <button class="watchlist-tab ${this.activeTab === 'rooms' ? 'active' : ''}" data-tab="rooms">
+            🏛️ Bookmarked Rooms (${bookmarkedRooms.length})
+          </button>
         </div>
 
-        <!-- Section 1: Watched Coins -->
-        ${(this.activeTab === 'all' || this.activeTab === 'tokens') ? `
-          <div class="watchlist-section">
-            <div class="watchlist-section-header">
-              <h3>🪙 Watched Reward Tokens</h3>
-              <span class="section-count">${watchlistTokens.length} active</span>
-            </div>
-
-            <div class="pump-cards-grid">
-              ${watchlistTokens.map(t => {
-                const mcapFormatted = t.marketCap >= 1000000 
-                  ? `$${(t.marketCap / 1000000).toFixed(2)}M` 
-                  : `$${(t.marketCap / 1000).toFixed(0)}K`;
-
-                return `
-                  <div class="pump-token-card" data-ticker="${t.ticker}">
-                    <div class="pump-card-media-wrap">
-                      <img src="${t.card.image}" class="pump-card-art-img" alt="${t.name}" />
-                      <svg class="pump-sparkline-svg" viewBox="0 0 100 28" preserveAspectRatio="none">
-                        <path d="M0,20 Q20,24 35,16 T70,18 T90,6 L100,10" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" />
-                      </svg>
-                      <button class="watchlist-unstar-btn" data-unstar-ticker="${t.ticker}" title="Remove from watchlist">⭐</button>
-                    </div>
-
-                    <div class="pump-card-info-box">
-                      <h3 class="pump-card-title">${t.name}</h3>
-                      <span class="pump-card-symbol">${t.ticker}</span>
-
-                      <div class="pump-card-mcap-row">
-                        <span class="pump-mcap-val">${mcapFormatted}</span>
-                        <span class="pump-mcap-label">MC</span>
-                      </div>
-
-                      <div class="pump-card-footer-row">
-                        <div class="pump-creator-tag">
-                          <span class="pump-creator-icon">${t.creator.avatarEmoji || '🐸'}</span>
-                          <span class="pump-creator-name">${t.creator.name}</span>
-                        </div>
-                        <span class="pump-card-time-ago">🌱 ${t.timeAgo || '45m'}</span>
-                      </div>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-
-              ${watchlistTokens.length === 0 ? `
-                <div class="watchlist-empty-box">
-                  <span>No watched coins yet. Click the ⭐ star on any token to add it here!</span>
-                </div>
-              ` : ''}
-            </div>
-          </div>
-        ` : ''}
-
-        <!-- Section 2: Saved Artworks -->
+        <!-- Section 1: Saved Artworks -->
         ${(this.activeTab === 'all' || this.activeTab === 'artworks') ? `
-          <div class="watchlist-section" style="margin-top: 24px;">
+          <div class="watchlist-section" style="margin-top: 16px;">
             <div class="watchlist-section-header">
               <h3>🎨 Saved Studio Artworks</h3>
               <span class="section-count">${watchedArtworks.length} artworks</span>
@@ -181,6 +154,35 @@ export class WatchlistManager {
             </div>
           </div>
         ` : ''}
+
+        <!-- Section 2: Bookmarked Rooms -->
+        ${(this.activeTab === 'all' || this.activeTab === 'rooms') ? `
+          <div class="watchlist-section" style="margin-top: 24px;">
+            <div class="watchlist-section-header">
+              <h3>🏛️ Bookmarked Style Rooms</h3>
+              <span class="section-count">${bookmarkedRooms.length} rooms</span>
+            </div>
+
+            <div class="watchlist-art-grid">
+              ${bookmarkedRooms.map(room => `
+                <div class="watchlist-art-card watchlist-room-card" data-slug="${room.slug}" style="cursor: pointer;">
+                  <div class="watchlist-art-thumb-wrap">
+                    <img src="${room.coverImage}" class="watchlist-art-img" alt="${room.name}" />
+                    <span class="watchlist-art-likes">👥 ${room.collaborators}</span>
+                  </div>
+                  <div class="watchlist-art-meta">
+                    <h4 class="art-meta-title">${room.name}</h4>
+                    <p class="art-meta-prompt">${room.theme}</p>
+                    <div class="art-meta-footer">
+                      <span class="art-creator">Host: <b>${room.creator}</b></span>
+                      <button class="art-remix-btn room-enter-btn" data-slug="${room.slug}">Enter Room →</button>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
       </div>
     `;
 
@@ -193,7 +195,7 @@ export class WatchlistManager {
     // Filter Tabs
     this.mountContainer.querySelectorAll('.watchlist-tab').forEach(tab => {
       tab.addEventListener('click', () => {
-        this.activeTab = (tab.getAttribute('data-tab') as 'all' | 'tokens' | 'artworks') || 'all';
+        this.activeTab = (tab.getAttribute('data-tab') as 'all' | 'artworks' | 'rooms') || 'all';
         SoundFx.playPop();
         updateSearchParam('tab', this.activeTab === 'all' ? null : this.activeTab, false);
         this.render();
@@ -217,30 +219,8 @@ export class WatchlistManager {
       }
     });
 
-    // Click card
-    this.mountContainer.querySelectorAll('.pump-token-card').forEach(card => {
-      card.addEventListener('click', (e) => {
-        const target = e.target as HTMLElement | null;
-        if (target?.closest('.watchlist-unstar-btn')) return;
-        SoundFx.playPop();
-      });
-    });
-
-    // Unstar button
-    this.mountContainer.querySelectorAll('.watchlist-unstar-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const ticker = btn.getAttribute('data-unstar-ticker');
-        if (ticker && this.derivativesManager?.watchlist) {
-          this.derivativesManager.watchlist.delete(ticker);
-          SoundFx.playPop();
-          this.render();
-        }
-      });
-    });
-
     // Remix button
-    this.mountContainer.querySelectorAll('.art-remix-btn').forEach(btn => {
+    this.mountContainer.querySelectorAll('.art-remix-btn:not(.room-enter-btn)').forEach(btn => {
       btn.addEventListener('click', () => {
         const prompt = btn.getAttribute('data-remix-prompt');
         this.eventBus.emit('exit-tournament');
@@ -252,6 +232,18 @@ export class WatchlistManager {
             dockInput.scrollIntoView({ behavior: 'smooth' });
           }
         }, 150);
+      });
+    });
+
+    // Room cards / Enter Room button
+    this.mountContainer.querySelectorAll('.watchlist-room-card, .room-enter-btn').forEach(elem => {
+      elem.addEventListener('click', (e) => {
+        const slug = elem.getAttribute('data-slug');
+        if (slug) {
+          e.stopPropagation();
+          SoundFx.playPop();
+          navigateTo(ROUTES.room(slug));
+        }
       });
     });
   }

@@ -83,7 +83,7 @@ export default async function Image() {
           </div>
           <div style={{ display: 'flex', fontSize: '22px', color: '#cbd5e1', maxWidth: '900px' }}>
             <span>
-              Real-time APM voting, Nitro Combo Multipliers, and Solana Prompt Bonding Curves.
+              Real-time APM voting, Nitro Combo Multipliers, and Parimutuel Prediction Markets.
             </span>
           </div>
 

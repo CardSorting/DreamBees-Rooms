@@ -141,7 +141,7 @@ export default async function Image() {
               lineHeight: 1.4,
             }}
           >
-            Live generative canvas, esports single elimination battle royale tournaments, and real-time Solana bonding curves.
+            Live generative canvas, esports single elimination battle royale tournaments, and parimutuel prediction markets.
           </p>
         </div>
 

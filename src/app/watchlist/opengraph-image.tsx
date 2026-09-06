@@ -79,11 +79,11 @@ export default async function Image() {
               color: '#ffffff',
             }}
           >
-            <span>Watched Tokens & Saved Artworks</span>
+            <span>Bookmarked Rooms & Saved Artworks</span>
           </div>
           <div style={{ display: 'flex', fontSize: '22px', color: '#cbd5e1', maxWidth: '900px' }}>
             <span>
-              Real-time portfolio tracking, starred bonding curve tokens, prompt bookmarks, and latent visual favorites.
+              Real-time room monitoring, saved studio artworks, prompt bookmarks, and latent visual favorites.
             </span>
           </div>
 

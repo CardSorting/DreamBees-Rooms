@@ -23,7 +23,7 @@ If authoritative gameplay cannot meet the gates, release only an explicitly labe
 
 Defer SOL deposits/withdrawals and mixed-asset battles; sportsbook, betting and predictions; staking/yield, trading, token issuance and fiat purchases; live audio and expanded chat/presence; new social graphs, achievements, prestige economies and referral rewards; multiple ranked/freestyle/theme modes; generation-provider expansion and a general marketplace. Existing routes are not commitments to support those features. Do not expand the generation engine unless the single selected battle format cannot work without it.
 
-Remove or gate excluded surfaces from navigation, deep links, APIs and search metadata together. This work is not implemented by these docs. Keep demos in an explicitly marked preview environment; do not merely hide a sidebar item while retaining a misleading public route. Preserve code until dependencies are understood, then delete unreachable prototype paths in focused changes.
+Remove or gate excluded surfaces from navigation, deep links, APIs and search metadata together. This work is not implemented by these docs. Keep demos in an explicitly marked preview environment; do not merely hide a sidebar item while retaining a misleading public route. Preserve code until dependencies are understood, then delete unreachable prototype paths in focused changes. As recorded in [ADR 0007](adr/0007-deprecate-and-purge-derivatives-engine.md), the client-side simulated derivatives trading engine (`derivativesManager.ts`, token catalog, bonding curves, mock coins) has been formally purged and decommissioned.
 
 ## Feature admission rule
 

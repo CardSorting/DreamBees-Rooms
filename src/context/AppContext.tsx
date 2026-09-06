@@ -12,7 +12,6 @@ import { Room, Artwork, IEventBus } from '../types/index';
 import { InspectionManager } from '../components/inspectionManager';
 import { PrestigeManager } from '../components/prestigeManager';
 import { BattleRoyaleManager } from '../components/battleRoyaleManager';
-import { DerivativesManager } from '../components/derivativesManager';
 import { WatchlistManager } from '../components/watchlistManager';
 import { ProfileManager } from '../components/profileManager';
 import { WalletManager } from '../components/walletManager';
@@ -28,7 +27,6 @@ export interface AppContextType {
   addRoom: (newRoom: Room) => void;
   inspectionManager: InspectionManager;
   prestigeManager: PrestigeManager;
-  derivativesManager: DerivativesManager;
   battleRoyaleManager: BattleRoyaleManager;
   watchlistManager: WatchlistManager;
   profileManager: ProfileManager;
@@ -65,7 +63,6 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
   const eventBusRef = useRef<IEventBus>(getEventBus());
   const inspectionManagerRef = useRef<InspectionManager | null>(null);
   const prestigeManagerRef = useRef<PrestigeManager | null>(null);
-  const derivativesManagerRef = useRef<DerivativesManager | null>(null);
   const battleRoyaleManagerRef = useRef<BattleRoyaleManager | null>(null);
   const watchlistManagerRef = useRef<WatchlistManager | null>(null);
   const profileManagerRef = useRef<ProfileManager | null>(null);
@@ -80,20 +77,17 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
     const bus = eventBusRef.current;
     const inspection = new InspectionManager(bus);
     const prestige = new PrestigeManager(bus);
-    const derivatives = new DerivativesManager(bus, prestige);
     const getCurrentRoomFn = () => {
       const found = roomsRef.current.find(r => r.id === currentRoomIdRef.current || r.name === currentRoomIdRef.current);
       return found || roomsRef.current[0];
     };
     const battleRoyale = new BattleRoyaleManager(bus, prestige, getCurrentRoomFn);
-    const watchlist = new WatchlistManager(bus, derivatives);
-    const profile = new ProfileManager(bus, prestige, derivatives);
-    const wallet = new WalletManager(bus, derivatives, prestige);
-    derivatives.walletManager = wallet;
+    const watchlist = new WatchlistManager(bus);
+    const profile = new ProfileManager(bus, prestige);
+    const wallet = new WalletManager(bus, prestige);
 
     inspectionManagerRef.current = inspection;
     prestigeManagerRef.current = prestige;
-    derivativesManagerRef.current = derivatives;
     battleRoyaleManagerRef.current = battleRoyale;
     watchlistManagerRef.current = watchlist;
     profileManagerRef.current = profile;
@@ -194,7 +188,6 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
     addRoom,
     inspectionManager: inspectionManagerRef.current!,
     prestigeManager: prestigeManagerRef.current!,
-    derivativesManager: derivativesManagerRef.current!,
     battleRoyaleManager: battleRoyaleManagerRef.current!,
     watchlistManager: watchlistManagerRef.current!,
     profileManager: profileManagerRef.current!,
