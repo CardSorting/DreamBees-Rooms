@@ -17,6 +17,10 @@ do $$ begin
   exception when others then if sqlerrm <> 'idempotency_conflict' then raise; end if; end;
 end $$;
 -- Simulate a verifier-approved devnet deposit without sending any chain funds.
+insert into finance.solana_custody(asset,genesis_hash,treasury,deposits_enabled,withdrawals_enabled)
+ values('SOL_DEVNET','EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG',repeat('4',44),true,true);
+insert into auth.identities(user_id,provider,provider_id)
+ values('00000000-0000-4000-8000-000000000003','web3','web3:solana:'||repeat('3',44));
 select public.record_sol_deposit(repeat('2',88),'SOL_DEVNET','00000000-0000-4000-8000-000000000003',repeat('3',44),repeat('4',44),1000000000,12345);
 select public.record_sol_deposit(repeat('2',88),'SOL_DEVNET','00000000-0000-4000-8000-000000000003',repeat('3',44),repeat('4',44),1000000000,12345);
 update finance.assets set entry_enabled=true where code='SOL_DEVNET';
@@ -82,7 +86,7 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003'
 select public.request_sol_withdrawal('40000000-0000-4000-8000-000000000001','SOL_DEVNET',repeat('3',44),100000000);
 select public.request_sol_withdrawal('40000000-0000-4000-8000-000000000001','SOL_DEVNET',repeat('3',44),100000000);
 select pg_temp.assert((select balance=900000000 from finance.accounts where owner_id='00000000-0000-4000-8000-000000000003'),'withdrawal reserves exactly once');
-select public.save_signed_withdrawal('40000000-0000-4000-8000-000000000001',repeat('5',88),'signed-test-transaction',5678);
+select public.save_signed_withdrawal('40000000-0000-4000-8000-000000000001',repeat('5',88),test_support.wire(repeat('5',88)),5678);
 do $$ begin
   begin perform public.cancel_unsigned_withdrawal('40000000-0000-4000-8000-000000000001'); raise exception 'unsafe signed refund';
   exception when others then if sqlerrm <> 'signed_withdrawal_requires_reconciliation' then raise; end if; end;

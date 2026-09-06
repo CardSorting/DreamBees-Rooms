@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -36,9 +36,96 @@ try {
   const psql = ['-X', '-h', directory, '-p', '55439', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1'];
   run(bin('psql'), [...psql, '-f', 'supabase/tests/bootstrap.sql']);
   for (const migration of readdirSync(join(root, 'supabase/migrations')).filter(name => name.endsWith('.sql')).sort()) {
+    if (migration === '202609050007_validate_financial_receipts.sql') {
+      // Exercise the real migration against old data, with ONLY its outer
+      // transaction markers replaced so every scenario can be rolled back.
+      const fixture = readFileSync(join(root, 'supabase/tests/pre-receipt-migration.sql'), 'utf8');
+      const body = readFileSync(join(root, 'supabase/migrations', migration), 'utf8').replace('\nbegin;\n', '\n').replace(/commit;\s*$/, '');
+      const badReceipt = `do $$ declare t uuid; begin
+        t:=finance.post('entry:90000000-0000-4000-8000-000000000003:90000000-0000-4000-8000-000000000002',
+          finance.account('CREDITS','user','90000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000001'),
+          finance.account('CREDITS','pool','90000000-0000-4000-8000-000000000003'),100,'entry');
+        insert into finance.entries(battle_id,asset,user_id,amount,transfer_id)
+          values('90000000-0000-4000-8000-000000000003','CREDITS','90000000-0000-4000-8000-000000000002',100,t);
+      end $$;`;
+      const badPool = `select finance.post('unrecorded',finance.account('CREDITS','clearing','issuance'),
+        finance.account('CREDITS','pool','90000000-0000-4000-8000-000000000003'),1,'credit_grant');`;
+      for (const [damage, expected] of [['', null], [badReceipt, 'historical_receipt_mismatch'], [badPool, 'historical_pool_mismatch']]) {
+        try {
+          run(bin('psql'), psql, { input: `begin;\n${fixture}\n${damage}\n${body}\nrollback;` });
+          if (expected) throw new Error(`Migration accepted ${expected}`);
+        } catch (error) {
+          if (!expected || !error.message.includes(`ERROR:  ${expected}`)) throw error;
+        }
+      }
+      run(bin('psql'), psql, { input: `do $$ begin
+        if exists(select 1 from finance.entries) or to_regclass('finance.receipt_mismatches') is not null
+          then raise exception 'Upgrade test leaked data or schema'; end if;
+      end $$;` });
+      console.log('PASS migration 007 accepts valid history, rejects wrong-owner receipts/unrecorded pools, and rolls back cleanly');
+    }
+    if (migration === '202609050009_bind_signed_transaction_bytes.sql') {
+      const fixture = readFileSync(join(root, 'supabase/tests/pre-wire-migration.sql'), 'utf8');
+      const body = readFileSync(join(root, 'supabase/migrations', migration), 'utf8').replace('\nbegin;\n', '\n').replace(/commit;\s*$/, '');
+      for (const [wire,expected] of [["test_support.wire(repeat('5',88))",null],["'signed-fixture'",'historical_signed_wire_mismatch'],["test_support.wire(repeat('6',88))",'historical_signed_wire_mismatch']]) {
+        try {
+          run(bin('psql'), psql, { input: `begin;\n${fixture.replace("test_support.wire(repeat('5',88))",wire)}\n${body}\nrollback;` });
+          if (expected) throw new Error(`Migration accepted ${expected}`);
+        } catch (error) {
+          if (!expected || !error.message.includes(`ERROR:  ${expected}`)) throw error;
+        }
+      }
+      run(bin('psql'), psql, { input: `do $$ begin
+        if exists(select 1 from finance.withdrawals) or to_regprocedure('finance.solana_wire_matches(text,text)') is not null
+          then raise exception 'Wire upgrade leaked data or schema'; end if;
+      end $$;` });
+      console.log('PASS migration 009 preserves canonical history, refuses opaque/mismatched wire evidence, and rolls back cleanly');
+    }
+    if (migration === '202609050010_reconcile_battle_allocations.sql') {
+      const fixture = readFileSync(join(root, 'supabase/tests/ledger.sql'), 'utf8').replace('\nbegin;\n', '\n').replace(/rollback;\s*$/, '');
+      const body = readFileSync(join(root, 'supabase/migrations', migration), 'utf8').replace('\nbegin;\n', '\n').replace(/commit;\s*$/, '');
+      const badAward = `alter table finance.awards disable trigger immutable_awards;
+        update finance.awards set base_amount=base_amount+1 where asset='CREDITS';
+        alter table finance.awards enable trigger immutable_awards;`;
+      const badRecipient = `alter table finance.transfers disable trigger immutable_transfers;
+        update finance.transfers set credit_account=finance.account('CREDITS','user','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002')
+          where operation_key='prize:20000000-0000-4000-8000-000000000001:00000000-0000-4000-8000-000000000001';
+        alter table finance.transfers enable trigger immutable_transfers;
+        update finance.accounts set balance=balance-133 where asset='CREDITS' and owner_id='00000000-0000-4000-8000-000000000001';
+        update finance.accounts set balance=balance+133 where asset='CREDITS' and owner_id='00000000-0000-4000-8000-000000000002';`;
+      const badRanking = `alter table finance.settlements disable trigger immutable_settlements;
+        update finance.settlements set results='[]';
+        alter table finance.settlements enable trigger immutable_settlements;`;
+      const badRefund = `alter table finance.transfers disable trigger immutable_transfers;
+        update finance.transfers set kind='prize' where kind='refund';
+        alter table finance.transfers enable trigger immutable_transfers;`;
+      const extraOutflow = `select finance.post('unexpected-pool-in',finance.account('CREDITS','clearing','issuance'),
+          finance.account('CREDITS','pool','20000000-0000-4000-8000-000000000001'),1,'credit_grant');
+        select finance.post('unexpected-pool-out',finance.account('CREDITS','pool','20000000-0000-4000-8000-000000000001'),
+          finance.account('CREDITS','user','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002'),1,'prize');`;
+      for (const damage of ['',badAward,badRecipient,badRanking,badRefund,extraOutflow]) {
+        try {
+          run(bin('psql'), psql, { input: `begin;\n${fixture}\n${damage}\n
+            select pg_temp.assert((public.ledger_reconciliation()->>'receipt_mismatches')::int=0,'old receipts miss allocation damage');
+            select pg_temp.assert((public.ledger_reconciliation()->>'pool_mismatches')::int=0,'old pools miss allocation damage');
+            select pg_temp.assert((public.ledger_reconciliation()->>'account_mismatches')::int=0,'old balances miss allocation damage');
+            ${body}\nrollback;` });
+          if (damage) throw new Error('Migration accepted damaged allocation');
+        } catch (error) {
+          if (!damage || !error.message.includes('ERROR:  historical_battle_allocation_mismatch')) throw error;
+        }
+      }
+      run(bin('psql'), psql, { input: `do $$ begin
+        if exists(select 1 from finance.entries) or to_regprocedure('finance.battle_allocation_valid(uuid)') is not null
+          then raise exception 'Allocation upgrade leaked data or schema'; end if;
+      end $$;` });
+      console.log('PASS migration 010 preserves mixed-asset payouts/refunds, rejects five previously invisible allocation defects, and rolls back cleanly');
+    }
     run(bin('psql'), [...psql, '-f', `supabase/migrations/${migration}`]);
   }
-  for (const test of ['ledger.sql', 'authorization.sql', 'invalid-intents.sql']) {
+  run(bin('psql'), [...psql, '-f', 'supabase/verification/finance-postflight.sql']);
+  console.log('PASS operator postflight in a PostgreSQL read-only transaction');
+  for (const test of ['ledger.sql', 'authorization.sql', 'invalid-intents.sql', 'custody-contracts.sql', 'pool-contracts.sql', 'admission-deadline.sql', 'receipt-integrity.sql', 'withdrawal-leases.sql', 'signed-wire.sql', 'battle-allocations.sql']) {
     run(bin('psql'), [...psql, '-f', `supabase/tests/${test}`]);
     console.log(`PASS ${test}`);
   }

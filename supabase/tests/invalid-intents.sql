@@ -57,6 +57,10 @@ select pg_temp.reject($q$select public.settle_battle('20000000-0000-4000-8000-00
 select public.settle_battle('20000000-0000-4000-8000-000000000001',array['00000000-0000-4000-8000-000000000001']::uuid[]);
 select pg_temp.reject($q$select public.settle_battle('20000000-0000-4000-8000-000000000001',null)$q$,'settlement_conflict');
 
+insert into finance.solana_custody(asset,genesis_hash,treasury,deposits_enabled,withdrawals_enabled)
+ values('SOL_DEVNET','EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG',repeat('4',44),true,true);
+insert into auth.identities(user_id,provider,provider_id)
+ values('00000000-0000-4000-8000-000000000001','web3','web3:solana:'||repeat('3',44));
 select public.record_sol_deposit(repeat('2',88),'SOL_DEVNET','00000000-0000-4000-8000-000000000001',repeat('3',44),repeat('4',44),1000,123);
 do $$ declare args text[] := array['repeat(''2'',88)', '''SOL_DEVNET''', '''00000000-0000-4000-8000-000000000001''', 'repeat(''3'',44)', 'repeat(''4'',44)', '1000', '123']; copy text[]; i integer;
 begin
@@ -74,8 +78,8 @@ select pg_temp.reject($q$select public.request_sol_withdrawal(null,'SOL_DEVNET',
 select pg_temp.reject($q$select public.request_sol_withdrawal(gen_random_uuid(),'SOL_DEVNET',repeat('3',44),0)$q$,'invalid_withdrawal');
 reset role;
 select pg_temp.reject($q$select public.save_signed_withdrawal('40000000-0000-4000-8000-000000000001',null,'signed',123)$q$,'invalid_signed_transaction');
-select public.save_signed_withdrawal('40000000-0000-4000-8000-000000000001',repeat('5',88),'signed',123);
-do $$ declare args text[] := array['''40000000-0000-4000-8000-000000000001''', 'repeat(''5'',88)', '''signed''', '123']; copy text[]; i integer;
+select public.save_signed_withdrawal('40000000-0000-4000-8000-000000000001',repeat('5',88),test_support.wire(repeat('5',88)),123);
+do $$ declare args text[] := array['''40000000-0000-4000-8000-000000000001''', 'repeat(''5'',88)', 'test_support.wire(repeat(''5'',88))', '123']; copy text[]; i integer;
 begin
   for i in 2..4 loop
     copy := args; copy[i] := 'NULL';

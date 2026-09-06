@@ -6,6 +6,8 @@ Date: 2026-09-05. Status: Recorded implementation. Owner: backend/security maint
 
 Use Supabase email PKCE and native Solana Web3 authentication. A connected wallet is not a session, and signing an authentication message is not a token transfer. Resolve private API identity with server validation, use `auth.uid()` for user-owned SQL operations, and derive wallet identity from verified provider identities rather than editable metadata or a demo profile.
 
+New Solana deposits and withdrawals additionally check the current provider key in `auth.identities` inside the financial transaction, with a share lock preventing an unlink from overtaking an accepted command. Historical deposits alone no longer authorize a new withdrawal. See [verification evidence](../evidence/g1-custody-contracts-2026-09-05.md).
+
 Keep finance tables private with RLS and revoked client access. Grant narrow public security-definer RPCs with an empty search path. Treat session-refresh proxy as transport, not authorization. Authenticated users can call granted RPCs without Next, so essential admission/ownership rules belong in those RPCs. Service-only operations are a separate trust boundary, not safe merely because they are hidden from navigation.
 
 ## Alternatives

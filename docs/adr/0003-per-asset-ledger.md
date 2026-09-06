@@ -8,7 +8,11 @@ Credits and SOL are not interchangeable amounts. Store CREDITS in whole units an
 
 Every financial operation posts equal debit/credit effects within one asset, preserving immutable transfer history and updating cached balances atomically. Non-clearing accounts cannot be negative. Clearing accounts represent credit issuance or external-chain offsets, not evidence of real backing.
 
+[Migration 007](../../supabase/migrations/202609050007_validate_financial_receipts.sql) additionally binds financial receipts to posting ownership and reconciles pool funding and withdrawal reservations. Admission uses wall-clock deadlines after lock waits; unreconciled pools block new funding, entry and terminal payout/refund commands. See [regression and upgrade evidence](../evidence/g1-receipt-integrity-2026-09-05.md).
+
 Use stable business keys and database locking. One user has one entry per battle; same-asset retries return the existing entry, not another debit. Deposits bind a unique signature to the recorded transfer fields. Settlement accepts identical final rankings on retry and rejects conflicting results. Not every lifecycle command is retry-idempotent: opening/locking twice can return a state error, and a retry of an old entry does not prove the battle is still open.
+
+[Migration 010](../../supabase/migrations/202609050010_reconcile_battle_allocations.sql) shares one allocation calculator across settlement, cancellation and receipt checks. It reconciles the exact ranking, required awards and every outgoing pool transfer, including fees and sponsor returns. Terminal pools reject further transfers; terminal retries revalidate integrity. Exact numeric integer quotients prevent division rounding before truncation at large amounts. The authenticated wallet response derives each entrant's prize/no-prize/refund and independent net gain/loss from existing immutable records. See [allocation evidence and recovery pathways](../evidence/g1-battle-allocations-2026-09-05.md).
 
 ## Alternatives
 

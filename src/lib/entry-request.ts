@@ -1,4 +1,5 @@
 import { assets, type Asset } from './money.ts';
+import { JsonBodyError, readBoundedJson } from './bounded-json.ts';
 
 export class EntryRequestError extends Error {
   readonly status: number;
@@ -8,38 +9,16 @@ export class EntryRequestError extends Error {
   }
 }
 
-// Bound bytes while reading, including chunked bodies and dishonest length headers.
 export async function readEntryAsset(request: Request): Promise<Asset> {
-  const limit = 512;
-  const mediaType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
-  if (mediaType !== 'application/json') throw new EntryRequestError('Send a JSON request.', 415);
-  const length = request.headers.get('content-length');
-  if (length !== null && (!/^\d+$/.test(length) || Number(length) > limit)) {
-    void request.body?.cancel().catch(() => {});
-    throw new EntryRequestError('Request too large.', 413);
-  }
-  if (!request.body) throw new EntryRequestError('Invalid entry request.', 400);
-  const reader = request.body.getReader();
-  const bytes = new Uint8Array(limit);
-  let size = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (value.byteLength > limit - size) {
-        void reader.cancel().catch(() => {});
-        throw new EntryRequestError('Request too large.', 413);
-      }
-      bytes.set(value, size);
-      size += value.byteLength;
-    }
-  } finally {
-    reader.releaseLock();
-  }
   let body: unknown;
   try {
-    body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, size)));
-  } catch {
+    body = await readBoundedJson(request, 512, AbortSignal.any([request.signal, AbortSignal.timeout(5000)]));
+  } catch (error) {
+    if (error instanceof JsonBodyError) {
+      if (error.reason === 'media_type') throw new EntryRequestError('Send a JSON request.', 415);
+      if (error.reason === 'too_large') throw new EntryRequestError('Request too large.', 413);
+      if (error.reason === 'aborted') throw new EntryRequestError('Entry request timed out. Try again.', 408);
+    }
     throw new EntryRequestError('Invalid entry request.', 400);
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)

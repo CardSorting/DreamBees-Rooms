@@ -6,8 +6,29 @@ create role service_role nologin bypassrls;
 grant usage on schema public to anon, authenticated, service_role;
 create schema auth;
 create table auth.users (id uuid primary key);
+create table auth.identities (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id),
+  provider text not null,
+  provider_id text not null,
+  identity_data jsonb,
+  unique(provider_id,provider)
+);
+revoke all on auth.identities from public,anon,authenticated,service_role;
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
 grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
+
+-- Storage-only fixtures: canonical one-signature envelopes with synthetic
+-- message bytes. Real Ed25519/intent verification lives in the JS tests.
+-- This schema exists ONLY in the disposable test cluster, never migrations.
+create schema test_support;
+grant usage on schema test_support to anon,authenticated,service_role;
+create function test_support.wire(p_signature text) returns text language sql immutable as $$
+  select case p_signature
+    when repeat('5',88) then 'AcuT9RPNV7cWxPNesIcEkUz/eIFkbgztwdtN3ub6c/hg2QEBgMxaZPSta3OngkGuK0hofycUR9wR9wR9wR9wR9wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+    when repeat('6',88) then 'Af548ljAraTcdjA2XKjFtaA/VqG9iZApMlIhVqC5EPZ5D0FB4P9w/jHYxlCRYtIZthqCnvDZWdMWdMWdMWdMWdMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+  end;
+$$;
