@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
+import { verifiedSolanaAddresses, maskSolanaAddress } from '../src/lib/solana-contract.ts';
 
 /**
  * Parimutuel Mathematical Distribution Model
@@ -381,3 +382,209 @@ test('self-healing recovery: cancelled withdrawal lease reverts wager to unclaim
   assert.equal(wager.claimStatus, 'unclaimed', 'Must revert to unclaimed on cancellation');
   assert.equal(wager.claimWithdrawalId, null, 'Lease reference must be cleared');
 });
+
+test('verified Solana identity requirement: SOL wagers bind to authenticated web3 identity', () => {
+  const identitiesDb = new Map([
+    ['user-verified-1', '8xPt7NaeW4YqM9K2qVxR1zT5dLe8uN3mB7kP989938Lq'],
+    ['user-verified-2', '2NbbF4Ybhub1gDa1zHcGr3jbq4mhE4vg9gh6bhroosCb']
+  ]);
+
+  function placePredictionWager(user, asset, side, amount) {
+    if (asset === 'SOL' || asset === 'SOL_DEVNET') {
+      const solAddress = identitiesDb.get(user.id);
+      if (!solAddress) {
+        throw new Error('unverified_wallet');
+      }
+      return {
+        id: `wager-${Math.random().toString(36).slice(2, 10)}`,
+        userId: user.id,
+        asset,
+        side,
+        amount,
+        solanaAddress: solAddress,
+        userAlias: `${solAddress.slice(0, 4)}...${solAddress.slice(-4)}`,
+        status: 'active',
+        claimStatus: 'unclaimed'
+      };
+    }
+    return {
+      id: `wager-${Math.random().toString(36).slice(2, 10)}`,
+      userId: user.id,
+      asset,
+      side,
+      amount,
+      solanaAddress: null,
+      userAlias: `Player #${createHash('sha256').update(`${user.id}dreambees_privacy_salt_v1`).digest('hex').slice(0, 6)}`,
+      status: 'active',
+      claimStatus: 'unclaimed'
+    };
+  }
+
+  // 1. Verified user placing SOL wager succeeds with identity and alias attached
+  const validSlip = placePredictionWager(
+    { id: 'user-verified-1' },
+    'SOL_DEVNET',
+    'A',
+    100_000_000n
+  );
+  assert.equal(validSlip.solanaAddress, '8xPt7NaeW4YqM9K2qVxR1zT5dLe8uN3mB7kP989938Lq');
+  assert.equal(validSlip.userAlias, '8xPt...38Lq');
+  assert.equal(validSlip.status, 'active');
+
+  // 2. Unverified user placing SOL wager fails closed
+  assert.throws(
+    () => placePredictionWager({ id: 'user-unverified-anonymous' }, 'SOL_DEVNET', 'A', 100_000_000n),
+    /unverified_wallet/
+  );
+
+  // 3. Placing CREDITS wager succeeds without required Solana identity
+  const creditSlip = placePredictionWager(
+    { id: 'user-unverified-anonymous' },
+    'CREDITS',
+    'B',
+    500n
+  );
+  assert.equal(creditSlip.solanaAddress, null);
+  assert.ok(creditSlip.userAlias.startsWith('Player #'));
+});
+
+test('immediate settlement waterfall: platform rake divides into 4 Phantom sub-pools with zero stranded balance', () => {
+  // Model parimutuel settlement followed immediately by distribute_platform_fees
+  const activeWagers = [
+    { id: 'w1', side: 'A', amount: 4_000_000_000n }, // 4 SOL
+    { id: 'w2', side: 'B', amount: 6_000_000_000n }, // 6 SOL (losers)
+  ];
+
+  const settlement = calculateParimutuelSettlement({
+    activeWagers,
+    winningSide: 'A',
+    feeBps: 250, // 2.5% fee
+    asset: 'SOL_DEVNET'
+  });
+
+  assert.equal(settlement.status, 'settled');
+  assert.equal(settlement.activeStaked, 10_000_000_000n);
+
+  // Total rake collected by market
+  const rake = settlement.rake;
+  assert.equal(rake, 250_000_000n); // 0.25 SOL
+
+  // Market balance before and after rake sweep
+  let marketAccountBalance = settlement.activeStaked;
+  marketAccountBalance -= settlement.totalPayout; // Winners paid
+  assert.equal(marketAccountBalance, rake);
+
+  marketAccountBalance -= rake; // Rake swept to fees:platform
+  // Strict zero-deficit assertion
+  assert.equal(marketAccountBalance, 0n, 'Market escrow balance must be drained to exactly 0');
+
+  // Distribute platform fees across 4 Phantom Hot Wallets
+  const waterfallPolicy = {
+    operatorBps: 5000, // 50%
+    creatorBps: 2500,  // 25%
+    computeBps: 1500,  // 15%
+    solvencyBps: 1000  // 10%
+  };
+
+  const operatorShare = (rake * BigInt(waterfallPolicy.operatorBps)) / 10000n;
+  const creatorShare = (rake * BigInt(waterfallPolicy.creatorBps)) / 10000n;
+  const computeShare = (rake * BigInt(waterfallPolicy.computeBps)) / 10000n;
+  const solvencyShare = rake - operatorShare - creatorShare - computeShare; // absorbs rounding dust
+
+  assert.equal(operatorShare, 125_000_000n); // 0.125 SOL -> Phantom 1 (2Nbb...osCb)
+  assert.equal(creatorShare, 62_500_000n);   // 0.0625 SOL -> Phantom 2 (5SZj...ukhZ9)
+  assert.equal(computeShare, 37_500_000n);   // 0.0375 SOL -> Phantom 3 (Hnkj...3pVS)
+  assert.equal(solvencyShare, 25_000_000n);  // 0.025 SOL -> Phantom 4 (FiDU...iGPb)
+
+  // Zero-sum invariant: 100% of collected rake is distributed, 0 stranded in fees:platform
+  assert.equal(operatorShare + creatorShare + computeShare + solvencyShare, rake);
+});
+
+test('zero-deficit pool verification: parimutuel market balance must be exactly 0 after winner/loser clearance', () => {
+  // Test irregular distribution that creates rounding remainder
+  const activeWagers = [
+    { id: 'w1', side: 'A', amount: 33_333_333n },
+    { id: 'w2', side: 'A', amount: 33_333_333n },
+    { id: 'w3', side: 'A', amount: 33_333_334n },
+    { id: 'w4', side: 'B', amount: 100_000_000n }, // loser
+  ];
+
+  const settlement = calculateParimutuelSettlement({
+    activeWagers,
+    winningSide: 'A',
+    feeBps: 250,
+  });
+
+  assert.equal(settlement.status, 'settled');
+  // Total payout + total rake (fee + dust) must exactly equal total staked
+  assert.equal(settlement.totalPayout + settlement.rake, settlement.activeStaked);
+
+  // Remaining in market after paying winners and sweeping rake
+  const remaining = settlement.activeStaked - settlement.totalPayout - settlement.rake;
+  assert.equal(remaining, 0n, 'Parimutuel pool must have zero deficit and zero stranded remainder');
+});
+
+test('on-chain provenance: wagers bind to latest verified deposit signature with masked public display', () => {
+  const depositHistory = [
+    { signature: '4uQeVj5tqViQh7yGeGceZrVpH8ykVUhpW3ndT9wPwb57g25xQJ3v67g8v7g8v7g8v7g8v7g8v7g8v7g8v7g8v7g8', asset: 'SOL_DEVNET', slot: 100n },
+    { signature: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d11111111111111111111111111111111111111111111', asset: 'SOL_DEVNET', slot: 200n }, // latest
+  ];
+
+  const latestSig = depositHistory.sort((a, b) => Number(b.slot - a.slot))[0].signature;
+  assert.equal(latestSig, '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d11111111111111111111111111111111111111111111');
+
+  // Wager record stores full signature privately
+  const wagerSlip = {
+    id: 'wager_prov_123',
+    userId: 'user_uuid_456',
+    depositSignature: latestSig,
+    solanaAddress: '2NbbF4Ybhub1gDa1zHcGr3jbq4mhE4vg9gh6bhroosCb'
+  };
+
+  assert.equal(wagerSlip.depositSignature, latestSig);
+
+  // Masked helper format for public displays
+  function maskDepositSignature(sig) {
+    if (!sig || sig.length < 12) return null;
+    return `${sig.slice(0, 6)}...${sig.slice(-6)}`;
+  }
+
+  const publicDisplaySig = maskDepositSignature(wagerSlip.depositSignature);
+  assert.equal(publicDisplaySig, '5eykt4...111111');
+  assert.equal(maskSolanaAddress(wagerSlip.solanaAddress), '2Nbb...osCb');
+});
+
+test('verifiedSolanaAddresses parses both web3 and solana provider identities robustly', () => {
+  const user = {
+    id: 'user-777',
+    identities: [
+      {
+        provider: 'web3',
+        user_id: 'user-777',
+        identity_data: { sub: 'web3:solana:2NbbF4Ybhub1gDa1zHcGr3jbq4mhE4vg9gh6bhroosCb' }
+      },
+      {
+        provider: 'solana',
+        user_id: 'user-777',
+        provider_id: 'solana:5SZjvCVDvLASGJCgc7EiK7KinEsJ9vsPwPU3j9bukhZ9'
+      },
+      {
+        provider: 'email',
+        user_id: 'user-777',
+        identity_data: { sub: 'test@example.com' }
+      },
+      {
+        provider: 'web3',
+        user_id: 'different-user',
+        identity_data: { sub: 'web3:solana:FiDUzjq8fUBfx3QKebgYXiDdYaovsPxeVawEpSK5iGPb' }
+      }
+    ]
+  };
+
+  const verified = verifiedSolanaAddresses(user);
+  assert.equal(verified.length, 2);
+  assert.ok(verified.includes('2NbbF4Ybhub1gDa1zHcGr3jbq4mhE4vg9gh6bhroosCb'));
+  assert.ok(verified.includes('5SZjvCVDvLASGJCgc7EiK7KinEsJ9vsPwPU3j9bukhZ9'));
+  assert.ok(!verified.includes('FiDUzjq8fUBfx3QKebgYXiDdYaovsPxeVawEpSK5iGPb'), 'Wrong user ID must be rejected');
+});
+

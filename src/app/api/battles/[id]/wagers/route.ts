@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { createClient } from '@/utils/supabase/server';
 import { AccountSessionError, requireAccount } from '@/lib/account-session';
 import { readBoundedJson } from '@/lib/bounded-json';
+import { verifiedSolanaAddresses } from '@/lib/solana-contract';
 
 export async function POST(
   request: Request,
@@ -23,7 +24,7 @@ export async function POST(
   try {
     const cookieStore = await cookies();
     const supabase = createClient(cookieStore);
-    await requireAccount(supabase.auth);
+    const user = await requireAccount(supabase.auth);
 
     const body = await readBoundedJson(request, 4096, AbortSignal.timeout(5000));
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -40,6 +41,13 @@ export async function POST(
     const asset = typeof rawAsset === 'string' ? rawAsset : 'CREDITS';
     if (!['CREDITS', 'SOL_DEVNET', 'SOL'].includes(asset)) {
       return reply('Invalid wager asset. Must be CREDITS, SOL_DEVNET, or SOL.', 400);
+    }
+
+    if (['SOL_DEVNET', 'SOL'].includes(asset)) {
+      const solanaAddresses = verifiedSolanaAddresses(user);
+      if (solanaAddresses.length === 0) {
+        return reply('A verified Solana wallet is required to place SOL prediction wagers.', 403);
+      }
     }
 
     if (typeof amount !== 'number' || !Number.isInteger(amount) || amount <= 0 || amount > Number.MAX_SAFE_INTEGER) {
@@ -68,6 +76,9 @@ export async function POST(
 
     if (error) {
       const msg = error.message || '';
+      if (msg.includes('unverified_wallet')) {
+        return reply('A verified Solana wallet identity is required to place SOL prediction wagers.', 403);
+      }
       if (msg.includes('insufficient_funds') || msg.includes('balance') || msg.includes('violates check constraint') || msg.includes('negative')) {
         return reply('Insufficient balance to place this prediction wager.', 409);
       }
@@ -148,7 +159,7 @@ export async function GET(
     let { data: recentWagers, error: wagerError } = await supabase
       .schema('finance')
       .from('v_public_prediction_wagers')
-      .select('wager_id, battle_id, asset, target_side, amount, locked_odds, quadratic_influence, contributor_alias, status, payout_amount, claim_status, claim_signature, created_at')
+      .select('wager_id, battle_id, asset, target_side, amount, locked_odds, quadratic_influence, contributor_alias, contributor_wallet, deposit_signature_masked, status, payout_amount, claim_status, claim_signature, created_at')
       .eq('battle_id', id)
       .order('created_at', { ascending: false })
       .limit(25);
@@ -156,7 +167,7 @@ export async function GET(
     if (wagerError && wagerError.message?.includes('schema "finance" does not exist')) {
       const fallback = await supabase
         .from('v_public_prediction_wagers')
-        .select('wager_id, battle_id, asset, target_side, amount, locked_odds, quadratic_influence, contributor_alias, status, payout_amount, claim_status, claim_signature, created_at')
+        .select('wager_id, battle_id, asset, target_side, amount, locked_odds, quadratic_influence, contributor_alias, contributor_wallet, deposit_signature_masked, status, payout_amount, claim_status, claim_signature, created_at')
         .eq('battle_id', id)
         .order('created_at', { ascending: false })
         .limit(25);
@@ -169,7 +180,7 @@ export async function GET(
       const { data: myData } = await supabase
         .schema('finance')
         .from('prediction_wagers')
-        .select('id, battle_id, asset, target_side, amount, locked_odds, quadratic_influence, status, payout_amount, claim_status, claim_withdrawal_id, claim_signature, claim_destination, created_at, settled_at, claimed_at')
+        .select('id, battle_id, asset, target_side, amount, locked_odds, quadratic_influence, status, payout_amount, claim_status, claim_withdrawal_id, claim_signature, claim_destination, user_alias, solana_address, deposit_signature, created_at, settled_at, claimed_at')
         .eq('battle_id', id)
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });

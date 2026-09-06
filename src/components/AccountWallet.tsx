@@ -43,6 +43,7 @@ interface OnChainWithdrawal {
   created_at: string;
 }
 
+
 function Receipt({ receipt: r }: { receipt: EntryReceipt }) {
   return <li><details className={styles.receipt}>
     <summary>
@@ -96,6 +97,7 @@ export function AccountWallet() {
   const [withdrawAddress, setWithdrawAddress] = useState('');
   const [withdrawStatus, setWithdrawStatus] = useState<'idle' | 'busy' | 'success' | 'error'>('idle');
   const [withdrawMsg, setWithdrawMsg] = useState('');
+
 
   // Detect installed wallets
   const [wallets, setWallets] = useState<{ name: string; provider: unknown }[]>([]);
@@ -340,6 +342,8 @@ export function AccountWallet() {
         </div>
 
         <p className={styles.intro}>SOL shown here is your app balance, backed by our segregated treasury. Credits cannot be withdrawn as SOL.</p>
+
+
       </section>
 
       {/* On-Chain Deposits & Withdrawals History */}

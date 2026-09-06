@@ -27,17 +27,32 @@ export function isSolanaAsset(value: unknown): value is SolanaAsset {
   return value === 'SOL' || value === 'SOL_DEVNET';
 }
 
-type Identity = { provider?: unknown; user_id?: unknown; identity_data?: { sub?: unknown } };
+type Identity = {
+  provider?: unknown;
+  user_id?: unknown;
+  identity_data?: { sub?: unknown };
+  provider_id?: unknown;
+};
 
 // Only pass identities returned by server-validated Supabase Auth. Neither
 // user_metadata nor an injected wallet's publicKey establishes ownership.
 export function verifiedSolanaAddresses(user: { id: string; identities?: Identity[] }): string[] {
   const addresses = (user.identities ?? []).flatMap(identity => {
-    if (identity.provider !== 'web3' || identity.user_id !== user.id) return [];
-    const subject = identity.identity_data?.sub;
-    if (typeof subject !== 'string' || !subject.startsWith('web3:solana:')) return [];
-    const address = subject.slice('web3:solana:'.length);
-    return isSolanaBase58(address, 32) ? [address] : [];
+    if (identity.user_id !== user.id) return [];
+    if (identity.provider !== 'web3' && identity.provider !== 'solana') return [];
+
+    const raw = typeof identity.identity_data?.sub === 'string'
+      ? identity.identity_data.sub
+      : (typeof identity.provider_id === 'string' ? identity.provider_id : '');
+
+    const cleaned = raw.replace(/^web3:solana:/, '').replace(/^solana:/, '');
+    return isSolanaBase58(cleaned, 32) ? [cleaned] : [];
   });
   return [...new Set(addresses)];
 }
+
+export function maskSolanaAddress(address: unknown): string {
+  if (typeof address !== 'string' || !isSolanaBase58(address, 32)) return 'Anonymous';
+  return `${address.slice(0, 4)}...${address.slice(-4)}`;
+}
+

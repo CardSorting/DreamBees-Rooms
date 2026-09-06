@@ -100,6 +100,21 @@ async function main() {
     config = legacyConfig;
   }
 
+  if (config.operator_destination) policyEngine.registerOperatorDestination(config.operator_destination);
+  if (config.creator_destination) policyEngine.registerOperatorDestination(config.creator_destination);
+  if (config.compute_destination) policyEngine.registerOperatorDestination(config.compute_destination);
+  if (config.insurance_destination) policyEngine.registerOperatorDestination(config.insurance_destination);
+
+  try {
+    const { data: metrics } = await client.schema('finance').rpc('get_protocol_fee_metrics', { p_asset: asset });
+    if (metrics?.wallets) {
+      if (metrics.wallets.operator) policyEngine.registerOperatorDestination(metrics.wallets.operator);
+      if (metrics.wallets.creator) policyEngine.registerOperatorDestination(metrics.wallets.creator);
+      if (metrics.wallets.compute) policyEngine.registerOperatorDestination(metrics.wallets.compute);
+      if (metrics.wallets.insurance) policyEngine.registerOperatorDestination(metrics.wallets.insurance);
+    }
+  } catch {}
+
   if (!config.processing_enabled) {
     console.log(JSON.stringify({ status: 'idle', reason: 'processing_disabled', asset }));
     return;
@@ -142,6 +157,7 @@ async function main() {
         destination: claim.address,
         amountLamports: BigInt(claim.amount),
         feeLamports: 5_000n,
+        isSweep: Boolean(claim.is_sweep),
       });
 
       // Fetch verified blockhash from both witnesses

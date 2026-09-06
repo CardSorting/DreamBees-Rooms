@@ -3,6 +3,8 @@ export interface PolicyLimits {
   maxHourlyLamports: bigint;
   maxDailyLamports: bigint;
   maxFeeLamports: bigint;
+  maxPerSweepLamports: bigint;
+  operatorDestinations: Set<string>;
 }
 
 export interface WithdrawalIntent {
@@ -11,6 +13,7 @@ export interface WithdrawalIntent {
   destination: string;
   amountLamports: bigint;
   feeLamports: bigint;
+  isSweep?: boolean;
 }
 
 export interface SpendRecord {
@@ -42,7 +45,13 @@ export class SignerPolicyEngine {
       maxHourlyLamports: limits?.maxHourlyLamports ?? 25_000_000_000n, // 25 SOL
       maxDailyLamports: limits?.maxDailyLamports ?? 100_000_000_000n, // 100 SOL
       maxFeeLamports: limits?.maxFeeLamports ?? 5_000n, // 5,000 lamports standard native fee
+      maxPerSweepLamports: limits?.maxPerSweepLamports ?? 50_000_000_000n, // 50 SOL for institutional sweep
+      operatorDestinations: limits?.operatorDestinations ?? new Set<string>(),
     };
+  }
+
+  public registerOperatorDestination(dest: string) {
+    this.limits.operatorDestinations.add(dest);
   }
 
   public tripCircuitBreaker(reason: string) {
@@ -72,14 +81,22 @@ export class SignerPolicyEngine {
       throw new PolicyBreachError('self_transfer', 'Destination cannot be the treasury address');
     }
 
-    // 2. Per-transaction cap
+    // If marked as an institutional sweep, verify against operator destinations if any are configured
+    if (intent.isSweep && this.limits.operatorDestinations.size > 0) {
+      if (!this.limits.operatorDestinations.has(intent.destination)) {
+        throw new PolicyBreachError('unauthorized_sweep_destination', `Sweep destination ${intent.destination} is not in operator whitelist`);
+      }
+    }
+
+    // 2. Per-transaction cap (sweeps have higher ceiling)
+    const cap = intent.isSweep ? this.limits.maxPerSweepLamports : this.limits.maxPerTransactionLamports;
     if (intent.amountLamports <= 0n) {
       throw new PolicyBreachError('invalid_amount', 'Withdrawal amount must be strictly positive');
     }
-    if (intent.amountLamports > this.limits.maxPerTransactionLamports) {
+    if (intent.amountLamports > cap) {
       throw new PolicyBreachError(
         'per_transaction_cap_exceeded',
-        `Amount ${intent.amountLamports} exceeds cap of ${this.limits.maxPerTransactionLamports}`
+        `Amount ${intent.amountLamports} exceeds cap of ${cap}`
       );
     }
 

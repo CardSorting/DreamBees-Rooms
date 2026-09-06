@@ -82,7 +82,7 @@ export interface ActiveAudienceBet {
   potentialPayout: number;
   voteInfluence: number;
   placedAt: number;
-  status: 'active' | 'won' | 'lost';
+  status: 'active' | 'won' | 'lost' | 'refunded' | 'cancelled';
   wagerId?: string;
   claimStatus?: 'unclaimed' | 'claiming' | 'claimed' | 'forfeited' | 'refunded';
   claimWithdrawalId?: string;
@@ -1009,6 +1009,12 @@ export class BattleRoyaleManager {
           const data = await res.json();
           if (this.activeAudienceBet && data.wagerId) {
             this.activeAudienceBet.wagerId = data.wagerId;
+          }
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          this.pushCasterCommentary('Nova', `⚠️ PREDICTION REJECTED: ${errData.error || 'Check wallet balance & Web3 connection'}`);
+          if (this.activeAudienceBet) {
+            this.activeAudienceBet.status = 'cancelled';
           }
         }
       }).catch(() => {
