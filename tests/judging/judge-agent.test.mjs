@@ -316,3 +316,86 @@ test('Invisibility verification: JudgeAgent contains zero DOM or UI attribution 
     }
   }
 });
+
+test('JudgeAgent enforces 180s (3-minute) shot clock sparring protection and judge stoppage', () => {
+  const agent = new JudgeAgent();
+  const totalDuration = 180; // 3 minutes
+
+  // Opening sparring window (e.g. 15s elapsed, timeLeft = 165): TKO must be blocked
+  const earlyAttempt = agent.canTriggerTko(90, 10, 165, totalDuration);
+  assert.equal(earlyAttempt, false, 'Early TKO must be blocked during opening sparring window of 180s round');
+
+  // At 50s elapsed (timeLeft = 130, progress = 27% > 20%) with decisive lead: permitted!
+  const decisiveStoppage = agent.canTriggerTko(85, 15, 130, totalDuration);
+  assert.equal(decisiveStoppage, true, 'Judge stoppage should be permitted when decisive margin is held after sparring window');
+
+  // Test shouldJudgeCallStoppage helper
+  assert.equal(agent.shouldJudgeCallStoppage(85, 15, 130, totalDuration), true);
+  assert.equal(agent.shouldJudgeCallStoppage(55, 45, 130, totalDuration), false);
+});
+
+test('JudgeAgent autonomous consensus convergence stoppage correctly detects insurmountable deficit', () => {
+  const agent = new JudgeAgent();
+  const totalDuration = 180;
+
+  // 1. In opening sparring window (e.g. 20s elapsed, timeLeft = 160): must NOT call consensus stoppage
+  const earlyCheck = agent.shouldTriggerConsensusStoppage(100, 20, 160, totalDuration);
+  assert.equal(earlyCheck, false, 'Consensus stoppage must be blocked during opening sparring grace window');
+
+  // 2. Late match (e.g. timeLeft = 30s) with insurmountable deficit (120 vs 30): MUST trigger stoppage!
+  const lateInsurmountable = agent.shouldTriggerConsensusStoppage(120, 30, 30, totalDuration);
+  assert.equal(lateInsurmountable, true, 'Consensus stoppage should trigger when trailing contender cannot mathematically catch up');
+
+  // 3. Close match in final stretch (80 vs 75, timeLeft = 30): must NOT trigger stoppage!
+  const closeMatch = agent.shouldTriggerConsensusStoppage(80, 75, 30, totalDuration);
+  assert.equal(closeMatch, false, 'Consensus stoppage must never trigger on a close contest');
+});
+
+test('JudgeAgent classifies decision margins into Unanimous vs Split decisions', () => {
+  const agent = new JudgeAgent();
+
+  // Decisive composite difference >= 12 or lead vote share >= 58% => Unanimous
+  const unanimousResult1 = agent.classifyDecisionMargin(115, 95, 65, 35);
+  assert.equal(unanimousResult1, 'unanimous', 'Decisive margin must classify as unanimous');
+
+  const unanimousResult2 = agent.classifyDecisionMargin(102, 98, 60, 40); // 60% lead share
+  assert.equal(unanimousResult2, 'unanimous', 'Lead vote share >= 58% must classify as unanimous');
+
+  // Razor-thin margin (delta < 12 and vote share within 50-57%) => Split decision
+  const splitResult = agent.classifyDecisionMargin(103, 100, 52, 48);
+  assert.equal(splitResult, 'split', 'Narrow margin within 50-57% must classify as split decision');
+});
+
+test('JudgeAgent calculateJudgeScorecards generates 10-Point Must official panel scorecards', () => {
+  const agent = new JudgeAgent();
+
+  // Scenario 1: Unanimous victory (A leads on votes, aesthetics, and composite)
+  // votes: 70 vs 40, aes: 95 vs 80, composite: 117 vs 80
+  const unanimousCard = agent.calculateJudgeScorecards(70, 40, 95, 80, 117, 80);
+  assert.equal(unanimousCard.verdict, 'unanimous');
+  assert.equal(unanimousCard.judgeApex.winnerSide, 'A');
+  assert.equal(unanimousCard.judgeNova.winnerSide, 'A');
+  assert.equal(unanimousCard.judgePulse.winnerSide, 'A');
+  assert.equal(unanimousCard.judgeApex.scoreA, 10);
+  assert.equal(unanimousCard.judgeApex.scoreB, 8); // Dominant votes: 10-8
+  assert.equal(unanimousCard.judgeNova.scoreA, 10);
+  assert.equal(unanimousCard.judgeNova.scoreB, 8); // Aesthetic diff >= 12: 10-8
+  assert.equal(unanimousCard.judgePulse.scoreA, 10);
+  assert.equal(unanimousCard.judgePulse.scoreB, 8); // Composite diff >= 25: 10-8
+  assert.equal(unanimousCard.totalScoreA, 30);
+  assert.equal(unanimousCard.totalScoreB, 24);
+
+  // Scenario 2: Split Decision (A leads votes, but B leads aesthetics and composite is close)
+  // votes: 65 vs 55 (Apex -> A), aes: 78 vs 88 (Nova -> B), composite: 102 vs 100 (Pulse -> A)
+  const splitCard = agent.calculateJudgeScorecards(65, 55, 78, 88, 102, 100);
+  assert.equal(splitCard.verdict, 'split');
+  assert.equal(splitCard.judgeApex.winnerSide, 'A');
+  assert.equal(splitCard.judgeNova.winnerSide, 'B');
+  assert.equal(splitCard.judgePulse.winnerSide, 'A');
+  assert.equal(splitCard.totalScoreA, 29); // 10 + 9 + 10
+  assert.equal(splitCard.totalScoreB, 28); // 9 + 10 + 9
+  assert.ok(splitCard.totalScoreA > splitCard.totalScoreB, 'A edges out on total points (2-1 split)');
+});
+
+
+

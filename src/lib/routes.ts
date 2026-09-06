@@ -12,12 +12,11 @@ export interface RoomQueryParams {
 
 export interface TournamentQueryParams {
   tab?: 'clash' | 'bracket' | 'predictions' | 'standings' | 'leaderboard' | 'career' | string;
-  speed?: 'blitz' | 'rapid' | 'standard' | string;
   match?: string;
   modal?: string;
   room?: string;
   opponent?: string;
-  role?: 'audience' | 'challenger' | string;
+  role?: 'audience' | 'challenger' | 'judge' | string;
 }
 
 export interface DerivativesQueryParams {
@@ -88,8 +87,9 @@ export function buildQueryString(params: Record<string, any> = {}): string {
 
   for (const key of sortedKeys) {
     const val = params[key];
-    // Omit undefined, null, empty string, and redundant defaults
+    // Omit undefined, null, empty string, redundant defaults, and deprecated speed
     if (val === undefined || val === null || val === '') continue;
+    if (key === 'speed') continue;
     if (key === 'filter' && val === 'all') continue;
     if (key === 'sort' && val === 'incoming') continue;
     if (key === 'tab' && val === 'all') continue;

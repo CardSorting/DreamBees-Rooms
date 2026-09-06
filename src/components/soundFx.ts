@@ -599,5 +599,90 @@ export const SoundFx = {
     } catch (_e) {
       // Audio fallback
     }
+  },
+
+  // Authentic hardwood judicial gavel strike with acoustic sound block resonance
+  playGavelKnock(): void {
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      // Double strike: Primary impact followed by immediate bounce resonance
+      const strikes = [
+        { timeOffset: 0, freq: 240, endFreq: 120, gainVal: 0.18, dur: 0.14 },
+        { timeOffset: 0.09, freq: 210, endFreq: 110, gainVal: 0.12, dur: 0.12 }
+      ];
+
+      strikes.forEach(s => {
+        const strikeTime = now + s.timeOffset;
+
+        // Fundamental wood resonance
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(s.freq, strikeTime);
+        osc.frequency.exponentialRampToValueAtTime(s.endFreq, strikeTime + s.dur);
+
+        gain.gain.setValueAtTime(0.001, strikeTime);
+        gain.gain.exponentialRampToValueAtTime(s.gainVal, strikeTime + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, strikeTime + s.dur);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(strikeTime);
+        osc.stop(strikeTime + s.dur + 0.01);
+
+        // Acoustic wood block click transient
+        const clickOsc = ctx.createOscillator();
+        const clickGain = ctx.createGain();
+        clickOsc.type = 'sine';
+        clickOsc.frequency.setValueAtTime(860, strikeTime);
+        clickOsc.frequency.exponentialRampToValueAtTime(320, strikeTime + 0.025);
+
+        clickGain.gain.setValueAtTime(0.08, strikeTime);
+        clickGain.gain.exponentialRampToValueAtTime(0.0001, strikeTime + 0.025);
+
+        clickOsc.connect(clickGain);
+        clickGain.connect(ctx.destination);
+
+        clickOsc.start(strikeTime);
+        clickOsc.stop(strikeTime + 0.03);
+      });
+    } catch (_e) {
+      // Audio fallback
+    }
+  },
+
+  // Combat sports ringside timekeeper's 10-second warning wooden clapper (3 rapid wood clacks)
+  playTenSecondClapper(): void {
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      // 3 rhythmic clacks at 0.08s intervals
+      [0, 0.09, 0.18].forEach(offset => {
+        const t = now + offset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(740, t);
+        osc.frequency.exponentialRampToValueAtTime(360, t + 0.035);
+
+        gain.gain.setValueAtTime(0.07, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(t);
+        osc.stop(t + 0.045);
+      });
+    } catch (_e) {
+      // Audio fallback
+    }
   }
 };

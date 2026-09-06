@@ -14,7 +14,7 @@ import { IEventBus, Room, Artwork, Author } from '../types/index';
 import { PrestigeManager, PRESTIGE_TIERS } from './prestigeManager';
 import { ROUTES } from '../lib/routes';
 import { navigateTo, updateSearchParam } from '../lib/navigation';
-import { JudgeAgent } from '../lib/judging/judge-agent.ts';
+import { JudgeAgent, PanelScorecardResult } from '../lib/judging/judge-agent.ts';
 
 export interface BattleChallenger {
   id: string;
@@ -52,7 +52,10 @@ export interface BattleMatch {
   winner: BattleChallenger | null;
   loser: BattleChallenger | null;
   status?: 'upcoming' | 'live' | 'completed';
-  resolutionType?: 'tko' | 'buzzer' | 'suddendeath';
+  resolutionType?: 'tko' | 'buzzer' | 'suddendeath' | 'gavel' | 'consensus' | 'unanimous' | 'split';
+  roundDurationSeconds?: number;
+  officialStoppageTime?: string;
+  panelScorecard?: PanelScorecardResult;
   finalScore?: string;
 }
 
@@ -86,6 +89,10 @@ export interface ActiveAudienceBet {
   claimSignature?: string;
 }
 
+export const MAX_ROUND_DURATION_SECONDS = 180; // Hard ceiling: 3 minutes maximum per round
+export const MIN_SPARRING_WINDOW_SECONDS = 25; // Mandatory opening sparring grace period
+export const SUDDEN_DEATH_DURATION_SECONDS = 15; // High-voltage 15-second overtime sprint
+
 export class BattleRoyaleManager {
   eventBus: IEventBus;
   prestigeManager: PrestigeManager;
@@ -94,7 +101,8 @@ export class BattleRoyaleManager {
 
   participantsCap: number;
   activeTab: string; // 'clash' | 'bracket' | 'predictions' | 'standings'
-  roundSpeed: string; // 'blitz' (5s) | 'rapid' (8s) | 'standard' (12s)
+  roundSpeed: string = 'standard'; // Retained for backwards compatibility; rounds are strictly up to 3m governed by Judge
+  maxRoundDuration: number = MAX_ROUND_DURATION_SECONDS;
   activeRoundKey: 'quarterFinals' | 'semiFinals' | 'grandFinal';
   activeMatchIndex: number;
   timeLeft: number;
@@ -111,7 +119,10 @@ export class BattleRoyaleManager {
   matchResolutionData: null | {
     winner: BattleChallenger;
     loser: BattleChallenger;
-    type: 'tko' | 'buzzer' | 'suddendeath';
+    type: 'tko' | 'buzzer' | 'suddendeath' | 'gavel' | 'consensus' | 'unanimous' | 'split';
+    roundDurationSeconds?: number;
+    officialStoppageTime?: string;
+    panelScorecard?: PanelScorecardResult;
     votesA: number;
     votesB: number;
     aestheticA: number;
@@ -137,6 +148,10 @@ export class BattleRoyaleManager {
   overdriveB: number = 0;
   subTickInterval: any = null;
   private judgeAgent: JudgeAgent = new JudgeAgent();
+  gavelArmedAnnounced: boolean = false;
+  gavelCountdownSeconds: number | null = null;
+  gavelCountdownTimer: any = null;
+  isHypeFrenzy: boolean = false;
 
   // Esports Multi-Caster Studio & Streaming Feed State
   activeSpeaker: string; // 'Apex' | 'Nova'
@@ -162,7 +177,10 @@ export class BattleRoyaleManager {
     scoreUser: number;
     scoreOpponent: number;
     userWon: boolean;
-    resolutionType: 'tko' | 'suddendeath' | 'buzzer';
+    resolutionType: 'tko' | 'suddendeath' | 'buzzer' | 'gavel' | 'consensus' | 'unanimous' | 'split';
+    roundDurationSeconds?: number;
+    officialStoppageTime?: string;
+    panelScorecard?: PanelScorecardResult;
     eloDelta: any;
     repEarned: number;
     contenderA?: {
@@ -214,10 +232,10 @@ export class BattleRoyaleManager {
 
     this.participantsCap = 8;
     this.activeTab = 'clash';
-    this.roundSpeed = 'blitz';
+    this.roundSpeed = 'standard';
     this.activeRoundKey = 'quarterFinals';
     this.activeMatchIndex = 0;
-    this.timeLeft = 5;
+    this.timeLeft = MAX_ROUND_DURATION_SECONDS;
     this.timerInterval = null;
 
     // High Velocity Combo & Nitro State
@@ -231,7 +249,7 @@ export class BattleRoyaleManager {
     // Esports Multi-Caster Studio & Streaming Feed State
     this.activeSpeaker = 'Apex';
     this.crowdHypeLevel = 92;
-    this.currentCasterQuote = 'HIGH VELOCITY BLITZ ARENA ACTIVATED! Mash votes to trigger Combo Multipliers!';
+    this.currentCasterQuote = 'JUDGE-CONTROLLED ARENA ACTIVATED! 3-minute shot clock running — Judge holds the gavel!';
     this.casterFeed = [
       { speaker: 'Apex', tagClass: 'tag-apex', text: 'DREAMBEES WORLD INVITATIONAL is LIVE! Single elimination tournament underway!', time: 'LIVE' },
       { speaker: 'Nova', tagClass: 'tag-nova', text: 'Challengers seeded with top latent loadouts! Watch the odds dynamic!', time: 'LIVE' },
@@ -534,10 +552,15 @@ export class BattleRoyaleManager {
     return null;
   }
 
+  formatTimer(seconds: number): string {
+    const safeSecs = Math.max(0, Math.floor(seconds));
+    const mins = Math.floor(safeSecs / 60);
+    const secs = safeSecs % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  }
+
   getSpeedDuration(): number {
-    if (this.roundSpeed === 'blitz') return 5;
-    if (this.roundSpeed === 'rapid') return 8;
-    return 12;
+    return MAX_ROUND_DURATION_SECONDS;
   }
 
   getCurrentMatch(): BattleMatch | undefined {
@@ -554,13 +577,20 @@ export class BattleRoyaleManager {
       clearInterval(this.subTickInterval);
       this.subTickInterval = null;
     }
-    this.timeLeft = this.getSpeedDuration();
+    this.timeLeft = MAX_ROUND_DURATION_SECONDS;
     this.comboCount = 0;
     this.activePrediction = null;
     this.isSuddenDeath = false;
     this.matchPhase = 'active';
     this.overdriveA = 0;
     this.overdriveB = 0;
+    this.gavelArmedAnnounced = false;
+    if (this.gavelCountdownTimer) {
+      clearInterval(this.gavelCountdownTimer);
+      this.gavelCountdownTimer = null;
+    }
+    this.gavelCountdownSeconds = null;
+    this.isHypeFrenzy = false;
     this.judgeAgent.resetMatchState();
 
     // Reset Audience Sportsbook & Quadratic Influence for new match
@@ -577,7 +607,7 @@ export class BattleRoyaleManager {
       this.eventBus.emit('match-start', { match, roundKey: this.activeRoundKey, matchIdx: this.activeMatchIndex });
 
       if (match.playerA && match.playerB) {
-        this.pushCasterCommentary('Apex', `${match.label} [${this.roundSpeed.toUpperCase()} SPEED] is LIVE in Room #${match.roomId || 'mainstream'}! ${match.playerA.name} vs ${match.playerB.name}!`);
+        this.pushCasterCommentary('Apex', `${match.label} is LIVE in Room #${match.roomId || 'mainstream'}! ${match.playerA.name} vs ${match.playerB.name}! (3m Shot Clock • Judge Controlled)`);
         setTimeout(() => {
           if (this.timeLeft > 1 && match.playerA && match.playerB && (this.matchPhase === 'active' || this.matchPhase === 'domination')) {
             this.pushCasterCommentary('Nova', `Examine ${match.playerA.name.split(' ')[0]}'s latent loadout vs ${match.playerB.name.split(' ')[0]} - this prompt battle is fierce!`);
@@ -597,7 +627,7 @@ export class BattleRoyaleManager {
         const mult = this.isSuddenDeath ? 2 : 1;
 
         // Continuous Fluid Micro-Vote Stream (4 ticks/sec) modulated by Headless Judge Agent
-        const totalDuration = this.getSpeedDuration();
+        const totalDuration = MAX_ROUND_DURATION_SECONDS;
         const microVote = this.judgeAgent.getBalancedMicroVote(
           cur.votesA,
           cur.votesB,
@@ -693,6 +723,16 @@ export class BattleRoyaleManager {
           }
           return;
         }
+
+        // Check for Autonomous Consensus Convergence Stoppage
+        if (this.judgeAgent.shouldTriggerConsensusStoppage(cur.votesA, cur.votesB, this.timeLeft, MAX_ROUND_DURATION_SECONDS)) {
+          if (this.subTickInterval) {
+            clearInterval(this.subTickInterval);
+            this.subTickInterval = null;
+          }
+          this.resolveMatchWinner('consensus');
+          return;
+        }
       }
 
       // Decrement Second Counter every 4 sub-ticks (1000ms)
@@ -700,11 +740,46 @@ export class BattleRoyaleManager {
         this.timeLeft--;
         this.crowdHypeLevel = Math.min(100, this.crowdHypeLevel + 1);
 
-        if (this.timeLeft === 3 && !this.isSuddenDeath) {
-          this.pushCasterCommentary('Apex', 'FINAL 3 SECONDS! Reactor at critical mass! MASH TO THE BUZZER!');
+        const elapsed = MAX_ROUND_DURATION_SECONDS - this.timeLeft;
+        if (elapsed === MIN_SPARRING_WINDOW_SECONDS && !this.gavelArmedAnnounced) {
+          this.gavelArmedAnnounced = true;
+          SoundFx.playOverclock();
+          this.pushCasterCommentary('Apex', '⚖️ GAVEL ARMED: Opening sparring concluded! Presiding Judge may now call time at any moment up to 3:00.');
         }
 
-        if (this.timeLeft <= 3 && cur && Math.abs(cur.votesA - cur.votesB) <= 6 && this.highOctaneFx && this.highOctaneFx.canvas) {
+        // TikTok Live PK Battle: 20-second Hype Frenzy Speed Window (at halfway 90s mark)
+        if (this.timeLeft === 90 && !this.isSuddenDeath && !this.isHypeFrenzy) {
+          this.isHypeFrenzy = true;
+          SoundFx.playOverclock();
+          this.pushCasterCommentary('Apex', '⚡ HYPE FRENZY ACTIVATED! 20-second Speed Window — All taps generate 1.5x Combo Energy!');
+        } else if (this.timeLeft === 70 && this.isHypeFrenzy) {
+          this.isHypeFrenzy = false;
+          this.pushCasterCommentary('Nova', 'Speed Window closed! Resuming standard deliberation pace.');
+        }
+
+        if (this.timeLeft === 20 && !this.isSuddenDeath) {
+          this.pushCasterCommentary('Apex', 'FINAL 20 SECONDS! Shot clock running down — Judge ruling imminent! MASH TO THE BUZZER!');
+        }
+
+        // TikTok Live PK Battle: Comeback Snipe Alert in final 30 seconds if close deficit
+        if (this.timeLeft === 30 && cur && Math.abs(cur.votesA - cur.votesB) <= 14 && !this.isSuddenDeath) {
+          SoundFx.playOverclock();
+          this.pushCasterCommentary('Nova', '⚡ COMEBACK SNIPE WINDOW ACTIVE! Underdog within striking distance — Tap boost active!');
+        }
+
+        // Combat Sports Official Timekeeper's 10-Second Clapper Warning (Boxing / MMA standard)
+        if (this.timeLeft === 10 && !this.isSuddenDeath) {
+          SoundFx.playTenSecondClapper();
+          this.pushCasterCommentary('Apex', '⏱️ 10-SECOND TIMEKEEPER WARNING! Ringside clappers strike — Final flurry countdown!');
+          this.triggerStoppageScreenFlash();
+        }
+
+        // Ticking audio in final 5 seconds
+        if (this.timeLeft <= 5 && this.timeLeft > 0 && !this.isSuddenDeath) {
+          SoundFx.playPop();
+        }
+
+        if (this.timeLeft <= 20 && cur && Math.abs(cur.votesA - cur.votesB) <= 8 && this.highOctaneFx && this.highOctaneFx.canvas) {
           const w = this.highOctaneFx.canvas.width;
           const h = this.highOctaneFx.canvas.height;
           this.highOctaneFx.emitLightningArc(w * 0.25, h * 0.4, w * 0.75, h * 0.4, '#fbbf24');
@@ -759,6 +834,12 @@ export class BattleRoyaleManager {
     if (this.isSuddenDeath) {
       votePower *= 2;
       labelText = `⚡ 2X ${labelText}`;
+    } else if (this.gavelCountdownSeconds !== null) {
+      votePower = Math.round(votePower * 1.5);
+      labelText = `⚖️ FINAL FLURRY 1.5X ${labelText}`;
+    } else if (this.isHypeFrenzy) {
+      votePower = Math.round(votePower * 1.5);
+      labelText = `🔥 SPEED CHALLENGE 1.5X ${labelText}`;
     }
 
     votePower = this.judgeAgent.getAdjustedManualVote(
@@ -1080,7 +1161,7 @@ export class BattleRoyaleManager {
     if (!match || !match.playerA || !match.playerB) return false;
     if (this.matchPhase !== 'active' && this.matchPhase !== 'domination') return false;
 
-    const totalDuration = this.getSpeedDuration();
+    const totalDuration = MAX_ROUND_DURATION_SECONDS;
     if (!this.judgeAgent.canTriggerTko(match.votesA, match.votesB, this.timeLeft, totalDuration)) {
       return false;
     }
@@ -1101,49 +1182,160 @@ export class BattleRoyaleManager {
   }
 
   triggerSuddenDeath(): void {
-    this.isSuddenDeath = true;
-    this.matchPhase = 'suddendeath';
-    this.timeLeft = 3;
-    SoundFx.playAlarm();
-    this.pushCasterCommentary('Apex', `🚨 WE ARE DEAD EVEN AT ZERO! SUDDEN DEATH OVERCLOCK ACTIVATED! 3 SECONDS OF 2X VOTES!`);
-    this.triggerScreenShake();
-    this.updateTimerUi();
-
-    if (this.timerInterval) clearInterval(this.timerInterval);
-    this.timerInterval = setInterval(() => {
-      this.timeLeft--;
-      this.updateTimerUi();
-      if (this.timeLeft <= 0) {
-        if (this.timerInterval) {
-          clearInterval(this.timerInterval);
-          this.timerInterval = null;
-        }
-        this.resolveMatchWinner('suddendeath');
-      }
-    }, 1000);
-
-    this.render();
-  }
-
-  fastForwardCurrentMatch(): void {
-    const match = this.getCurrentMatch();
-    if (!match || !match.playerA || !match.playerB) return;
-    if (this.matchPhase !== 'active' && this.matchPhase !== 'domination' && this.matchPhase !== 'suddendeath') return;
-
-    if (match.votesA >= match.votesB) {
-      match.votesA += 25;
-    } else {
-      match.votesB += 25;
+    if (this.subTickInterval) {
+      clearInterval(this.subTickInterval);
+      this.subTickInterval = null;
     }
-    SoundFx.playOverclock();
-    this.resolveMatchWinner('buzzer');
-  }
-
-  resolveMatchWinner(resolutionType: 'tko' | 'buzzer' | 'suddendeath' = 'buzzer'): void {
     if (this.timerInterval) {
       clearInterval(this.timerInterval);
       this.timerInterval = null;
     }
+
+    this.isSuddenDeath = true;
+    this.matchPhase = 'suddendeath';
+    this.timeLeft = SUDDEN_DEATH_DURATION_SECONDS; // 15 seconds overtime sprint
+    SoundFx.playAlarm();
+    this.pushCasterCommentary(
+      'Apex',
+      `🚨 DEADLOCK REACHED! 15-SECOND SUDDEN DEATH OVERCLOCK ACTIVATED! 2X VOTES ACTIVE!`
+    );
+    this.triggerScreenShake();
+    this.triggerStoppageScreenFlash();
+    this.updateTimerUi();
+
+    let suddenSubTick = 0;
+    this.subTickInterval = setInterval(() => {
+      suddenSubTick++;
+      const cur = this.getCurrentMatch();
+      if (cur && cur.playerA && cur.playerB && this.matchPhase === 'suddendeath') {
+        const micro = this.judgeAgent.getBalancedMicroVote(cur.votesA, cur.votesB, this.timeLeft, SUDDEN_DEATH_DURATION_SECONDS);
+        if (micro.targetSide === 'A') cur.votesA += micro.voteAmount * 2;
+        else cur.votesB += micro.voteAmount * 2;
+        this.updateVoteMeterUi();
+      }
+
+      if (suddenSubTick % 4 === 0) {
+        this.timeLeft--;
+        SoundFx.playPop();
+        this.updateTimerUi();
+
+        if (this.timeLeft <= 0) {
+          if (this.subTickInterval) {
+            clearInterval(this.subTickInterval);
+            this.subTickInterval = null;
+          }
+          this.resolveMatchWinner('suddendeath');
+        }
+      }
+    }, 250);
+
+    this.render();
+  }
+
+  judgeCallTime(reason: string = 'Judge ruling', forceInstant: boolean = false): void {
+    const match = this.getCurrentMatch();
+    if (!match || !match.playerA || !match.playerB) return;
+    if (this.matchPhase !== 'active' && this.matchPhase !== 'domination' && this.matchPhase !== 'suddendeath') return;
+
+    const elapsedSeconds = MAX_ROUND_DURATION_SECONDS - this.timeLeft;
+    // Guard: Opening sparring grace period protection
+    if (elapsedSeconds < MIN_SPARRING_WINDOW_SECONDS && reason !== 'Operator fast-forward' && !forceInstant) {
+      SoundFx.playPop();
+      this.pushCasterCommentary(
+        'Apex',
+        `🛡️ SPARRING WINDOW ACTIVE: Presiding Judge cannot strike gavel yet! Allow fighters to clash for at least ${MIN_SPARRING_WINDOW_SECONDS}s (${MIN_SPARRING_WINDOW_SECONDS - elapsedSeconds}s remaining).`
+      );
+      return;
+    }
+
+    const isImmediate = forceInstant || reason === 'Operator fast-forward' || this.gavelCountdownSeconds !== null;
+
+    if (!isImmediate) {
+      // Jackbox Games Pattern: Initiate 3-Second "Gavel Drop / Final Call" Countdown
+      this.gavelCountdownSeconds = 3;
+      SoundFx.playGavelKnock();
+      this.pushCasterCommentary(
+        'Apex',
+        `⚖️ GAVEL INITIATED! Presiding Judge called time! 3 SECONDS FOR FINAL VOTES! (Click Gavel or press G again to slam now)`
+      );
+      this.updateTimerUi();
+
+      if (this.gavelCountdownTimer) clearInterval(this.gavelCountdownTimer);
+      this.gavelCountdownTimer = setInterval(() => {
+        if (this.gavelCountdownSeconds === null) {
+          clearInterval(this.gavelCountdownTimer);
+          this.gavelCountdownTimer = null;
+          return;
+        }
+        this.gavelCountdownSeconds--;
+        SoundFx.playPop();
+        this.updateTimerUi();
+
+        if (this.gavelCountdownSeconds <= 0) {
+          clearInterval(this.gavelCountdownTimer);
+          this.gavelCountdownTimer = null;
+          this.gavelCountdownSeconds = null;
+          this.judgeCallTime('Gavel countdown expired', true);
+        }
+      }, 1000);
+      return;
+    }
+
+    // Immediate Hard Strike
+    if (this.gavelCountdownTimer) {
+      clearInterval(this.gavelCountdownTimer);
+      this.gavelCountdownTimer = null;
+    }
+    this.gavelCountdownSeconds = null;
+
+    if (this.subTickInterval) {
+      clearInterval(this.subTickInterval);
+      this.subTickInterval = null;
+    }
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
+
+    SoundFx.playGavelKnock();
+    SoundFx.playTkoImpact();
+    SoundFx.playAirhorn();
+    this.triggerScreenShake();
+    this.triggerStoppageScreenFlash();
+
+    this.pushCasterCommentary(
+      'Apex',
+      `⚖️ GAVEL STRUCK! Presiding Judge calls time at ${this.formatTimer(this.timeLeft)} (${elapsedSeconds}s into round)! Final verdict rendering!`
+    );
+    this.resolveMatchWinner('gavel');
+  }
+
+  fastForwardCurrentMatch(): void {
+    this.judgeCallTime('Operator fast-forward', true);
+  }
+
+  triggerStoppageScreenFlash(): void {
+    if (typeof document === 'undefined') return;
+    const flashEl = document.createElement('div');
+    flashEl.className = 'stoppage-screen-flash';
+    document.body.appendChild(flashEl);
+    setTimeout(() => {
+      flashEl.remove();
+    }, 200);
+  }
+
+  resolveMatchWinner(resolutionType: 'tko' | 'buzzer' | 'suddendeath' | 'gavel' | 'consensus' | 'unanimous' | 'split' = 'buzzer'): void {
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
+    if (this.gavelCountdownTimer) {
+      clearInterval(this.gavelCountdownTimer);
+      this.gavelCountdownTimer = null;
+    }
+    this.gavelCountdownSeconds = null;
+    this.isHypeFrenzy = false;
+
     const match = this.getCurrentMatch();
     if (!match || !match.playerA || !match.playerB) return;
 
@@ -1175,10 +1367,13 @@ export class BattleRoyaleManager {
       ? match.votesA >= match.votesB 
       : compositeA >= compositeB;
 
+    const roundDuration = Math.max(1, MAX_ROUND_DURATION_SECONDS - this.timeLeft);
+
     match.winner = isAWinner ? match.playerA : match.playerB;
     match.loser = isAWinner ? match.playerB : match.playerA;
     match.status = 'completed';
     match.resolutionType = resolutionType;
+    match.roundDurationSeconds = roundDuration;
     match.finalScore = `${Math.max(match.votesA, match.votesB)} - ${Math.min(match.votesA, match.votesB)}`;
 
     // Sound FX & Audio Micro-Feedback
@@ -1188,15 +1383,37 @@ export class BattleRoyaleManager {
       SoundFx.playSubDrop();
       this.triggerScreenShake();
       this.pushCasterCommentary('Apex', `⚡ TECHNICAL KNOCKOUT! ${match.winner.name} crushes the clash reactor with a dominant 75%+ lead!`);
+    } else if (resolutionType === 'gavel') {
+      SoundFx.playTkoImpact();
+      SoundFx.playAirhorn();
+      this.triggerScreenShake();
+      this.pushCasterCommentary('Apex', `⚖️ GAVEL VERDICT! Presiding Judge calls the decision! ${match.winner.name} victorious after ${this.formatTimer(roundDuration)} (${roundDuration}s)!`);
+    } else if (resolutionType === 'consensus') {
+      SoundFx.playVictoryFanfare();
+      SoundFx.playSubDrop();
+      this.triggerScreenShake();
+      this.pushCasterCommentary('Apex', `🤝 MATHEMATICAL CONSENSUS REACHED! Insurmountable deficit with ${this.timeLeft}s left. Stoppage called — ${match.winner.name} wins!`);
     } else if (resolutionType === 'suddendeath') {
       SoundFx.playVictoryFanfare();
       SoundFx.playAirhorn();
       this.pushCasterCommentary('Apex', `🚨 OVERTIME BUZZER! ${match.winner.name} breaks the tie in Sudden Death!`);
     } else {
-      SoundFx.playVictoryFanfare();
-      SoundFx.playBuzzer();
-      this.pushCasterCommentary('Apex', `BUZZER SOUNDS! ${match.winner.name} takes the decision with ${Math.max(match.votesA, match.votesB)} votes!`);
+      // Classification into Unanimous vs Split decision based on composite score & vote margin
+      const decisionClass = this.judgeAgent.classifyDecisionMargin(compositeA, compositeB, match.votesA, match.votesB);
+      resolutionType = decisionClass;
+      match.resolutionType = decisionClass;
+      if (decisionClass === 'unanimous') {
+        SoundFx.playVictoryFanfare();
+        SoundFx.playBuzzer();
+        this.pushCasterCommentary('Apex', `🏆 UNANIMOUS DECISION! Judges and audience stand united for ${match.winner.name} after 3:00 regulation!`);
+      } else {
+        SoundFx.playVictoryFanfare();
+        SoundFx.playPop();
+        this.pushCasterCommentary('Apex', `⚖️ SPLIT DECISION! A razor-close clash decided by fraction of a composite point! ${match.winner.name} edges out victory, and ${match.loser.name} earns the Split Decision Grit Bonus!`);
+      }
     }
+
+    this.triggerStoppageScreenFlash();
 
     // Award round win REP
     const repEarned = this.activeRoundKey === 'grandFinal' ? 1500 : (this.activeRoundKey === 'semiFinals' ? 100 : 50);
@@ -1232,11 +1449,31 @@ export class BattleRoyaleManager {
     }
 
 
+    // Calculate official 3-Judge Scorecard Panel using international 10-Point Must System
+    const panelScorecard = this.judgeAgent.calculateJudgeScorecards(
+      match.votesA,
+      match.votesB,
+      aesA,
+      aesB,
+      compositeA,
+      compositeB
+    );
+
+    const officialStoppageTime = (resolutionType === 'unanimous' || resolutionType === 'split')
+      ? '3:00 / 3:00 (Full Regulation)'
+      : `${this.formatTimer(roundDuration)} / 3:00 Max`;
+
+    match.officialStoppageTime = officialStoppageTime;
+    match.panelScorecard = panelScorecard;
+
     // Match resolution data for modal overlay
     this.matchResolutionData = {
       winner: match.winner,
       loser: match.loser,
       type: resolutionType,
+      roundDurationSeconds: roundDuration,
+      officialStoppageTime,
+      panelScorecard,
       votesA: match.votesA,
       votesB: match.votesB,
       aestheticA: aesA,
@@ -1275,8 +1512,11 @@ export class BattleRoyaleManager {
           scoreOpponent: isUserA ? Math.round(compositeB) : Math.round(compositeA),
           roundKey: this.activeRoundKey,
           aestheticScore: isUserA ? aesA : aesB,
+          resolutionType,
           isTko: resolutionType === 'tko',
-          isSuddenDeath: resolutionType === 'suddendeath'
+          isSuddenDeath: resolutionType === 'suddendeath',
+          isGavel: resolutionType === 'gavel',
+          isConsensus: resolutionType === 'consensus'
         }
       );
       (this as any).lastEloDelta = eloDelta;
@@ -1310,6 +1550,9 @@ export class BattleRoyaleManager {
       scoreOpponent: isUserA ? Math.round(compositeB) : Math.round(compositeA),
       userWon,
       resolutionType,
+      roundDurationSeconds: roundDuration,
+      officialStoppageTime,
+      panelScorecard,
       eloDelta: (this as any).lastEloDelta || null,
       repEarned,
       contenderA: {
@@ -1377,7 +1620,8 @@ export class BattleRoyaleManager {
     qf2.winner = qf2.playerA; // Elena
     qf2.loser = qf2.playerB; // Mira
     qf2.status = 'completed';
-    qf2.resolutionType = 'buzzer';
+    qf2.resolutionType = 'gavel';
+    qf2.roundDurationSeconds = 142;
     qf2.finalScore = '34 - 26';
     this.bracket.semiFinals[0].playerB = qf2.winner;
 
@@ -1388,8 +1632,9 @@ export class BattleRoyaleManager {
     qf3.winner = qf3.playerA; // Ren
     qf3.loser = qf3.playerB; // Vesper
     qf3.status = 'completed';
-    qf3.resolutionType = 'buzzer';
-    qf3.finalScore = '31 - 28';
+    qf3.resolutionType = 'split';
+    qf3.roundDurationSeconds = 180;
+    qf3.finalScore = '31 - 28 (Split)';
     this.bracket.semiFinals[1].playerA = qf3.winner;
 
     // Simulate QF #4: Chloe Chen vs Zane Vance
@@ -1400,6 +1645,7 @@ export class BattleRoyaleManager {
     qf4.loser = qf4.playerB; // Zane
     qf4.status = 'completed';
     qf4.resolutionType = 'tko';
+    qf4.roundDurationSeconds = 95;
     qf4.finalScore = '35 - 24 (TKO)';
     this.bracket.semiFinals[1].playerB = qf4.winner;
 
@@ -1424,7 +1670,8 @@ export class BattleRoyaleManager {
     sf2.winner = sf2.playerA; // Ren
     sf2.loser = sf2.playerB; // Chloe
     sf2.status = 'completed';
-    sf2.resolutionType = 'buzzer';
+    sf2.resolutionType = 'consensus';
+    sf2.roundDurationSeconds = 158;
     sf2.finalScore = '36 - 32';
     this.bracket.grandFinal[0].playerB = sf2.winner;
     this.bracket.grandFinal[0].status = 'live';
@@ -1734,7 +1981,8 @@ export class BattleRoyaleManager {
         qf.winner = qf.playerA;
         qf.loser = qf.playerB;
         qf.status = 'completed';
-        qf.resolutionType = 'buzzer';
+        qf.resolutionType = i === 1 ? 'gavel' : (i === 3 ? 'tko' : 'buzzer');
+        qf.roundDurationSeconds = i === 1 ? 134 : (i === 3 ? 98 : 180);
         qf.votesA = 34 + i * 2;
         qf.votesB = 26 + i;
         qf.finalScore = `${qf.votesA} - ${qf.votesB}`;
@@ -1752,7 +2000,8 @@ export class BattleRoyaleManager {
       sf.winner = sf.playerA;
       sf.loser = sf.playerB;
       sf.status = 'completed';
-      sf.resolutionType = 'buzzer';
+      sf.resolutionType = i === 1 ? 'consensus' : 'buzzer';
+      sf.roundDurationSeconds = i === 1 ? 162 : 180;
       sf.votesA = 42 + i * 3;
       sf.votesB = 35 + i * 2;
       sf.finalScore = `${sf.votesA} - ${sf.votesB}`;
@@ -1766,6 +2015,7 @@ export class BattleRoyaleManager {
     gf.loser = gf.playerB;
     gf.status = 'completed';
     gf.resolutionType = 'tko';
+    gf.roundDurationSeconds = 112;
     gf.votesA = 52;
     gf.votesB = 38;
     gf.finalScore = '52 - 38 (TKO)';
@@ -1950,12 +2200,91 @@ export class BattleRoyaleManager {
   updateTimerUi(): void {
     const timerVal = document.getElementById('battle-timer-seconds');
     const timerBox = document.querySelector('.battle-timer-box');
+    const bracketTimer = document.getElementById('bracket-live-timer');
+    const clockFill = document.getElementById('main-shot-clock-fill') as HTMLElement | null;
+    const clockNeedle = document.getElementById('shot-clock-needle') as HTMLElement | null;
+    const phaseLabel = document.getElementById('shot-clock-phase-label');
+    const gavelBtn = document.getElementById('btn-judge-gavel');
+
+    const formatted = this.formatTimer(this.timeLeft);
+    const elapsed = Math.max(0, MAX_ROUND_DURATION_SECONDS - this.timeLeft);
+    const progressPct = Math.min(100, Math.max(0, (elapsed / MAX_ROUND_DURATION_SECONDS) * 100));
+    const isSparring = elapsed < MIN_SPARRING_WINDOW_SECONDS;
 
     if (timerVal) {
-      timerVal.textContent = `00:0${Math.max(0, this.timeLeft)}`;
+      timerVal.textContent = formatted;
     }
+    if (bracketTimer) {
+      bracketTimer.textContent = formatted;
+    }
+    if (clockFill) {
+      clockFill.style.width = `${progressPct}%`;
+    }
+    if (clockNeedle) {
+      clockNeedle.style.left = `${progressPct}%`;
+    }
+
+    const shotClockTrack = document.querySelector('.shot-clock-track');
+    if (shotClockTrack) {
+      if (this.isHypeFrenzy) shotClockTrack.classList.add('is-frenzy');
+      else shotClockTrack.classList.remove('is-frenzy');
+    }
+
+    if (phaseLabel) {
+      if (this.gavelCountdownSeconds !== null) {
+        phaseLabel.innerHTML = `🚨 <strong>GAVEL DROPPING IN ${this.gavelCountdownSeconds}s</strong> • Final Flurry Active!`;
+      } else if (this.isHypeFrenzy) {
+        phaseLabel.innerHTML = `⚡ <strong>HYPE FRENZY SPEED WINDOW</strong> • 1.5x Combo Multiplier!`;
+      } else if (isSparring) {
+        phaseLabel.innerHTML = `🛡️ Opening Sparring (0:00 - 0:25) • <strong>${MIN_SPARRING_WINDOW_SECONDS - elapsed}s left</strong>`;
+      } else if (this.timeLeft <= 10 && this.timeLeft > 0 && !this.isSuddenDeath) {
+        phaseLabel.innerHTML = `⏱️ <strong>10s TIMEKEEPER WARNING</strong> • Ringside Clapper • Final Strikes!`;
+      } else if (this.timeLeft <= 20 && !this.isSuddenDeath) {
+        phaseLabel.innerHTML = `🔥 Climax Storm (Final 0:20) • <strong>${this.timeLeft}s left</strong>`;
+      } else {
+        phaseLabel.innerHTML = `⚖️ Deliberation Active • <strong>Gavel Armed</strong>`;
+      }
+    }
+
     if (timerBox) {
-      if (this.timeLeft <= 3 && this.timeLeft > 0) {
+      if (this.timeLeft <= 10 && this.timeLeft > 0 && !this.isSuddenDeath) {
+        timerBox.classList.add('ten-second-warning-pulse');
+      } else {
+        timerBox.classList.remove('ten-second-warning-pulse');
+      }
+    }
+
+    if (gavelBtn) {
+      if (this.gavelCountdownSeconds !== null) {
+        gavelBtn.classList.add('is-countdown');
+        gavelBtn.classList.remove('is-sparring', 'is-armed');
+        gavelBtn.title = `Gavel Countdown in Flight! Click or press G to slam immediately (${this.gavelCountdownSeconds}s left)`;
+        const labelSpan = gavelBtn.querySelector('.judge-gavel-label');
+        if (labelSpan) labelSpan.textContent = `Striking in ${this.gavelCountdownSeconds}s... (Click to Slam)`;
+        const iconSpan = gavelBtn.querySelector('.judge-gavel-icon');
+        if (iconSpan) iconSpan.textContent = '⚡';
+      } else if (isSparring) {
+        gavelBtn.classList.remove('is-countdown');
+        gavelBtn.classList.add('is-sparring');
+        gavelBtn.classList.remove('is-armed');
+        gavelBtn.title = `Opening Sparring Window: Gavel unlocks in ${MIN_SPARRING_WINDOW_SECONDS - elapsed}s`;
+        const labelSpan = gavelBtn.querySelector('.judge-gavel-label');
+        if (labelSpan) labelSpan.textContent = `Sparring (${MIN_SPARRING_WINDOW_SECONDS - elapsed}s)`;
+        const iconSpan = gavelBtn.querySelector('.judge-gavel-icon');
+        if (iconSpan) iconSpan.textContent = '🛡️';
+      } else {
+        gavelBtn.classList.remove('is-countdown', 'is-sparring');
+        gavelBtn.classList.add('is-armed');
+        gavelBtn.title = `Strike Gavel to call verdict immediately at ${formatted} (Hotkeys: G or F)`;
+        const labelSpan = gavelBtn.querySelector('.judge-gavel-label');
+        if (labelSpan) labelSpan.textContent = 'Strike Gavel (Call Time)';
+        const iconSpan = gavelBtn.querySelector('.judge-gavel-icon');
+        if (iconSpan) iconSpan.textContent = '⚖️';
+      }
+    }
+
+    if (timerBox) {
+      if (this.timeLeft <= 20 && this.timeLeft > 0) {
         timerBox.classList.add('urgent');
       } else {
         timerBox.classList.remove('urgent');
@@ -2199,16 +2528,45 @@ export class BattleRoyaleManager {
                 <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px; flex-wrap: wrap;">
                   <div class="battle-timer-box">
                     <span class="battle-timer-pulse"></span>
-                    <span>${hasWinner && match?.winner ? `🏆 Winner: ${match.winner.name}!` : (this.isSuddenDeath ? `SUDDEN DEATH: <span id="battle-timer-seconds">00:0${this.timeLeft}</span>` : `Blitz Countdown: <span id="battle-timer-seconds">00:0${this.timeLeft}</span>`)}</span>
+                    <span>${hasWinner && match?.winner ? `🏆 Winner: ${match.winner.name}!` : (this.isSuddenDeath ? `SUDDEN DEATH: <span id="battle-timer-seconds">${this.formatTimer(this.timeLeft)}</span>` : `Shot Clock: <span id="battle-timer-seconds">${this.formatTimer(this.timeLeft)}</span> <span class="judge-clock-badge">⚖️ Max 3m • Judge Controlled</span>`)}</span>
                   </div>
 
-                  <!-- Fast-Forward Match Quick Skip Button -->
-                  ${!hasWinner ? `
-                    <button class="fast-forward-btn" id="btn-fast-forward" title="Fast-Forward to Match Result">
-                      <span>⚡</span>
-                      <span>Fast-Forward</span>
-                    </button>
-                  ` : ''}
+                  <!-- Presiding Judge Gavel / Call Time Action -->
+                  ${!hasWinner ? (() => {
+                    const elapsed = MAX_ROUND_DURATION_SECONDS - this.timeLeft;
+                    const isSparring = elapsed < MIN_SPARRING_WINDOW_SECONDS;
+                    return `
+                      <button class="judge-gavel-btn ${isSparring ? 'is-sparring' : 'is-armed'}" id="btn-judge-gavel" title="${isSparring ? `Opening Sparring Window: Gavel unlocks in ${MIN_SPARRING_WINDOW_SECONDS - elapsed}s` : 'Strike Gavel to call verdict immediately (Hotkeys: G or F)'}">
+                        <span class="judge-gavel-icon">${isSparring ? '🛡️' : '⚖️'}</span>
+                        <span class="judge-gavel-label">${isSparring ? `Sparring (${MIN_SPARRING_WINDOW_SECONDS - elapsed}s)` : 'Strike Gavel (Call Time)'}</span>
+                      </button>
+                    `;
+                  })() : ''}
+                </div>
+
+                <!-- 3-Minute Shot Clock Track with Sparring, Deliberation, and Climax Zones -->
+                <div class="shot-clock-rail-wrap">
+                  <div class="shot-clock-labels-row">
+                    <span class="shot-clock-phase-label" id="shot-clock-phase-label">
+                      ${(MAX_ROUND_DURATION_SECONDS - this.timeLeft) < MIN_SPARRING_WINDOW_SECONDS
+                        ? `🛡️ Opening Sparring (0:00 - 0:25) • <strong>${MIN_SPARRING_WINDOW_SECONDS - (MAX_ROUND_DURATION_SECONDS - this.timeLeft)}s left</strong>`
+                        : (this.timeLeft <= 20 && !this.isSuddenDeath ? `🔥 Climax Storm (Final 0:20) • <strong>${this.timeLeft}s left</strong>` : `⚖️ Deliberation Active • <strong>Gavel Armed</strong>`)}
+                    </span>
+                    <span class="shot-clock-cap-label">HARD CAP: 3:00 MAX</span>
+                  </div>
+                  <div class="shot-clock-track">
+                    <div class="shot-clock-zone zone-sparring" style="width: ${(MIN_SPARRING_WINDOW_SECONDS / MAX_ROUND_DURATION_SECONDS) * 100}%;" title="Sparring Window (0:00 - 0:25)"></div>
+                    <div class="shot-clock-zone zone-deliberation" style="left: ${(MIN_SPARRING_WINDOW_SECONDS / MAX_ROUND_DURATION_SECONDS) * 100}%; width: ${((MAX_ROUND_DURATION_SECONDS - MIN_SPARRING_WINDOW_SECONDS - 20) / MAX_ROUND_DURATION_SECONDS) * 100}%;" title="Deliberation Window (0:25 - 2:40)"></div>
+                    <div class="shot-clock-zone zone-climax" style="width: ${(20 / MAX_ROUND_DURATION_SECONDS) * 100}%; right: 0;" title="Climax Window (2:40 - 3:00)"></div>
+
+                    <!-- Tactical Notch Markers on 180s Track -->
+                    <div class="shot-clock-notch" style="left: ${(MIN_SPARRING_WINDOW_SECONDS / MAX_ROUND_DURATION_SECONDS) * 100}%;" title="Sparring Ends (0:25)"></div>
+                    <div class="shot-clock-notch notch-frenzy" style="left: 50%;" title="Hype Frenzy Window (1:30)"></div>
+                    <div class="shot-clock-notch" style="left: ${((MAX_ROUND_DURATION_SECONDS - 20) / MAX_ROUND_DURATION_SECONDS) * 100}%;" title="Climax Voltage (2:40)"></div>
+
+                    <div class="shot-clock-fill" id="main-shot-clock-fill" style="width: ${((MAX_ROUND_DURATION_SECONDS - this.timeLeft) / MAX_ROUND_DURATION_SECONDS) * 100}%;"></div>
+                    <div class="shot-clock-needle" id="shot-clock-needle" style="left: ${((MAX_ROUND_DURATION_SECONDS - this.timeLeft) / MAX_ROUND_DURATION_SECONDS) * 100}%;"></div>
+                  </div>
                 </div>
 
                 <div class="battle-vote-meter-wrap">
@@ -2988,7 +3346,14 @@ export class BattleRoyaleManager {
 
         <div class="bracket-node-footer">
           ${isCompleted ? `
-            <span class="bracket-method-tag">${m.resolutionType === 'tko' ? '⚡ T.K.O.' : (m.resolutionType === 'suddendeath' ? '🚨 Sudden Death' : '🏆 Decision')}</span>
+            <span class="bracket-method-tag">${
+              m.resolutionType === 'tko' ? '⚡ T.K.O.' : 
+              m.resolutionType === 'gavel' ? `⚖️ Gavel (${m.roundDurationSeconds ? this.formatTimer(m.roundDurationSeconds) : 'Verdict'})` :
+              m.resolutionType === 'consensus' ? '🤝 Consensus' :
+              m.resolutionType === 'unanimous' ? '🏆 Unanimous' :
+              m.resolutionType === 'split' ? '⚖️ Split' :
+              (m.resolutionType === 'suddendeath' ? '🚨 Sudden Death' : '🏆 Decision')
+            }</span>
             <span class="bracket-inspect-hint">Recap ➔</span>
           ` : (isActive ? `
             <span style="color: #ef4444; font-weight: 800;">● Live Battle</span>
@@ -3035,7 +3400,7 @@ export class BattleRoyaleManager {
               <span class="bracket-live-label">
                 LIVE CLASH: <strong>${curMatch ? curMatch.label : 'Quarter-Final #1'}</strong> — ${curMatch?.playerA?.name || 'Player A'} vs ${curMatch?.playerB?.name || 'Player B'}
               </span>
-              <span class="bracket-live-clock" id="bracket-live-timer">00:0${this.timeLeft}</span>
+              <span class="bracket-live-clock" id="bracket-live-timer">${this.formatTimer(this.timeLeft)}</span>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
               <button class="bracket-jump-clash-btn" id="btn-bracket-jump-clash">
@@ -3121,13 +3486,86 @@ export class BattleRoyaleManager {
               </div>
 
               <div style="display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;">
-                <span class="victory-type-badge ${this.selectedRecapMatch.resolutionType === 'tko' ? 'badge-tko' : (this.selectedRecapMatch.resolutionType === 'suddendeath' ? 'badge-suddendeath' : 'badge-buzzer')}">
-                  ${this.selectedRecapMatch.resolutionType === 'tko' ? '⚡ TECHNICAL KNOCKOUT (T.K.O.)' : (this.selectedRecapMatch.resolutionType === 'suddendeath' ? '🚨 SUDDEN DEATH OVERCLOCK' : '🏆 BUZZER DECISION')}
+                <span class="victory-type-badge ${
+                  this.selectedRecapMatch.resolutionType === 'tko' ? 'badge-tko' :
+                  this.selectedRecapMatch.resolutionType === 'gavel' ? 'badge-gavel' :
+                  this.selectedRecapMatch.resolutionType === 'consensus' ? 'badge-consensus' :
+                  this.selectedRecapMatch.resolutionType === 'unanimous' ? 'badge-unanimous' :
+                  this.selectedRecapMatch.resolutionType === 'split' ? 'badge-split' :
+                  (this.selectedRecapMatch.resolutionType === 'suddendeath' ? 'badge-suddendeath' : 'badge-buzzer')
+                }">
+                  ${
+                    this.selectedRecapMatch.resolutionType === 'tko' ? '⚡ TECHNICAL KNOCKOUT (T.K.O.)' :
+                    this.selectedRecapMatch.resolutionType === 'gavel' ? `⚖️ GAVEL VERDICT (${this.selectedRecapMatch.roundDurationSeconds ? this.formatTimer(this.selectedRecapMatch.roundDurationSeconds) : 'Judge Ruling'})` :
+                    this.selectedRecapMatch.resolutionType === 'consensus' ? '🤝 MATHEMATICAL CONSENSUS' :
+                    this.selectedRecapMatch.resolutionType === 'unanimous' ? '🏆 UNANIMOUS DECISION (3:00)' :
+                    this.selectedRecapMatch.resolutionType === 'split' ? '⚖️ SPLIT DECISION (GRIT BONUS)' :
+                    (this.selectedRecapMatch.resolutionType === 'suddendeath' ? '🚨 SUDDEN DEATH OVERCLOCK' : '🏆 BUZZER DECISION (3:00 MAX)')
+                  }
                 </span>
                 <span style="font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: #fbbf24;">
                   FINAL SCORE: ${this.selectedRecapMatch.finalScore || `${this.selectedRecapMatch.votesA} - ${this.selectedRecapMatch.votesB}`}
                 </span>
               </div>
+
+              <!-- Official Bout Stoppage Time Protocol -->
+              <div class="official-stoppage-banner">
+                <span class="stoppage-banner-badge">⏱️ OFFICIAL BOUT STOPPAGE:</span>
+                <span class="stoppage-banner-time">${this.selectedRecapMatch.officialStoppageTime || `${this.formatTimer(this.selectedRecapMatch.roundDurationSeconds || 180)} / 3:00 Max`}</span>
+              </div>
+
+              <!-- Official 3-Judge Scorecard Panel (UFC / Red Bull Batalla 10-Point Must System) -->
+              ${this.selectedRecapMatch.panelScorecard ? `
+                <div class="judge-scorecard-panel">
+                  <div class="judge-scorecard-header">
+                    <span class="scorecard-header-title">⚖️ OFFICIAL JUDGES' SCORECARDS (10-POINT MUST SYSTEM)</span>
+                    <span class="scorecard-header-verdict">${this.selectedRecapMatch.panelScorecard.roundSummary}</span>
+                  </div>
+                  <div class="judge-scorecards-grid">
+                    <!-- Judge Apex -->
+                    <div class="judge-scorecard-item">
+                      <div class="scorecard-judge-info">
+                        <span class="scorecard-judge-name">Judge Apex</span>
+                        <span class="scorecard-judge-spec">${this.selectedRecapMatch.panelScorecard.judgeApex.specialty}</span>
+                      </div>
+                      <div class="scorecard-points-row">
+                        <span class="scorecard-pt ${this.selectedRecapMatch.panelScorecard.judgeApex.winnerSide === 'A' ? 'is-lead' : ''}">${this.selectedRecapMatch.panelScorecard.judgeApex.scoreA}</span>
+                        <span class="scorecard-pt-sep">-</span>
+                        <span class="scorecard-pt ${this.selectedRecapMatch.panelScorecard.judgeApex.winnerSide === 'B' ? 'is-lead' : ''}">${this.selectedRecapMatch.panelScorecard.judgeApex.scoreB}</span>
+                      </div>
+                      <span class="scorecard-rationale">${this.selectedRecapMatch.panelScorecard.judgeApex.rationale}</span>
+                    </div>
+
+                    <!-- Judge Nova -->
+                    <div class="judge-scorecard-item">
+                      <div class="scorecard-judge-info">
+                        <span class="scorecard-judge-name">Judge Nova</span>
+                        <span class="scorecard-judge-spec">${this.selectedRecapMatch.panelScorecard.judgeNova.specialty}</span>
+                      </div>
+                      <div class="scorecard-points-row">
+                        <span class="scorecard-pt ${this.selectedRecapMatch.panelScorecard.judgeNova.winnerSide === 'A' ? 'is-lead' : ''}">${this.selectedRecapMatch.panelScorecard.judgeNova.scoreA}</span>
+                        <span class="scorecard-pt-sep">-</span>
+                        <span class="scorecard-pt ${this.selectedRecapMatch.panelScorecard.judgeNova.winnerSide === 'B' ? 'is-lead' : ''}">${this.selectedRecapMatch.panelScorecard.judgeNova.scoreB}</span>
+                      </div>
+                      <span class="scorecard-rationale">${this.selectedRecapMatch.panelScorecard.judgeNova.rationale}</span>
+                    </div>
+
+                    <!-- Judge Pulse -->
+                    <div class="judge-scorecard-item">
+                      <div class="scorecard-judge-info">
+                        <span class="scorecard-judge-name">Judge Pulse</span>
+                        <span class="scorecard-judge-spec">${this.selectedRecapMatch.panelScorecard.judgePulse.specialty}</span>
+                      </div>
+                      <div class="scorecard-points-row">
+                        <span class="scorecard-pt ${this.selectedRecapMatch.panelScorecard.judgePulse.winnerSide === 'A' ? 'is-lead' : ''}">${this.selectedRecapMatch.panelScorecard.judgePulse.scoreA}</span>
+                        <span class="scorecard-pt-sep">-</span>
+                        <span class="scorecard-pt ${this.selectedRecapMatch.panelScorecard.judgePulse.winnerSide === 'B' ? 'is-lead' : ''}">${this.selectedRecapMatch.panelScorecard.judgePulse.scoreB}</span>
+                      </div>
+                      <span class="scorecard-rationale">${this.selectedRecapMatch.panelScorecard.judgePulse.rationale}</span>
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
 
               <div class="bracket-recap-versus-stage">
                 <!-- Player A Column -->
@@ -3285,7 +3723,22 @@ export class BattleRoyaleManager {
                   <div class="recap-elo-mini-bar">
                     <div class="recap-elo-fill ${isGain ? 'is-gain' : 'is-loss'}" style="--start-lp: ${oldLp}%; --target-lp: ${newLp}%;"></div>
                   </div>
-                  <span class="cinematic-score-label">${this.lastCompletedMatch?.resolutionType?.toUpperCase() || 'SEED #1 MATCH'}</span>
+                  <span class="cinematic-score-label">${
+                    this.lastCompletedMatch?.resolutionType === 'gavel' 
+                      ? `GAVEL VERDICT (${this.lastCompletedMatch.roundDurationSeconds ? this.formatTimer(this.lastCompletedMatch.roundDurationSeconds) : 'RULING'})` 
+                      : (this.lastCompletedMatch?.resolutionType === 'consensus' 
+                        ? 'CONSENSUS STOPPAGE' 
+                        : (this.lastCompletedMatch?.resolutionType === 'unanimous'
+                          ? 'UNANIMOUS DECISION'
+                          : (this.lastCompletedMatch?.resolutionType === 'split'
+                            ? 'SPLIT DECISION'
+                            : (this.lastCompletedMatch?.resolutionType?.toUpperCase() || 'DECISION'))))
+                  }</span>
+                  ${this.lastCompletedMatch ? `
+                    <div class="intermission-stoppage-strip">
+                      <span>⏱️ Stoppage: <strong>${this.lastCompletedMatch.officialStoppageTime || `${this.formatTimer(this.lastCompletedMatch.roundDurationSeconds || 180)} / 3:00 Max`}</strong></span>
+                    </div>
+                  ` : ''}
                 </div>
 
                 <!-- Opponent Card -->
@@ -3550,7 +4003,22 @@ export class BattleRoyaleManager {
                       <span>NO ACTIVE PREDICTION</span>
                       <span class="pill-elo-preview">(Spectator Observer)</span>
                     </div>
-                    <span class="cinematic-score-label">${curMatch?.resolutionType?.toUpperCase() || 'DECISION'}</span>
+                    <span class="cinematic-score-label">${
+                      curMatch?.resolutionType === 'gavel' 
+                        ? `GAVEL VERDICT (${curMatch.roundDurationSeconds ? this.formatTimer(curMatch.roundDurationSeconds) : 'RULING'})` 
+                        : (curMatch?.resolutionType === 'consensus' 
+                          ? 'CONSENSUS STOPPAGE' 
+                          : (curMatch?.resolutionType === 'unanimous'
+                            ? 'UNANIMOUS DECISION'
+                            : (curMatch?.resolutionType === 'split'
+                              ? 'SPLIT DECISION'
+                              : (curMatch?.resolutionType?.toUpperCase() || 'DECISION'))))
+                    }</span>
+                    ${curMatch ? `
+                      <div class="intermission-stoppage-strip">
+                        <span>⏱️ Stoppage: <strong>${curMatch.officialStoppageTime || `${this.formatTimer(curMatch.roundDurationSeconds || 180)} / 3:00 Max`}</strong></span>
+                      </div>
+                    ` : ''}
                   `}
                 </div>
 
@@ -3993,7 +4461,11 @@ export class BattleRoyaleManager {
             ` : matchVods.map(v => {
               const resBadge = v.resolutionType === 'tko' 
                 ? '⚡ T.K.O. Knockout' 
-                : (v.resolutionType === 'suddendeath' ? '🚨 Sudden Death' : '🏆 Buzzer');
+                : (v.resolutionType === 'gavel' ? '⚖️ Gavel Verdict'
+                : (v.resolutionType === 'consensus' ? '🤝 Consensus Stoppage'
+                : (v.resolutionType === 'unanimous' ? '🏆 Unanimous Decision'
+                : (v.resolutionType === 'split' ? '⚖️ Split Decision (+25 Grit Bonus)'
+                : (v.resolutionType === 'suddendeath' ? '🚨 Sudden Death' : '🏆 Buzzer (3:00)')))));
               const deltaLabel = v.eloBreakdown.delta >= 0 ? `+${v.eloBreakdown.delta} RR` : `${v.eloBreakdown.delta} RR`;
 
               return `
@@ -4068,9 +4540,10 @@ export class BattleRoyaleManager {
       } else if (e.key === 'd' || e.key === 'D' || e.key === 'l' || e.key === 'L') {
         e.preventDefault();
         this.castVote('B');
-      } else if (e.key === 'f' || e.key === 'F') {
+      } else if (e.key === 'g' || e.key === 'G' || e.key === 'f' || e.key === 'F') {
         e.preventDefault();
-        this.fastForwardCurrentMatch();
+        const forceInstant = e.shiftKey;
+        this.judgeCallTime('Judge ruling', forceInstant);
       } else if (e.key === 'b' || e.key === 'B') {
         e.preventDefault();
         this.activeTab = this.activeTab === 'bracket' ? 'clash' : 'bracket';
@@ -4091,16 +4564,14 @@ export class BattleRoyaleManager {
     (this as any)._keyHandler = handleKeydown;
     window.addEventListener('keydown', handleKeydown);
 
-    // Speed mode switcher
-    this.mountContainer.querySelectorAll('.velocity-speed-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const speed = btn.getAttribute('data-speed') || 'blitz';
-        this.roundSpeed = speed;
-        this.pushCasterCommentary('Apex', `⏳ SPEED SWITCH: Match mode set to ${this.roundSpeed.toUpperCase()} (${this.getSpeedDuration()}s)!`);
-        this.startMatchCountdown();
-        this.render();
+    // Presiding Judge Gavel Strike button
+    const gavelBtn = this.mountContainer.querySelector('#btn-judge-gavel');
+    if (gavelBtn) {
+      gavelBtn.addEventListener('click', (e: any) => {
+        const forceInstant = e?.shiftKey || false;
+        this.judgeCallTime('Judge ruling', forceInstant);
       });
-    });
+    }
 
     // Tab switching
     this.mountContainer.querySelectorAll('.tournament-nav-tab[data-tab]').forEach(tabBtn => {
@@ -4369,7 +4840,7 @@ export class BattleRoyaleManager {
 
 
 
-    // Fast-Forward Skip Button
+    // Presiding Judge Fast Forward Button
     this.mountContainer.querySelector('#btn-fast-forward')?.addEventListener('click', () => {
       this.fastForwardCurrentMatch();
     });

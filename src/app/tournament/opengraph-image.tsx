@@ -103,7 +103,7 @@ export default async function Image() {
             <span style={{ fontSize: '22px', fontWeight: 800, color: '#38bdf8' }}>🧑 You (LeadDesigner)</span>
             <span style={{ fontSize: '18px', fontWeight: 900, color: '#ef4444' }}>VS</span>
             <span style={{ fontSize: '22px', fontWeight: 800, color: '#fbbf24' }}>🧑‍🚀 Kai Takahashi</span>
-            <span style={{ fontSize: '16px', color: '#94a3b8', marginLeft: '12px' }}>5s Blitz Countdown</span>
+            <span style={{ fontSize: '16px', color: '#94a3b8', marginLeft: '12px' }}>Judge Controlled • Max 3m Round</span>
           </div>
         </div>
 

@@ -1833,6 +1833,35 @@
   box-shadow: 0 0 16px rgba(251, 191, 36, 0.4);
 }
 
+.victory-type-badge.badge-gavel {
+  background: rgba(245, 158, 11, 0.25);
+  border: 1.5px solid #fbbf24;
+  color: #fbbf24;
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.5);
+  animation: pulseGlow 1.5s infinite alternate;
+}
+
+.victory-type-badge.badge-consensus {
+  background: rgba(16, 185, 129, 0.25);
+  border: 1.5px solid #34d399;
+  color: #34d399;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.5);
+}
+
+.victory-type-badge.badge-unanimous {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.25) 0%, rgba(217, 119, 6, 0.35) 100%);
+  border: 1.5px solid #fde047;
+  color: #fde047;
+  box-shadow: 0 0 20px rgba(251, 191, 36, 0.55);
+}
+
+.victory-type-badge.badge-split {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(168, 85, 247, 0.25) 100%);
+  border: 1.5px solid #fbbf24;
+  color: #fef08a;
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.45);
+}
+
 .victory-type-badge.badge-suddendeath {
   background: rgba(168, 85, 247, 0.25);
   border: 1.5px solid #c084fc;
@@ -2235,28 +2264,409 @@
   margin-bottom: 12px;
 }
 
-/* 9.7 Fast-Forward Skip Button */
+/* 9.7 Presiding Judge Gavel & Call Time Button */
+.judge-gavel-btn,
 .fast-forward-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
-  border-radius: var(--radius-lg);
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: var(--radius-full, 9999px);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(217, 119, 6, 0.3) 100%);
+  border: 1px solid rgba(251, 191, 36, 0.5);
   color: #fbbf24;
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-mono, monospace);
+  font-size: 11.5px;
   font-weight: 800;
+  letter-spacing: 0.02em;
   cursor: pointer;
-  transition: all 0.2s ease;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
 }
 
+.judge-gavel-btn:hover,
 .fast-forward-btn:hover {
-  background: rgba(245, 158, 11, 0.25);
-  border-color: #fbbf24;
-  transform: translateY(-1px);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.35) 0%, rgba(217, 119, 6, 0.5) 100%);
+  border-color: #fde047;
+  color: #ffffff;
+  transform: translateY(-1px) scale(1.02);
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
+
+.judge-gavel-btn:active,
+.fast-forward-btn:active {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.4);
+}
+
+.judge-gavel-icon {
+  font-size: 13px;
+  filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.6));
+  animation: gavelHoverFloat 2s ease-in-out infinite alternate;
+}
+
+@keyframes gavelHoverFloat {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(-12deg); }
+}
+
+.judge-clock-badge {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm, 4px);
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  color: #fde68a;
+  margin-left: 6px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Two-Stage Gavel Lifecycle States */
+.judge-gavel-btn.is-sparring {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(30, 58, 138, 0.2) 100%);
+  border-color: rgba(96, 165, 250, 0.4);
+  color: #93c5fd;
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.2);
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
+.judge-gavel-btn.is-sparring .judge-gavel-icon {
+  animation: none;
+  filter: drop-shadow(0 0 4px rgba(96, 165, 250, 0.5));
+}
+
+.judge-gavel-btn.is-armed {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28) 0%, rgba(217, 119, 6, 0.45) 100%);
+  border-color: #fbbf24;
+  color: #ffffff;
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  animation: armedGavelPulse 1.8s ease-in-out infinite;
+}
+
+.judge-gavel-btn.is-countdown {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.35) 0%, rgba(185, 28, 28, 0.55) 100%);
+  border-color: #f87171;
+  color: #ffffff;
+  box-shadow: 0 0 25px rgba(239, 68, 68, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  animation: gavelCountdownStrobe 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes gavelCountdownStrobe {
+  0% { transform: scale(1); box-shadow: 0 0 14px rgba(239, 68, 68, 0.5); }
+  100% { transform: scale(1.05); box-shadow: 0 0 30px rgba(248, 113, 113, 0.9), 0 0 10px #ffffff; }
+}
+
+@keyframes armedGavelPulse {
+  0% { box-shadow: 0 0 12px rgba(245, 158, 11, 0.3); }
+  50% { box-shadow: 0 0 24px rgba(251, 191, 36, 0.65), 0 0 4px #fbbf24; }
+  100% { box-shadow: 0 0 12px rgba(245, 158, 11, 0.3); }
+}
+
+/* 150ms Stoppage Flash */
+.stoppage-screen-flash {
+  position: fixed;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+  z-index: 99999;
+  animation: stoppageFlashOut 0.2s ease-out forwards;
+}
+
+@keyframes stoppageFlashOut {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 3-Minute Visual Shot Clock Rail & Zones */
+.shot-clock-rail-wrap {
+  width: 100%;
+  margin: 10px 0 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.shot-clock-labels-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+}
+
+.shot-clock-phase-label {
+  color: #fbbf24;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shot-clock-cap-label {
+  color: var(--text-dimmed, #94a3b8);
+  font-weight: 700;
+  font-size: 10px;
+}
+
+.shot-clock-track {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-full, 9999px);
+  overflow: visible;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: all 0.3s ease;
+}
+
+.shot-clock-track.is-frenzy {
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.55);
+  border-color: rgba(251, 191, 36, 0.5);
+  animation: frenzyTrackPulse 1s infinite alternate;
+}
+
+@keyframes frenzyTrackPulse {
+  0% { box-shadow: 0 0 8px rgba(251, 191, 36, 0.3); }
+  100% { box-shadow: 0 0 22px rgba(251, 191, 36, 0.8), 0 0 4px #fbbf24; }
+}
+
+.shot-clock-notch {
+  position: absolute;
+  top: -2px;
+  width: 2px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.35);
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.shot-clock-notch.notch-frenzy {
+  background: #fbbf24;
+  box-shadow: 0 0 6px #fbbf24;
+}
+
+.shot-clock-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.shot-clock-zone.zone-sparring {
+  left: 0;
+  background: rgba(59, 130, 246, 0.15);
+  border-right: 1px dashed rgba(96, 165, 250, 0.4);
+}
+
+.shot-clock-zone.zone-deliberation {
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.shot-clock-zone.zone-climax {
+  right: 0;
+  background: rgba(239, 68, 68, 0.2);
+  border-left: 1px dashed rgba(248, 113, 113, 0.4);
+}
+
+.shot-clock-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--radius-full, 9999px);
+  background: linear-gradient(90deg, #3b82f6 0%, #fbbf24 60%, #ef4444 100%);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.4);
+  transition: width 0.3s ease-out;
+  pointer-events: none;
+}
+
+.shot-clock-needle {
+  position: absolute;
+  top: -3px;
+  width: 3px;
+  height: 12px;
+  background: #ffffff;
+  border-radius: 2px;
+  box-shadow: 0 0 8px #fbbf24, 0 0 2px #ffffff;
+  transform: translateX(-50%);
+  transition: left 0.3s ease-out;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 10-Second Timekeeper Clapper Warning Pulse */
+.ten-second-warning-pulse {
+  animation: warningClapperPulse 0.5s infinite alternate ease-in-out !important;
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.7) !important;
+}
+
+@keyframes warningClapperPulse {
+  0% { transform: scale(1); filter: brightness(1); }
+  100% { transform: scale(1.04); filter: brightness(1.25); }
+}
+
+/* Official Bout Stoppage Banner */
+.official-stoppage-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 16px;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  border-radius: var(--radius-lg, 12px);
+  margin: 6px 0 10px 0;
+}
+
+.stoppage-banner-badge {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #fbbf24;
+}
+
+.stoppage-banner-time {
+  font-family: var(--font-mono, monospace);
+  font-size: 13px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+/* Official 3-Judge Scorecard Panel (10-Point Must System) */
+.judge-scorecard-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 16px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-xl, 16px);
+  backdrop-filter: blur(10px);
+  margin-top: 10px;
+}
+
+.judge-scorecard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.scorecard-header-title {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #fbbf24;
+}
+
+.scorecard-header-verdict {
+  font-family: var(--font-mono, monospace);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #34d399;
+}
+
+.judge-scorecards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .judge-scorecards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.judge-scorecard-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius-lg, 12px);
+  text-align: center;
+  gap: 4px;
+}
+
+.scorecard-judge-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.scorecard-judge-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.scorecard-judge-spec {
+  font-size: 10px;
+  color: var(--text-dimmed, #94a3b8);
+  font-family: var(--font-mono, monospace);
+}
+
+.scorecard-points-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono, monospace);
+  font-size: 16px;
+  font-weight: 900;
+  margin: 4px 0;
+}
+
+.scorecard-pt {
+  color: var(--text-secondary, #cbd5e1);
+}
+
+.scorecard-pt.is-lead {
+  color: #34d399;
+  text-shadow: 0 0 10px rgba(52, 211, 153, 0.5);
+}
+
+.scorecard-pt-sep {
+  color: var(--text-dimmed, #64748b);
+  font-size: 13px;
+}
+
+.scorecard-rationale {
+  font-size: 10px;
+  color: var(--text-secondary, #cbd5e1);
+  font-style: italic;
+  line-height: 1.3;
+}
+
+.intermission-stoppage-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: rgba(251, 191, 36, 0.1);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  border-radius: var(--radius-full, 9999px);
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: #fde047;
+  margin-top: 6px;
+}
+
 
 /* Bracket Active Match Golden Connector Glow */
 .bracket-node-card.active-match {

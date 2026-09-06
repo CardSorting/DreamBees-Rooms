@@ -53,7 +53,7 @@ export interface MatchHistoryRecord {
   scoreUser: number;
   scoreOpponent: number;
   roundKey: string;
-  resolutionType: 'tko' | 'suddendeath' | 'buzzer';
+  resolutionType: 'tko' | 'suddendeath' | 'buzzer' | 'gavel' | 'consensus' | 'unanimous' | 'split';
   eloBreakdown: EloBreakdown;
   creditsEarned: number;
 }
@@ -567,6 +567,9 @@ export class PrestigeManager {
       aestheticScore?: number;
       isTko?: boolean;
       isSuddenDeath?: boolean;
+      isGavel?: boolean;
+      isConsensus?: boolean;
+      resolutionType?: 'tko' | 'suddendeath' | 'buzzer' | 'gavel' | 'consensus' | 'unanimous' | 'split';
     } = {}
   ): EloBreakdown | null {
     const user = this.getUser(userId);
@@ -653,7 +656,7 @@ export class PrestigeManager {
       scoreUser: matchMeta.scoreUser || (won ? 92 : 78),
       scoreOpponent: matchMeta.scoreOpponent || (won ? 78 : 92),
       roundKey: matchMeta.roundKey || (isTournamentFinal ? 'grandFinal' : 'tournament'),
-      resolutionType: matchMeta.isTko ? 'tko' : (matchMeta.isSuddenDeath ? 'suddendeath' : 'buzzer'),
+      resolutionType: matchMeta.resolutionType || (matchMeta.isGavel ? 'gavel' : (matchMeta.isConsensus ? 'consensus' : (matchMeta.isTko ? 'tko' : (matchMeta.isSuddenDeath ? 'suddendeath' : 'buzzer')))),
       eloBreakdown,
       creditsEarned: creditEarnings
     });
@@ -663,7 +666,12 @@ export class PrestigeManager {
 
     // Add reputation and check for promotion
     const oldTier = this.getUserTier(user.rep);
-    this.addReputation(userId, won ? (isTournamentFinal ? 1500 : 50) : 10, 'Ranked Match Outcome');
+    let baseRep = won ? (isTournamentFinal ? 1500 : 50) : 10;
+    const isSplitDefeat = !won && matchMeta.resolutionType === 'split';
+    if (isSplitDefeat) {
+      baseRep += 25; // Combat sports: Split Decision Grit Bonus
+    }
+    this.addReputation(userId, baseRep, isSplitDefeat ? 'Ranked Match Split Decision Grit Bonus' : 'Ranked Match Outcome');
     const newTier = this.getUserTier(user.rep);
 
     if (newTier.division > oldTier.division) {

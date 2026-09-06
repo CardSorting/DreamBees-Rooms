@@ -30,7 +30,6 @@ export function RankedTournamentView({ initialTab, initialMatchId, initialRoomId
   const matchParam = initialMatchId || searchParams.get('match');
   const roomParam = initialRoomId || searchParams.get('room');
   const activeTab = initialTab || searchParams.get('tab') || 'clash';
-  const speed = searchParams.get('speed') || 'blitz';
   const roleParam = searchParams.get('role');
 
   // Determine if viewing as Audience or Challenger
@@ -146,7 +145,7 @@ export function RankedTournamentView({ initialTab, initialMatchId, initialRoomId
     };
   }, [battleRoyaleManager]);
 
-  // Tab and speed updates without destroying tournament intervals
+  // Tab updates without destroying tournament intervals
   useEffect(() => {
     if (!containerRef.current || !battleRoyaleManager) return;
 
@@ -156,12 +155,9 @@ export function RankedTournamentView({ initialTab, initialMatchId, initialRoomId
 
     battleRoyaleManager.activeTab = currentTab;
     battleRoyaleManager.isAudience = isAudience;
-    if (speed) {
-      battleRoyaleManager.roundSpeed = speed;
-    }
 
     battleRoyaleManager.render(containerRef.current);
-  }, [battleRoyaleManager, walletManager, currentTab, speed, isAudience]);
+  }, [battleRoyaleManager, walletManager, currentTab, isAudience]);
 
   const currentMatch = battleRoyaleManager.getCurrentMatch();
   const currentRoom = ROOMS.find(r => r.id === currentMatch?.roomId) || ROOMS[0];
@@ -224,6 +220,24 @@ export function RankedTournamentView({ initialTab, initialMatchId, initialRoomId
           <span className="sportsbook-card-room-badge" style={{ cursor: 'default' }}>
             <span>📍</span>
             <span>{currentRoom.title}</span>
+          </span>
+
+          {/* Judge Authoritative Shot Clock Pill */}
+          <span style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '5px',
+            padding: '3px 9px',
+            borderRadius: 'var(--radius-full)',
+            background: 'rgba(251, 191, 36, 0.12)',
+            border: '1px solid rgba(251, 191, 36, 0.35)',
+            color: '#fde68a',
+            fontSize: '10.5px',
+            fontWeight: 800,
+            fontFamily: 'var(--font-mono)'
+          }}>
+            <span>⚖️</span>
+            <span>Max 3m • Judge Controlled</span>
           </span>
         </div>
 

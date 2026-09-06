@@ -142,7 +142,7 @@ export class JudgeAgent {
     votesA: number,
     votesB: number,
     timeLeft: number,
-    totalTime: number = 12
+    totalTime: number = 180
   ): BalancedMicroVoteResult {
     const totalVotes = Math.max(1, votesA + votesB);
     const delta = votesA - votesB;
@@ -172,9 +172,10 @@ export class JudgeAgent {
 
     // 3. Climax Voltage Tension (Final N seconds)
     const effectiveTimeLeft = Math.max(0, timeLeft);
+    const climaxWindow = totalTime > 30 ? Math.max(20, this.config.climaxWindowSeconds) : this.config.climaxWindowSeconds;
     let tensionMultiplier = 1.0;
-    if (effectiveTimeLeft <= this.config.climaxWindowSeconds) {
-      const progress = (this.config.climaxWindowSeconds - effectiveTimeLeft) / this.config.climaxWindowSeconds;
+    if (effectiveTimeLeft <= climaxWindow) {
+      const progress = (climaxWindow - effectiveTimeLeft) / climaxWindow;
       tensionMultiplier = 1.0 + (this.config.maxClimaxMultiplier - 1.0) * Math.pow(progress, 2);
     }
 
@@ -300,15 +301,16 @@ export class JudgeAgent {
 
   /**
    * Anti-Snowball Early TKO Protection.
-   * Disallows technical knockouts during the first 70% of the match duration.
+   * Disallows technical knockouts during the opening sparring window (first 20% / 36s for 180s rounds,
+   * or first 70% for short <= 30s simulation rounds).
    */
-  public canTriggerTko(votesA: number, votesB: number, timeLeft: number, totalTime: number = 12): boolean {
+  public canTriggerTko(votesA: number, votesB: number, timeLeft: number, totalTime: number = 180): boolean {
     const total = votesA + votesB;
     if (total < 30) return false;
 
-    // Must be in the final 30% of round duration
     const progress = (totalTime - timeLeft) / totalTime;
-    if (progress < 0.70) {
+    const minProgress = totalTime > 30 ? 0.20 : 0.70;
+    if (progress < minProgress) {
       return false;
     }
 
@@ -320,6 +322,54 @@ export class JudgeAgent {
   }
 
   /**
+   * Evaluates whether the autonomous judge recommends calling time early
+   * due to decisive score divergence or stabilized consensus.
+   */
+  public shouldJudgeCallStoppage(votesA: number, votesB: number, timeLeft: number, totalTime: number = 180): boolean {
+    return this.canTriggerTko(votesA, votesB, timeLeft, totalTime) ||
+      this.shouldTriggerConsensusStoppage(votesA, votesB, timeLeft, totalTime);
+  }
+
+  /**
+   * Mathematical Consensus Convergence Stoppage.
+   * Evaluates whether the trailing contender has fallen into an insurmountable deficit
+   * given the remaining time, organic combat physics, and decisive lead share.
+   */
+  public shouldTriggerConsensusStoppage(
+    votesA: number,
+    votesB: number,
+    timeLeft: number,
+    totalTime: number = 180
+  ): boolean {
+    const total = votesA + votesB;
+    if (total < 40) return false;
+
+    const progress = (totalTime - timeLeft) / totalTime;
+    // Must have passed opening sparring window
+    const minProgress = totalTime > 30 ? 0.20 : 0.60;
+    if (progress < minProgress) return false;
+
+    const delta = Math.abs(votesA - votesB);
+    const leaderVotes = Math.max(votesA, votesB);
+    const leadShare = (leaderVotes / total) * 100;
+
+    // Maximum theoretical votes trailing contender could harvest in remaining seconds
+    const maxTheoreticalRecovery = timeLeft * 16;
+
+    // Deficit exceeds maximum possible recovery with a dominant 70%+ share
+    if (leadShare >= 70 && delta > maxTheoreticalRecovery && delta >= 35) {
+      return true;
+    }
+
+    // Within the final 45 seconds of a long round with massive insurmountable lead
+    if (totalTime > 30 && timeLeft <= 45 && leadShare >= 72 && delta >= 45) {
+      return true;
+    }
+
+    return false;
+  }
+
+  /**
    * Evaluates buzzer-beater sudden death trigger condition.
    * Triggers overtime if score delta is within 4 votes at timer zero.
    */
@@ -328,4 +378,199 @@ export class JudgeAgent {
     const delta = Math.abs(votesA - votesB);
     return delta <= 4;
   }
+
+  /**
+   * Classifies regulation or gavel decision margin into unanimous vs split decision.
+   * Mirrors combat sports (UFC / boxing / rap battles) official scorecards.
+   * If composite score delta >= 12 or leader vote share >= 58%, it is 'unanimous';
+   * otherwise it is a razor-thin 'split' decision.
+   */
+  public classifyDecisionMargin(
+    compositeA: number,
+    compositeB: number,
+    votesA: number,
+    votesB: number
+  ): 'unanimous' | 'split' {
+    const compositeDelta = Math.abs(compositeA - compositeB);
+    const totalVotes = votesA + votesB;
+    const voteLeadShare = totalVotes > 0 ? (Math.max(votesA, votesB) / totalVotes) * 100 : 50;
+
+    if (compositeDelta >= 12 || voteLeadShare >= 58) {
+      return 'unanimous';
+    }
+    return 'split';
+  }
+
+  /**
+   * Generates the official 3-member judging panel scorecards using the international 10-Point Must System.
+   * Mirrors professional combat sports (UFC / Boxing / Bellator) and battle rap scorecards:
+   * - Judge Apex: Tactical Technical Arbiter (Vote volume & clash rate)
+   * - Judge Nova: Aesthetic Composition Evaluator (AI prompt fidelity & aesthetics)
+   * - Judge Pulse: Momentum & Reactor Endurance Arbiter (Composite power balance)
+   */
+  public calculateJudgeScorecards(
+    votesA: number,
+    votesB: number,
+    aesA: number,
+    aesB: number,
+    compositeA: number,
+    compositeB: number
+  ): PanelScorecardResult {
+    // 1. Judge Apex (Technical / Mechanics: raw votes)
+    let apexA = 10;
+    let apexB = 10;
+    let apexWinner: 'A' | 'B' | 'DRAW' = 'DRAW';
+    let apexRationale = 'Deadlocked vote exchange';
+
+    if (votesA > votesB) {
+      apexWinner = 'A';
+      const diff = votesA - votesB;
+      if (votesA >= votesB * 1.5 && diff >= 20) {
+        apexB = 8;
+        apexRationale = 'Dominant tap volume & pace command';
+      } else {
+        apexB = 9;
+        apexRationale = 'Technical volume advantage';
+      }
+    } else if (votesB > votesA) {
+      apexWinner = 'B';
+      const diff = votesB - votesA;
+      if (votesB >= votesA * 1.5 && diff >= 20) {
+        apexA = 8;
+        apexRationale = 'Dominant tap volume & pace command';
+      } else {
+        apexA = 9;
+        apexRationale = 'Technical volume advantage';
+      }
+    }
+
+    // 2. Judge Nova (Aesthetic Composition: visual score)
+    let novaA = 10;
+    let novaB = 10;
+    let novaWinner: 'A' | 'B' | 'DRAW' = 'DRAW';
+    let novaRationale = 'Equivalent aesthetic balance';
+
+    if (aesA > aesB) {
+      novaWinner = 'A';
+      if (aesA - aesB >= 12) {
+        novaB = 8;
+        novaRationale = 'Masterful aesthetic fidelity & prompt nuance';
+      } else {
+        novaB = 9;
+        novaRationale = 'Superior compositional harmony';
+      }
+    } else if (aesB > aesA) {
+      novaWinner = 'B';
+      if (aesB - aesA >= 12) {
+        novaA = 8;
+        novaRationale = 'Masterful aesthetic fidelity & prompt nuance';
+      } else {
+        novaA = 9;
+        novaRationale = 'Superior compositional harmony';
+      }
+    }
+
+    // 3. Judge Pulse (Momentum & Clutch: composite points)
+    let pulseA = 10;
+    let pulseB = 10;
+    let pulseWinner: 'A' | 'B' | 'DRAW' = 'DRAW';
+    let pulseRationale = 'Equalized clash energy';
+
+    if (compositeA > compositeB) {
+      pulseWinner = 'A';
+      if (compositeA - compositeB >= 25) {
+        pulseB = 8;
+        pulseRationale = 'Reactor dominance & climax stamina';
+      } else {
+        pulseB = 9;
+        pulseRationale = 'Aggregate composite edge';
+      }
+    } else if (compositeB > compositeA) {
+      pulseWinner = 'B';
+      if (compositeB - compositeA >= 25) {
+        pulseA = 8;
+        pulseRationale = 'Reactor dominance & climax stamina';
+      } else {
+        pulseA = 9;
+        pulseRationale = 'Aggregate composite edge';
+      }
+    }
+
+    // Tabulate
+    const totalScoreA = apexA + novaA + pulseA;
+    const totalScoreB = apexB + novaB + pulseB;
+
+    let winsA = 0;
+    let winsB = 0;
+    if (apexWinner === 'A') winsA++; else if (apexWinner === 'B') winsB++;
+    if (novaWinner === 'A') winsA++; else if (novaWinner === 'B') winsB++;
+    if (pulseWinner === 'A') winsA++; else if (pulseWinner === 'B') winsB++;
+
+    let verdict: 'unanimous' | 'split' | 'draw' = 'draw';
+    if (winsA === 3 || winsB === 3) {
+      verdict = 'unanimous';
+    } else if (winsA === 2 || winsB === 2) {
+      verdict = 'split';
+    } else {
+      verdict = totalScoreA > totalScoreB ? 'split' : (totalScoreB > totalScoreA ? 'split' : 'draw');
+    }
+
+    const winningTotal = Math.max(totalScoreA, totalScoreB);
+    const losingTotal = Math.min(totalScoreA, totalScoreB);
+    const roundSummary = verdict === 'unanimous'
+      ? `Unanimous Decision (${winningTotal}-${losingTotal})`
+      : (verdict === 'split' ? `Split Decision (${winningTotal}-${losingTotal})` : `Draw (${totalScoreA}-${totalScoreB})`);
+
+    return {
+      judgeApex: {
+        judgeName: 'Apex',
+        specialty: 'Tactical Technicals',
+        scoreA: apexA,
+        scoreB: apexB,
+        winnerSide: apexWinner,
+        rationale: apexRationale
+      },
+      judgeNova: {
+        judgeName: 'Nova',
+        specialty: 'Aesthetic Composition',
+        scoreA: novaA,
+        scoreB: novaB,
+        winnerSide: novaWinner,
+        rationale: novaRationale
+      },
+      judgePulse: {
+        judgeName: 'Pulse',
+        specialty: 'Crowd Momentum',
+        scoreA: pulseA,
+        scoreB: pulseB,
+        winnerSide: pulseWinner,
+        rationale: pulseRationale
+      },
+      totalScoreA,
+      totalScoreB,
+      verdict,
+      roundSummary
+    };
+  }
 }
+
+export interface SingleJudgeScorecard {
+  judgeName: string;
+  specialty: string;
+  scoreA: number;
+  scoreB: number;
+  winnerSide: 'A' | 'B' | 'DRAW';
+  rationale: string;
+}
+
+export interface PanelScorecardResult {
+  judgeApex: SingleJudgeScorecard;
+  judgeNova: SingleJudgeScorecard;
+  judgePulse: SingleJudgeScorecard;
+  totalScoreA: number;
+  totalScoreB: number;
+  verdict: 'unanimous' | 'split' | 'draw';
+  roundSummary: string;
+}
+
+

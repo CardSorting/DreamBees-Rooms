@@ -17,13 +17,9 @@ export function TournamentView() {
     if (!containerRef.current) return;
 
     const tab = searchParams.get('tab');
-    const speed = searchParams.get('speed');
 
     if (tab) {
       battleRoyaleManager.activeTab = tab;
-    }
-    if (speed) {
-      battleRoyaleManager.roundSpeed = speed;
     }
 
     battleRoyaleManager.render(containerRef.current);

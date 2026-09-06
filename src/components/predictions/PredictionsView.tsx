@@ -251,6 +251,12 @@ export function PredictionsView({ initialMatchId, initialRoomId }: PredictionsVi
 
   const cashBalance = walletManager?.cashBalanceUsd ?? 2700;
 
+  const formatClock = (seconds: number): string => {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
+
   // Build flattened list of matches across all bracket rounds
   const rounds: Array<'quarterFinals' | 'semiFinals' | 'grandFinal'> = ['quarterFinals', 'semiFinals', 'grandFinal'];
   const allMatchesList: Array<{
@@ -274,7 +280,7 @@ export function PredictionsView({ initialMatchId, initialRoomId }: PredictionsVi
       } else if (m.status === 'completed' || m.winner) {
         estTime = 0;
       } else {
-        estTime = rk === 'quarterFinals' ? (idx * 15 + 10) : (rk === 'semiFinals' ? 45 + idx * 20 : 90);
+        estTime = rk === 'quarterFinals' ? (idx * 60 + 30) : (rk === 'semiFinals' ? 120 + idx * 45 : 180);
       }
 
       allMatchesList.push({
@@ -346,11 +352,11 @@ export function PredictionsView({ initialMatchId, initialRoomId }: PredictionsVi
               <span>{copiedLink ? '✓ Copied!' : '🔗 Share Match'}</span>
             </button>
 
-            {/* Live Blitz Timer Badge */}
+            {/* Live Shot Clock Badge (Judge Controlled) */}
             <span style={{
-              background: 'rgba(6, 182, 212, 0.15)',
-              border: '1px solid rgba(6, 182, 212, 0.35)',
-              color: '#06b6d4',
+              background: 'rgba(251, 191, 36, 0.12)',
+              border: '1px solid rgba(251, 191, 36, 0.35)',
+              color: '#fde68a',
               fontFamily: 'var(--font-mono)',
               fontSize: '11px',
               fontWeight: 800,
@@ -358,10 +364,10 @@ export function PredictionsView({ initialMatchId, initialRoomId }: PredictionsVi
               borderRadius: 'var(--radius-md)',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '5px'
+              gap: '6px'
             }}>
-              <span>⏱️</span>
-              <span>00:0{battleRoyaleManager.timeLeft}s</span>
+              <span>⚖️</span>
+              <span>{battleRoyaleManager?.formatTimer ? battleRoyaleManager.formatTimer(battleRoyaleManager.timeLeft) : `${battleRoyaleManager.timeLeft}s`} (Max 3m)</span>
             </span>
 
             {/* Style Room Universe Tag */}
@@ -581,11 +587,11 @@ export function PredictionsView({ initialMatchId, initialRoomId }: PredictionsVi
                       ) : isCurrentActive ? (
                         <span className="match-card-time-chip live">
                           <span className="pulsing-live-dot">●</span>
-                          <span>LIVE • 00:0{estimatedSecondsLeft}s LEFT</span>
+                          <span>LIVE • {formatClock(estimatedSecondsLeft)} (Max 3m)</span>
                         </span>
                       ) : (
                         <span className="match-card-time-chip upcoming">
-                          <span>⏳ IN ~{estimatedSecondsLeft}s</span>
+                          <span>⏳ IN ~{formatClock(estimatedSecondsLeft)}</span>
                         </span>
                       )}
                     </div>
