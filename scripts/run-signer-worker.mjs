@@ -4,6 +4,74 @@ import { SignerPolicyEngine } from '../src/lib/signer/policy-engine.ts';
 import { compileAndSignWithdrawal } from '../src/lib/signer/key-signer.ts';
 import { persistVerifiedSolanaWithdrawal } from '../src/lib/solana-withdrawal-persistence.ts';
 
+export async function loadTreasurySignerKeyPair(expectedTreasury) {
+  const secret = process.env.SOLANA_TREASURY_SECRET_KEY || process.env.SIGNER_PRIVATE_KEY;
+  const { createKeyPairFromBytes, createKeyPairFromPrivateKeyBytes, generateKeyPair } = await import('@solana/keys');
+  const { getAddressFromPublicKey } = await import('@solana/addresses');
+
+  let keyPair = null;
+
+  if (secret) {
+    const trimmed = secret.trim();
+    if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+      try {
+        const bytes = new Uint8Array(JSON.parse(trimmed));
+        if (bytes.length === 64) {
+          keyPair = await createKeyPairFromBytes(bytes);
+        } else if (bytes.length === 32) {
+          keyPair = await createKeyPairFromPrivateKeyBytes(bytes);
+        }
+      } catch (err) {
+        throw new Error(`invalid_treasury_secret_json: ${err.message}`);
+      }
+    } else if (/^[0-9a-fA-F]{64,128}$/.test(trimmed)) {
+      const buffer = Buffer.from(trimmed, 'hex');
+      if (buffer.length === 64) {
+        keyPair = await createKeyPairFromBytes(new Uint8Array(buffer));
+      } else if (buffer.length === 32) {
+        keyPair = await createKeyPairFromPrivateKeyBytes(new Uint8Array(buffer));
+      }
+    } else {
+      const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+      let number = 0n;
+      let zeros = 0;
+      for (const char of trimmed) {
+        const digit = alphabet.indexOf(char);
+        if (digit < 0) break;
+        number = number * 58n + BigInt(digit);
+      }
+      while (trimmed[zeros] === '1') zeros++;
+      const bytesArr = [];
+      while (number > 0n) {
+        bytesArr.unshift(Number(number & 0xffn));
+        number >>= 8n;
+      }
+      for (let i = 0; i < zeros; i++) bytesArr.unshift(0);
+      const bytes = new Uint8Array(bytesArr);
+      if (bytes.length === 64) {
+        keyPair = await createKeyPairFromBytes(bytes);
+      } else if (bytes.length === 32) {
+        keyPair = await createKeyPairFromPrivateKeyBytes(bytes);
+      }
+    }
+  }
+
+  if (!keyPair) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('missing_solana_treasury_secret_key');
+    }
+    // In dev / test simulation: generate ephemeral keypair
+    keyPair = await generateKeyPair();
+  }
+
+  const derivedTreasury = await getAddressFromPublicKey(keyPair.publicKey);
+  if (expectedTreasury && derivedTreasury !== expectedTreasury) {
+    throw new Error(`treasury_keypair_mismatch: derived signer address ${derivedTreasury} does not match custody config ${expectedTreasury}`);
+  }
+
+  return keyPair;
+}
+
 // Dedicated isolated signer daemon.
 // Executes in an air-gapped/isolated container with no public ingress.
 // node --env-file=.env.local scripts/run-signer-worker.mjs [ASSET]
@@ -97,10 +165,8 @@ async function main() {
         throw new Error('witness_blockhash_disagreement');
       }
 
-      // Read keypair from environment or KMS (in dev/staging, generated or configured)
-      // Note: Keypair is strictly scoped to this worker process
-      const { generateKeyPair } = await import('@solana/keys');
-      const keyPair = await generateKeyPair(); // Replace with KMS / hardware in production
+      // Load and verify authorized treasury signer keypair
+      const keyPair = await loadTreasurySignerKeyPair(config.treasury);
 
       // Compile, sign, and internal self-verify
       const signed = await compileAndSignWithdrawal({
@@ -175,7 +241,9 @@ async function main() {
   }
 }
 
-main().catch(err => {
-  console.error(err.message);
-  process.exitCode = 1;
-});
+if (process.argv[1] && (process.argv[1].endsWith('run-signer-worker.mjs') || process.argv[1].endsWith('run-signer-worker'))) {
+  main().catch(err => {
+    console.error(err.message);
+    process.exitCode = 1;
+  });
+}

@@ -204,6 +204,7 @@ export class BattleRoyaleManager {
   totalAudiencePoolA: number = 7200;
   totalAudiencePoolB: number = 5400;
   userInfluencedVotesThisMatch: number = 0;
+  claimPollTimer: any = null;
 
   constructor(eventBus: IEventBus, prestigeManager: PrestigeManager, getCurrentRoom?: () => Room) {
     this.eventBus = eventBus;
@@ -1807,10 +1808,70 @@ export class BattleRoyaleManager {
     if (this.highOctaneFx) {
       this.highOctaneFx.stop();
     }
+    if (this.claimPollTimer) {
+      clearInterval(this.claimPollTimer);
+      this.claimPollTimer = null;
+    }
     if ((this as any)._keyHandler) {
       window.removeEventListener('keydown', (this as any)._keyHandler);
       (this as any)._keyHandler = null;
     }
+  }
+
+  pollInFlightClaimStatus(withdrawalId?: string, wagerId?: string): void {
+    if (!withdrawalId && !wagerId) return;
+    if (this.claimPollTimer) {
+      clearInterval(this.claimPollTimer);
+      this.claimPollTimer = null;
+    }
+
+    let attempts = 0;
+    this.claimPollTimer = setInterval(async () => {
+      attempts++;
+      if (attempts > 20 || !this.activeAudienceBet) {
+        if (this.claimPollTimer) {
+          clearInterval(this.claimPollTimer);
+          this.claimPollTimer = null;
+        }
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/wallet/history', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const withdrawals = Array.isArray(data.withdrawals) ? data.withdrawals : [];
+        const match = withdrawals.find((w: any) => w.id === withdrawalId);
+
+        if (match) {
+          if (match.state === 'confirmed' && match.signature) {
+            if (this.claimPollTimer) {
+              clearInterval(this.claimPollTimer);
+              this.claimPollTimer = null;
+            }
+            if (this.activeAudienceBet) {
+              this.activeAudienceBet.claimStatus = 'claimed';
+              this.activeAudienceBet.claimSignature = match.signature;
+              SoundFx.playBalatroChime();
+              this.pushCasterCommentary('Apex', `🚀 ON-CHAIN CLAIM FINALIZED: Broadcast confirmed on Solana! Tx: ${match.signature.slice(0, 12)}...`);
+              this.render();
+            }
+          } else if (match.state === 'cancelled') {
+            if (this.claimPollTimer) {
+              clearInterval(this.claimPollTimer);
+              this.claimPollTimer = null;
+            }
+            if (this.activeAudienceBet) {
+              this.activeAudienceBet.claimStatus = 'unclaimed';
+              this.pushCasterCommentary('Nova', '⚠️ Withdrawal lease expired or cancelled. Winnings restored to claim slip.');
+              this.render();
+            }
+          }
+        }
+      } catch {
+        // Continue polling silently
+      }
+    }, 3000);
   }
 
   openSubmitArtworkModal(): void {
@@ -4295,6 +4356,9 @@ export class BattleRoyaleManager {
         this.pushCasterCommentary('Apex', `⚡ ON-CHAIN CLAIM CONFIRMED: ${this.activeAudienceBet.potentialPayout} SOL queued in custodial outbox! Tx Job: #${data.withdrawalId?.slice(0, 8)}`);
         targetBtn.innerHTML = `<span>✓</span><span>QUEUED ON-CHAIN (#${data.withdrawalId?.slice(0, 8) || 'OUTBOX'})</span>`;
         targetBtn.style.background = '#059669';
+
+        // Auto-poll in-flight outbox withdrawal for on-chain finality confirmation
+        this.pollInFlightClaimStatus(data.withdrawalId, this.activeAudienceBet.wagerId);
       } catch (err: any) {
         SoundFx.playBuzzer();
         this.pushCasterCommentary('Nova', `⚠️ CLAIM FAILED: ${err.message}`);

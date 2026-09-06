@@ -10,7 +10,7 @@
     "lint": "eslint src scripts tests",
     "lint:fix": "eslint src scripts tests --fix",
     "typecheck": "tsc --noEmit",
-    "test": "node --test scripts/test-money.mjs scripts/test-entry-request.mjs scripts/test-solana.mjs scripts/test-signed-transactions.mjs scripts/test-withdrawal-persistence.mjs scripts/test-boundaries.mjs scripts/test-wallet.mjs scripts/test-treasury.mjs scripts/test-wallet-api.mjs scripts/test-parimutuel-wagers.mjs tests/judging/engine.test.mjs tests/judging/judge-agent.test.mjs tests/signer/policy.test.mjs tests/signer/signing.test.mjs && npm run test:ledger",
+    "test": "node --test scripts/test-money.mjs scripts/test-entry-request.mjs scripts/test-solana.mjs scripts/test-signed-transactions.mjs scripts/test-withdrawal-persistence.mjs scripts/test-boundaries.mjs scripts/test-wallet.mjs scripts/test-treasury.mjs scripts/test-wallet-api.mjs scripts/test-parimutuel-wagers.mjs tests/judging/engine.test.mjs tests/judging/judge-agent.test.mjs tests/signer/policy.test.mjs tests/signer/signing.test.mjs tests/signer/worker.test.mjs tests/signer/broadcaster.test.mjs tests/signer/outbox-worker.test.mjs && npm run test:ledger",
     "test:drills": "node scripts/drills/drill-crash-recovery.mjs && node scripts/drills/drill-rpc-partition.mjs && node scripts/drills/drill-db-restore.mjs",
     "test:browser": "playwright test",
     "test:ledger": "node scripts/test-ledger.mjs"

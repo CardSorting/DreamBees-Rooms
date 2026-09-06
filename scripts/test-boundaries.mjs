@@ -26,8 +26,8 @@ test('RPC bounds a successful response and uses fresh matching IDs for concurren
     const value = JSON.stringify({jsonrpc:'2.0',id,result:method});
     return new Response(value.padEnd(solanaRpcBodyLimit), {headers});
   });
-  assert.deepEqual(await Promise.all([rpc('getGenesisHash', []),rpc('getTransaction', [])]), ['getGenesisHash','getTransaction']);
-  assert.equal(new Set(ids).size, 2);
+  assert.deepEqual(await Promise.all([rpc('getGenesisHash', []),rpc('getTransaction', []),rpc('getLatestBlockhash', [])]), ['getGenesisHash','getTransaction','getLatestBlockhash']);
+  assert.equal(new Set(ids).size, 3);
 });
 test('RPC rejects mismatched, error-bearing and malformed envelopes without leaking their data', async () => {
   for (const body of [null,[],{}, {jsonrpc:'2.0',id:2,result:null}, {jsonrpc:'2.0',id:'1',result:null},

@@ -23,7 +23,7 @@ export function createSolanaRpc(endpoint: string, fetcher: typeof fetch = fetch)
   const url = rpcUrl(endpoint);
   let nextId = 0;
   return async (method: string, params: unknown[]): Promise<unknown> => {
-    if (!['getGenesisHash', 'getTransaction', 'getSignatureStatuses', 'getBlockHeight', 'isBlockhashValid', 'getSlot', 'getAccountInfo'].includes(method)) throw new Error('unsupported_rpc_method');
+    if (!['getGenesisHash', 'getTransaction', 'getSignatureStatuses', 'getBlockHeight', 'isBlockhashValid', 'getSlot', 'getAccountInfo', 'getLatestBlockhash'].includes(method)) throw new Error('unsupported_rpc_method');
     const id = ++nextId;
     const signal = AbortSignal.timeout(15000);
     try {

@@ -59,19 +59,42 @@ This pass hardens the prediction wagering architecture to match tier-1 industry 
 
 ---
 
-## 3. Verification Evidence
+## 3. End-to-End Solana Pipeline Audit & Hardening
+An exhaustive architectural audit of the Solana custody, deposit, withdrawal outbox, prediction wagering, and claim settlement pipelines revealed 4 specific architectural findings that were resolved and hardened:
+1. **Configured Treasury Signer Loading (`loadTreasurySignerKeyPair`)**:
+   - `scripts/run-signer-worker.mjs`: Added deterministic keypair parsing from `SOLANA_TREASURY_SECRET_KEY` or `SIGNER_PRIVATE_KEY` (Base58, 64-byte JSON array, or hex).
+   - Signer verifies derived public key strictly matches `config.treasury` from `finance.solana_custody` before executing any withdrawal intent, failing closed with `treasury_keypair_mismatch` on deviation.
+2. **RPC Method Allowlist Expansion**:
+   - `src/lib/solana-rpc.ts`: Added `'getLatestBlockhash'` to allowed read-only RPC methods, enabling blockhash and lastValidBlockHeight retrieval without tripping `unsupported_rpc_method`.
+   - Maintained strict read-only boundary on `createSolanaRpc`, continuing to reject `sendTransaction`.
+3. **Dedicated Outbox Broadcaster (`solana-broadcast.ts`)**:
+   - `src/lib/solana-broadcast.ts`: Created isolated transaction broadcaster with packet MTU boundary enforcement (wire <= 1232 bytes, base64 <= 1644 characters), HTTPS validation without credentials, timeout handling, and sanitized error mapping.
+   - `src/services/custody/outbox-worker.ts`: Integrated `broadcastSolanaTransaction` to broadcast identical wire bytes across dual independent RPC endpoints.
+4. **Deterministic Block Height Expiration**:
+   - `src/services/custody/outbox-worker.ts`: Upgraded expiration logic to compare finalized chain height from `getBlockHeight` against `job.last_valid_block_height` across both witness providers, in addition to `isBlockhashValid`.
+5. **Real-Time UI Claim Polling & Auto-Reconciliation**:
+   - `src/components/battleRoyaleManager.ts`: Added `pollInFlightClaimStatus` polling loop every 3 seconds for active claim slips. Once the outbox worker confirms on-chain execution, the slip automatically transitions to `✅ DISBURSED ON-CHAIN` with clickable Solana Explorer link and caster announcement.
+
+---
+
+## 4. Verification Evidence
 - **Full Test Suite (`npm test`)**:
-  - 120 passing unit and integration tests across 14 test files (0 failures).
-  - Dedicated suite `scripts/test-parimutuel-wagers.mjs` validates pro-rata parimutuel solvency, capital preservation, zero-winner refunds, tie refunds, public alias masking, tick bounds, idempotency deduplication, deterministic SHA-256 settlement manifests, winner/loser claim lifecycle, double-claim prevention, and self-healing rollback.
+   - **130 passing unit and integration tests** across 17 test files (0 failures).
+   - Dedicated suites:
+     - `tests/signer/worker.test.mjs`: Validates treasury signer keypair parsing, verification against custody config, and production mode guards.
+     - `tests/signer/broadcaster.test.mjs`: Validates transaction broadcaster URL sanity, wire size bounding, JSON-RPC payload dispatch, and error mapping.
+     - `tests/signer/outbox-worker.test.mjs`: Validates outbox worker recovery, block height expiration detection, and rebroadcast idempotency.
+     - `scripts/test-parimutuel-wagers.mjs`: Validates pro-rata parimutuel solvency, capital preservation, zero-winner refunds, tie refunds, public alias masking, tick bounds, idempotency deduplication, deterministic SHA-256 settlement manifests, winner/loser claim lifecycle, double-claim prevention, and self-healing rollback.
 - **SQL Ledger Suites (`npm run test:ledger`)**:
-  - All 12 PostgreSQL migration test suites pass, including `judge-contract.sql`, `ledger.sql`, and 7 concurrent race condition stress tests.
+   - All 12 PostgreSQL migration test suites pass, including `judge-contract.sql`, `ledger.sql`, and 7 concurrent race condition stress tests.
 - **Drill Verifications (`npm run test:drills`)**:
-  - Drill 1: Outbox crash recovery with zero duplicate debits.
-  - Drill 2: Dual RPC split-brain and provider desync rejection.
-  - Drill 3: Full database backup, restore, and financial reconciliation rehearsal.
+   - Drill 1: Outbox crash recovery with zero duplicate debits.
+   - Drill 2: Dual RPC split-brain and provider desync rejection.
+   - Drill 3: Full database backup, restore, and financial reconciliation rehearsal.
 - **Playwright Browser Tests (`npx playwright test`)**:
-  - 6 passing desktop and mobile wallet tests.
+   - 6 passing desktop and mobile wallet tests.
 - **Typecheck & Build**:
-  - `tsc --noEmit`: 0 TypeScript errors.
-  - `next build`: 182 pages statically generated with 0 errors. All API routes recognized.
+   - `tsc --noEmit`: 0 TypeScript errors.
+   - `next build`: 182 pages statically generated with 0 errors. All API routes recognized.
+
 

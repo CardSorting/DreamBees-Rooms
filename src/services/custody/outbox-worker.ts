@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { createSolanaWitnesses } from '../../lib/solana-rpc.ts';
 import { ProviderQuorum } from '../../lib/rpc/provider-quorum.ts';
+import { broadcastSolanaTransaction } from '../../lib/solana-broadcast.ts';
 
 export interface OutboxDrainResult {
   withdrawalId: string;
@@ -103,40 +104,71 @@ export async function drainSignedWithdrawalOutbox(options: {
       continue;
     }
 
-    // Transaction is not confirmed yet. Check if blockhash is still valid
+    // Transaction is not confirmed yet. Check if blockhash / block height is still valid
     const [firstRpc, secondRpc] = rpcs;
-    const { blockhash } = await (await import('../../lib/solana-signed-transaction.ts')).verifySignedSolanaWithdrawal({
-      signedTransaction: signed_transaction,
-      signature,
-      treasury: config.treasury,
-      destination: job.address,
-      amount: job.amount,
-    }).then(r => ({ blockhash: r.blockhash })).catch(() => ({ blockhash: null }));
+    let isExpired = false;
 
-    if (blockhash) {
-      const [v1, v2] = await Promise.all([
-        firstRpc('isBlockhashValid', [blockhash, { commitment: 'finalized' }]),
-        secondRpc('isBlockhashValid', [blockhash, { commitment: 'finalized' }]),
-      ]);
-
-      const isValid1 = (v1 as any)?.value === true;
-      const isValid2 = (v2 as any)?.value === true;
-
-      if (!isValid1 && !isValid2) {
-        // Blockhash is dead on both providers and transaction was never included!
-        results.push({
-          withdrawalId: id,
-          signature,
-          status: 'expired',
-        });
-        continue;
+    // 1. Primary check: check finalized chain height against last_valid_block_height
+    if (job.last_valid_block_height) {
+      try {
+        const lastValidHeight = BigInt(job.last_valid_block_height);
+        const [h1, h2] = await Promise.all([
+          firstRpc('getBlockHeight', [{ commitment: 'finalized' }]),
+          secondRpc('getBlockHeight', [{ commitment: 'finalized' }]),
+        ]);
+        if (typeof h1 === 'number' && typeof h2 === 'number') {
+          if (BigInt(h1) > lastValidHeight && BigInt(h2) > lastValidHeight) {
+            isExpired = true;
+          }
+        }
+      } catch {
+        // Fallback to blockhash validation if height fetch fails
       }
     }
 
-    // Safely broadcast (or rebroadcast) identical wire bytes to both providers
+    // 2. Secondary check: check isBlockhashValid
+    if (!isExpired) {
+      const { blockhash } = await (await import('../../lib/solana-signed-transaction.ts')).verifySignedSolanaWithdrawal({
+        signedTransaction: signed_transaction,
+        signature,
+        treasury: config.treasury,
+        destination: job.address,
+        amount: job.amount,
+      }).then(r => ({ blockhash: r.blockhash })).catch(() => ({ blockhash: null }));
+
+      if (blockhash) {
+        try {
+          const [v1, v2] = await Promise.all([
+            firstRpc('isBlockhashValid', [blockhash, { commitment: 'finalized' }]),
+            secondRpc('isBlockhashValid', [blockhash, { commitment: 'finalized' }]),
+          ]);
+
+          const isValid1 = (v1 as any)?.value === true;
+          const isValid2 = (v2 as any)?.value === true;
+
+          if (!isValid1 && !isValid2 && (v1 !== null || v2 !== null)) {
+            // Blockhash is dead on both providers and transaction was never included!
+            isExpired = true;
+          }
+        } catch {
+          // If RPC fails, fail closed and do not mark expired
+        }
+      }
+    }
+
+    if (isExpired) {
+      results.push({
+        withdrawalId: id,
+        signature,
+        status: 'expired',
+      });
+      continue;
+    }
+
+    // Safely broadcast (or rebroadcast) identical wire bytes to both independent providers
     await Promise.allSettled([
-      firstRpc('sendTransaction', [signed_transaction, { encoding: 'base64', preflightCommitment: 'finalized' }]),
-      secondRpc('sendTransaction', [signed_transaction, { encoding: 'base64', preflightCommitment: 'finalized' }]),
+      broadcastSolanaTransaction(rpcA, signed_transaction, { skipPreflight: false }),
+      broadcastSolanaTransaction(rpcB, signed_transaction, { skipPreflight: false }),
     ]);
 
     results.push({
