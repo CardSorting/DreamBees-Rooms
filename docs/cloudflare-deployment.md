@@ -33,8 +33,10 @@ OpenNext normally copies `.env.local` into a generated server module. The saniti
 
 ## Deployment status — 7 September 2026
 
-R2 is provisioned and the versioned Next.js build cache was uploaded. Migration 042 is applied in Supabase. The Worker and custom domain are **not deployed**: Cloudflare returned authentication error 10000 for `/accounts/33f8b2564698c222880cbad3e42decad/workers/services/dreambees-rooms`. Both zone discovery queries returned no `dreambeesai.com` zone accessible to the token. Public DNS currently lists `archer.ns.cloudflare.com` and `collins.ns.cloudflare.com` as nameservers.
+The Worker is deployed and `https://dreambeesai.com` is live (HTTPS 200). Wrangler successfully bound the custom domain after the Cloudflare token permissions were updated. Initial deployment version: `dfcbce9a-0fe7-4024-8eb6-e17c080a2119`; the Supabase runtime secret was then provisioned through Wrangler secret bulk.
 
-The supplied token needs Workers Scripts edit permission for the deployment account, plus visibility of the domain's zone, DNS edit and Workers Routes edit permission. If the domain belongs to another account, use credentials for that account or arrange the domain access first. No DNS records were changed, no domain registration/transfer was attempted, and no new Worker runtime secrets were uploaded after the authorization failure.
+R2 is provisioned, the versioned Next.js build cache is uploaded, and migration 042 is applied in Supabase. The hosted probe passed against the production domain: authenticated private image streaming, guest denial, publication and unpublication, Auth, room CRUD, reservation idempotency and server-only completion. Temporary records and R2 objects were removed. The homepage returns 200; wallet, deposit, withdrawal, custody, history, treasury and wager checks return 404 as required by the production freeze.
+
+`GALX_API_KEY` is still absent from the supplied environment, so paid image generation remains unavailable. No GALX request was made. Cloudflare management credentials and R2 access keys were not uploaded to the Worker.
 
 References: [Cloudflare Next.js](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/), [OpenNext setup](https://opennext.js.org/cloudflare/get-started), [R2 Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/), [Worker custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
