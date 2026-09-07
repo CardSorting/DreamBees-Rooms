@@ -1,0 +1,401 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-07T17:53:28.654647+00:00",
+  "title": "Design System: DreamBees",
+  "extensions": {
+    "colorMeta": {
+      "rust": {
+        "displayName": "Rust",
+        "tonalRamp": [
+          "oklch(15% 0.1508 32.18)",
+          "oklch(26% 0.1508 32.18)",
+          "oklch(37% 0.1508 32.18)",
+          "oklch(48% 0.1508 32.18)",
+          "oklch(59% 0.1508 32.18)",
+          "oklch(70% 0.1508 32.18)",
+          "oklch(82% 0.1508 32.18)",
+          "oklch(95% 0.1508 32.18)"
+        ]
+      },
+      "rust-hover": {
+        "displayName": "Rust Hover",
+        "tonalRamp": [
+          "oklch(15% 0.1664 31.12)",
+          "oklch(26% 0.1664 31.12)",
+          "oklch(37% 0.1664 31.12)",
+          "oklch(48% 0.1664 31.12)",
+          "oklch(59% 0.1664 31.12)",
+          "oklch(70% 0.1664 31.12)",
+          "oklch(82% 0.1664 31.12)",
+          "oklch(95% 0.1664 31.12)"
+        ]
+      },
+      "paper": {
+        "displayName": "Paper",
+        "tonalRamp": [
+          "oklch(15% 0.0140 88.68)",
+          "oklch(26% 0.0140 88.68)",
+          "oklch(37% 0.0140 88.68)",
+          "oklch(48% 0.0140 88.68)",
+          "oklch(59% 0.0140 88.68)",
+          "oklch(70% 0.0140 88.68)",
+          "oklch(82% 0.0140 88.68)",
+          "oklch(95% 0.0140 88.68)"
+        ]
+      },
+      "cream": {
+        "displayName": "Cream",
+        "tonalRamp": [
+          "oklch(15% 0.0110 89.72)",
+          "oklch(26% 0.0110 89.72)",
+          "oklch(37% 0.0110 89.72)",
+          "oklch(48% 0.0110 89.72)",
+          "oklch(59% 0.0110 89.72)",
+          "oklch(70% 0.0110 89.72)",
+          "oklch(82% 0.0110 89.72)",
+          "oklch(95% 0.0110 89.72)"
+        ]
+      },
+      "sage": {
+        "displayName": "Sage",
+        "tonalRamp": [
+          "oklch(15% 0.0161 114.39)",
+          "oklch(26% 0.0161 114.39)",
+          "oklch(37% 0.0161 114.39)",
+          "oklch(48% 0.0161 114.39)",
+          "oklch(59% 0.0161 114.39)",
+          "oklch(70% 0.0161 114.39)",
+          "oklch(82% 0.0161 114.39)",
+          "oklch(95% 0.0161 114.39)"
+        ]
+      },
+      "field": {
+        "displayName": "Field",
+        "tonalRamp": [
+          "oklch(15% 0.0082 91.48)",
+          "oklch(26% 0.0082 91.48)",
+          "oklch(37% 0.0082 91.48)",
+          "oklch(48% 0.0082 91.48)",
+          "oklch(59% 0.0082 91.48)",
+          "oklch(70% 0.0082 91.48)",
+          "oklch(82% 0.0082 91.48)",
+          "oklch(95% 0.0082 91.48)"
+        ]
+      },
+      "forest": {
+        "displayName": "Forest",
+        "tonalRamp": [
+          "oklch(15% 0.0371 170.62)",
+          "oklch(26% 0.0371 170.62)",
+          "oklch(37% 0.0371 170.62)",
+          "oklch(48% 0.0371 170.62)",
+          "oklch(59% 0.0371 170.62)",
+          "oklch(70% 0.0371 170.62)",
+          "oklch(82% 0.0371 170.62)",
+          "oklch(95% 0.0371 170.62)"
+        ]
+      },
+      "body-ink": {
+        "displayName": "Body Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0303 168.78)",
+          "oklch(26% 0.0303 168.78)",
+          "oklch(37% 0.0303 168.78)",
+          "oklch(48% 0.0303 168.78)",
+          "oklch(59% 0.0303 168.78)",
+          "oklch(70% 0.0303 168.78)",
+          "oklch(82% 0.0303 168.78)",
+          "oklch(95% 0.0303 168.78)"
+        ]
+      },
+      "muted-ink": {
+        "displayName": "Muted Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0274 148.98)",
+          "oklch(26% 0.0274 148.98)",
+          "oklch(37% 0.0274 148.98)",
+          "oklch(48% 0.0274 148.98)",
+          "oklch(59% 0.0274 148.98)",
+          "oklch(70% 0.0274 148.98)",
+          "oklch(82% 0.0274 148.98)",
+          "oklch(95% 0.0274 148.98)"
+        ]
+      },
+      "paper-line": {
+        "displayName": "Paper Line",
+        "tonalRamp": [
+          "oklch(15% 0.0231 106.88)",
+          "oklch(26% 0.0231 106.88)",
+          "oklch(37% 0.0231 106.88)",
+          "oklch(48% 0.0231 106.88)",
+          "oklch(59% 0.0231 106.88)",
+          "oklch(70% 0.0231 106.88)",
+          "oklch(82% 0.0231 106.88)",
+          "oklch(95% 0.0231 106.88)"
+        ]
+      },
+      "hive-ground": {
+        "displayName": "Hive Ground",
+        "tonalRamp": [
+          "oklch(15% 0.0306 253.30)",
+          "oklch(26% 0.0306 253.30)",
+          "oklch(37% 0.0306 253.30)",
+          "oklch(48% 0.0306 253.30)",
+          "oklch(59% 0.0306 253.30)",
+          "oklch(70% 0.0306 253.30)",
+          "oklch(82% 0.0306 253.30)",
+          "oklch(95% 0.0306 253.30)"
+        ]
+      },
+      "arena-ground": {
+        "displayName": "Arena Ground",
+        "tonalRamp": [
+          "oklch(15% 0.0238 243.88)",
+          "oklch(26% 0.0238 243.88)",
+          "oklch(37% 0.0238 243.88)",
+          "oklch(48% 0.0238 243.88)",
+          "oklch(59% 0.0238 243.88)",
+          "oklch(70% 0.0238 243.88)",
+          "oklch(82% 0.0238 243.88)",
+          "oklch(95% 0.0238 243.88)"
+        ]
+      },
+      "game-ink": {
+        "displayName": "Game Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0160 82.79)",
+          "oklch(26% 0.0160 82.79)",
+          "oklch(37% 0.0160 82.79)",
+          "oklch(48% 0.0160 82.79)",
+          "oklch(59% 0.0160 82.79)",
+          "oklch(70% 0.0160 82.79)",
+          "oklch(82% 0.0160 82.79)",
+          "oklch(95% 0.0160 82.79)"
+        ]
+      },
+      "game-muted": {
+        "displayName": "Game Muted",
+        "tonalRamp": [
+          "oklch(15% 0.0203 212.55)",
+          "oklch(26% 0.0203 212.55)",
+          "oklch(37% 0.0203 212.55)",
+          "oklch(48% 0.0203 212.55)",
+          "oklch(59% 0.0203 212.55)",
+          "oklch(70% 0.0203 212.55)",
+          "oklch(82% 0.0203 212.55)",
+          "oklch(95% 0.0203 212.55)"
+        ]
+      },
+      "mint": {
+        "displayName": "Mint",
+        "tonalRamp": [
+          "oklch(15% 0.0307 181.24)",
+          "oklch(26% 0.0307 181.24)",
+          "oklch(37% 0.0307 181.24)",
+          "oklch(48% 0.0307 181.24)",
+          "oklch(59% 0.0307 181.24)",
+          "oklch(70% 0.0307 181.24)",
+          "oklch(82% 0.0307 181.24)",
+          "oklch(95% 0.0307 181.24)"
+        ]
+      },
+      "mint-ink": {
+        "displayName": "Mint Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0343 217.56)",
+          "oklch(26% 0.0343 217.56)",
+          "oklch(37% 0.0343 217.56)",
+          "oklch(48% 0.0343 217.56)",
+          "oklch(59% 0.0343 217.56)",
+          "oklch(70% 0.0343 217.56)",
+          "oklch(82% 0.0343 217.56)",
+          "oklch(95% 0.0343 217.56)"
+        ]
+      },
+      "arena-action": {
+        "displayName": "Arena Action",
+        "tonalRamp": [
+          "oklch(15% 0.0425 130.96)",
+          "oklch(26% 0.0425 130.96)",
+          "oklch(37% 0.0425 130.96)",
+          "oklch(48% 0.0425 130.96)",
+          "oklch(59% 0.0425 130.96)",
+          "oklch(70% 0.0425 130.96)",
+          "oklch(82% 0.0425 130.96)",
+          "oklch(95% 0.0425 130.96)"
+        ]
+      },
+      "coral": {
+        "displayName": "Coral",
+        "tonalRamp": [
+          "oklch(15% 0.1086 37.14)",
+          "oklch(26% 0.1086 37.14)",
+          "oklch(37% 0.1086 37.14)",
+          "oklch(48% 0.1086 37.14)",
+          "oklch(59% 0.1086 37.14)",
+          "oklch(70% 0.1086 37.14)",
+          "oklch(82% 0.1086 37.14)",
+          "oklch(95% 0.1086 37.14)"
+        ]
+      },
+      "lavender": {
+        "displayName": "Lavender",
+        "tonalRamp": [
+          "oklch(15% 0.1148 285.06)",
+          "oklch(26% 0.1148 285.06)",
+          "oklch(37% 0.1148 285.06)",
+          "oklch(48% 0.1148 285.06)",
+          "oklch(59% 0.1148 285.06)",
+          "oklch(70% 0.1148 285.06)",
+          "oklch(82% 0.1148 285.06)",
+          "oklch(95% 0.1148 285.06)"
+        ]
+      },
+      "honey": {
+        "displayName": "Honey",
+        "tonalRamp": [
+          "oklch(15% 0.0798 70.74)",
+          "oklch(26% 0.0798 70.74)",
+          "oklch(37% 0.0798 70.74)",
+          "oklch(48% 0.0798 70.74)",
+          "oklch(59% 0.0798 70.74)",
+          "oklch(70% 0.0798 70.74)",
+          "oklch(82% 0.0798 70.74)",
+          "oklch(95% 0.0798 70.74)"
+        ]
+      }
+    },
+    "shadows": [
+      {
+        "name": "game-dialog",
+        "value": "0 25px 70px #0008",
+        "purpose": "Ambient depth over the game backdrop."
+      },
+      {
+        "name": "arena-image",
+        "value": "0 17px 35px #060c1b77",
+        "purpose": "Opponent artwork depth."
+      }
+    ],
+    "motion": [
+      {
+        "name": "game-action",
+        "value": "160ms",
+        "purpose": "Action response."
+      },
+      {
+        "name": "artwork-hover",
+        "value": "240ms ease",
+        "purpose": "Room artwork inspection cue."
+      },
+      {
+        "name": "number-transition",
+        "value": "360ms",
+        "purpose": "Presentation of authoritative numeric targets."
+      },
+      {
+        "name": "honeycomb-assembly",
+        "value": "750ms",
+        "purpose": "Assembly before settled reward presentation."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "game-mobile",
+        "value": "650px"
+      },
+      {
+        "name": "room-mobile",
+        "value": "760px"
+      },
+      {
+        "name": "game-tablet",
+        "value": "1000px"
+      },
+      {
+        "name": "room-compact",
+        "value": "1100px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Room primary action",
+      "kind": "button",
+      "description": "Room primary action from the implemented frontend.",
+      "html": "<button class=\"ds-room-action\">Create an image</button>",
+      "css": ".ds-room-action{background:#b74632;color:#fffaf0;border:1px solid #b74632;border-radius:3px;padding:13px 19px;font:500 13px DreamSpace,sans-serif;cursor:pointer;transition:background 160ms}.ds-room-action:hover{background:#b73826}.ds-room-action:focus-visible{outline:3px solid #b74632;outline-offset:4px}",
+      "refersTo": "room-primary"
+    },
+    {
+      "name": "Game primary action",
+      "kind": "button",
+      "description": "Game primary action from the implemented frontend.",
+      "html": "<button class=\"ds-game-action\">Enter the Hive</button>",
+      "css": ".ds-game-action{background:#c6e2dc;color:#132d34;border:0;border-radius:5px;min-height:48px;padding:16px 23px;font:500 13px DreamSpace,sans-serif;cursor:pointer;transition:transform 160ms}.ds-game-action:hover{transform:translateY(-2px)}.ds-game-action:focus-visible{outline:3px solid #efc895;outline-offset:5px}@media(prefers-reduced-motion:reduce){.ds-game-action{transition:none}.ds-game-action:hover{transform:none}}",
+      "refersTo": "game-primary"
+    },
+    {
+      "name": "Room prompt",
+      "kind": "input",
+      "description": "Room prompt from the implemented frontend.",
+      "html": "<label class=\"ds-field\">Your prompt<textarea placeholder=\"Describe an image\"></textarea></label>",
+      "css": ".ds-field{display:grid;gap:8px;color:#273c34;font:15px DreamSpace,sans-serif}.ds-field textarea{background:#fffdf7;color:#273c34;border:1px solid #cecebd;border-radius:3px;padding:12px 14px;min-height:135px;font:17px/1.6 DreamSpace,sans-serif}.ds-field textarea:focus-visible{outline:3px solid #b74632;outline-offset:4px}",
+      "refersTo": "room-input"
+    },
+    {
+      "name": "Room navigation",
+      "kind": "nav",
+      "description": "Room navigation from the implemented frontend.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#rooms\" aria-current=\"page\">Rooms</a><a href=\"#saved\">Saved</a><a href=\"#hive\">Dream Hive</a></nav>",
+      "css": ".ds-nav{display:flex;gap:24px;background:#f4f0e6;padding:18px;font:13px DreamSpace,sans-serif}.ds-nav a{color:#273c34;min-height:44px;display:flex;align-items:center;text-decoration:none;border-bottom:2px solid transparent}.ds-nav a[aria-current]{border-color:#b74632}.ds-nav a:hover{color:#b74632}.ds-nav a:focus-visible{outline:3px solid #b74632;outline-offset:4px}"
+    },
+    {
+      "name": "Game recovery notice",
+      "kind": "card",
+      "description": "Game recovery notice from the implemented frontend.",
+      "html": "<section class=\"ds-notice\"><h2>Connection interrupted</h2><p>Check this visit before trying again.</p></section>",
+      "css": ".ds-notice{padding:26px 30px;background:#173342;color:#eaf0e7;border:1px solid #5e7b8866}.ds-notice h2{font:500 30px/1.05 DreamEditorial,serif;margin:0}.ds-notice p{font:14px/1.6 Inter,sans-serif;color:#c3d7d7}"
+    },
+    {
+      "name": "Separate inspection action",
+      "kind": "button",
+      "description": "Separate inspection action from the implemented frontend.",
+      "html": "<button class=\"ds-inspect\">Inspect image</button>",
+      "css": ".ds-inspect{background:#1c3443;color:#d6e8e5;border:1px solid #79949b;border-radius:5px;padding:10px 16px;min-height:44px;font:500 12px DreamSpace,sans-serif;cursor:pointer}.ds-inspect:hover{filter:brightness(1.07)}.ds-inspect:focus-visible{outline:3px solid #efc895;outline-offset:5px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Living Room, Luminous Hive, Split Arena",
+    "overview": "DreamBees has three approved, connected visual directions. Living Room gives creation and conversation a warm paper ground, forest typography and rust actions. Luminous Hive places authored visions, a porcelain-winged host and a four-cell HoneyComb in a dark atmospheric space. Split Arena puts two competitors on equal visual footing, with coral and lavender identifying sides and the Witness presenting official results.\n\nThe shared navigation changes ground when entering a game; each experience retains its own materials and hierarchy. The former cobalt navigation rail and Design Wonderland are superseded, not alternate current authorities. This document records the built frontend from `living-room.css`, `play.css` and their components; it does not certify backend availability or comp fidelity.",
+    "keyCharacteristics": [
+      "Warm editorial creation surfaces and dark immersive game surfaces.",
+      "Large serif expression, geometric game headlines and compact readable controls.",
+      "Artwork leads; navigation, metadata and receipts stay subordinate.",
+      "Visible state labels, keyboard focus and separate inspection actions."
+    ],
+    "rules": [
+      {
+        "name": "The Ground Boundary Rule",
+        "body": "Keep room tokens within Living Room and game tokens within immersive experiences; do not flatten all three into one theme.",
+        "section": "colors"
+      },
+      {
+        "name": "The Receipt Before Celebration Rule",
+        "body": "Animation may present an acknowledged event; it must not invent a choice, payment, winner or settled reward.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do retain the three approved visual directions and their scoped grounds.",
+      "Do let real artwork lead and keep inspection separate from selection.",
+      "Do preserve simultaneous opponents, visible focus and reduced-motion behavior.",
+      "Do distinguish pending receipts from settled balances and outcomes."
+    ],
+    "donts": [
+      "Don't restore the superseded cobalt rail or build Design Wonderland.",
+      "Don't treat local preview content as production account or game state.",
+      "Don't turn the Hive host or Witness into financial or game-state authority."
+    ]
+  }
+}

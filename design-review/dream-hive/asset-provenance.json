@@ -1,0 +1,47 @@
+[
+  {
+    "name": "host",
+    "prompt": "Use case: stylized-concept. Asset for Dream Hive UX design review: Dreamer Bee, a sophisticated surreal host character, full body alone centered with generous margin. A small warm ivory porcelain and smoked opal creature, abstract bee-like silhouette with two delicate translucent moth-like wings, long antennae, tiny dark attentive eyes, a soft cloak made of folded translucent petals. Friendly, mysterious, lightly theatrical, sculptural collectible, beautifully tactile miniature studio photography, NOT a cartoon, no yellow stripes, no honey jar, no text, no UI. Warm rim light, deep ink-blue plain background #0d1825. Character fills 70 percent of square composition. Elegant strange presence.",
+    "path": "/Users/bozoegg/.codex/generated_images/01a07b76-d492-7fc1-9ac1-bc03af798ff2/exec-058bb09c-940f-45c2-9b1b-4854d7db1ee8.png"
+  },
+  {
+    "name": "stair",
+    "prompt": "Use case: stylized-concept. Square surreal fine art for an art preference game, no text no UI. A coral pink spiral staircase rises from a perfectly still ultramarine sea, ending inside a floating alabaster shell under an enormous pale peach moon. Architectural dream photography, tactile plaster, crystalline water, high-end surreal editorial image. Broad spatial composition, fine details and subtle haze. Rich cobalt, shell white, peach. The staircase is main subject, no characters.",
+    "path": "/Users/bozoegg/.codex/generated_images/01a07b76-d492-7fc1-9ac1-bc03af798ff2/exec-cd9e4ff4-7f70-45ab-84d0-408684ee92a5.png"
+  },
+  {
+    "name": "pear",
+    "prompt": "Use case: stylized-concept. Square surreal fine art for an art preference game, no text no UI. A translucent green glass pear contains a tiny overgrown conservatory and a glowing red sun, resting on folded plum velvet. Close-up sculptural still life, extraordinary macro detail, dreamy studio photography, light refracting through thick glass. Pear whole and centered, unexpected coherent miniature world. Palette emerald glass, burgundy velvet, warm ivory highlights.",
+    "path": "/Users/bozoegg/.codex/generated_images/01a07b76-d492-7fc1-9ac1-bc03af798ff2/exec-0d1e7110-abcb-468b-91a1-1dc7ebb12fa1.png"
+  },
+  {
+    "name": "whale",
+    "prompt": "Use case: stylized-concept. Square surreal fine art for an art preference game, no text no UI. An enormous ivory whale floats above a miniature apricot desert city, trailing thin ribbons of deep blue fabric like rivers. Sophisticated dream painting meets realistic scale-model photography, broad airy composition, tiny buildings, tactile plaster and satin. Pale sand, apricot, ultramarine ribbons, warm porcelain. Emotional quiet vastness, no stars no neon.",
+    "path": "/Users/bozoegg/.codex/generated_images/01a07b76-d492-7fc1-9ac1-bc03af798ff2/exec-c7ea8821-20b1-479e-bbe2-9c22dc3f1fc5.png"
+  },
+  {
+    "name": "chair",
+    "prompt": "Use case: stylized-concept. Square surreal fine art for an art preference game, no text no UI. A crimson velvet armchair suspended inside a giant clear raindrop above a moss-covered volcanic island. Close sculptural still life in a misty silver landscape, transparent water membrane, exquisite tension and photoreal material detail. Burgundy velvet, vivid moss, silver mist, dark teal stone. Unusual intimate impossible object, elegant and strange.",
+    "path": "/Users/bozoegg/.codex/generated_images/01a07b76-d492-7fc1-9ac1-bc03af798ff2/exec-62f67b60-66e6-4588-b177-a0774e33a39b.png"
+  },
+  {
+    "name": "ink",
+    "prompt": "Use case: stylized-concept. Square art specimen for a visual art-style catalog: an expressive black ink crane wading in a misty lake, authentic flowing brush strokes and dry brush texture on warm ivory paper, minimal expressive composition with plenty of negative space, one tiny red sun, subtle water marks. No text, calligraphy, watermark or UI.",
+    "path": "/Users/bozoegg/.codex/generated_images/01a07b76-d492-7fc1-9ac1-bc03af798ff2/exec-919f523f-278b-46d4-98b8-ea5fcfc374b1.png"
+  },
+  {
+    "name": "clay",
+    "prompt": "Use case: stylized-concept. Square art specimen for a visual art-style catalog: a handmade terracotta and lavender clay landscape, sculptural looping trees and a tiny coral moon house, thumb-pressed tactile clay, soft sculpted surfaces, sophisticated stop-motion miniature photography. Warm powder blue backdrop, side light. No text no UI.",
+    "path": "/Users/bozoegg/.codex/generated_images/01a07b76-d492-7fc1-9ac1-bc03af798ff2/exec-c86686d0-34ed-4c78-899d-e3916e4c3989.png"
+  },
+  {
+    "name": "print",
+    "prompt": "Use case: stylized-concept. Square art specimen for a visual art-style catalog: a woodblock-print landscape of curling sea waves under a vermilion moon with a distant island pavilion, indigo and cream palette with vermilion accent, carved linework, flattened perspective, tactile paper grain, beautifully composed original artwork. No text, signature, seals, watermark or UI.",
+    "path": "/Users/bozoegg/.codex/generated_images/01a07b76-d492-7fc1-9ac1-bc03af798ff2/exec-8bc6c577-345b-4329-908c-ef6b74fb9961.png"
+  },
+  {
+    "name": "host-transparent",
+    "prompt": "Use case: background-extraction. Edit the supplied Dreamer Bee image. Preserve the exact complete character, face, antennae, delicate wings, cloak, colors, lighting and full-body framing. Remove only the dark blue background and make it genuinely transparent with a clean alpha channel around the whole character including delicate wing edges. No new background, no shadow floor, no changes to character. Output transparent PNG.",
+    "path": "/Users/bozoegg/.codex/generated_images/01a07b76-d492-7fc1-9ac1-bc03af798ff2/exec-c0e062b6-e770-4f58-8028-0764876ca971.png"
+  }
+]

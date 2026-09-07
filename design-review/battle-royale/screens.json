@@ -1,0 +1,677 @@
+[
+  {
+    "id": "C-A",
+    "title": "Split Arena / Faultline",
+    "phase": "Concepts",
+    "note": "Two equal artwork planes. A score seam carries the struggle; shared timer governs both sides.",
+    "next": "C-B",
+    "classes": "split",
+    "mobile": false
+  },
+  {
+    "id": "C-B",
+    "title": "Live Broadcast / On Air",
+    "phase": "Concepts",
+    "note": "A broadcast desk carries score and voting beneath two framed contestants. The event queue stays visible.",
+    "next": "C-C",
+    "classes": "broadcast",
+    "mobile": false
+  },
+  {
+    "id": "C-C",
+    "title": "Dream Arena / The Orbit",
+    "phase": "Concepts",
+    "note": "Artworks orbit a shared temporal center. The environment responds to the lead; image size stays fair.",
+    "next": "C-A",
+    "classes": "dream",
+    "mobile": false
+  },
+  {
+    "id": "S01",
+    "title": "Home \u00b7 An event worth entering",
+    "phase": "Entry",
+    "note": "Balance and reward values are mock scenarios backed by existing financial field shapes. Random gallery linkage is a proposed contract.",
+    "next": "S02",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S02",
+    "title": "Entry confirmation \u00b7 Explicit commitment",
+    "phase": "Entry",
+    "note": "Random eligible artwork, never a manual pick. Eligibility must be checked before the debit. Atomic gallery selection is not currently established.",
+    "next": "S03",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S03",
+    "title": "Pay \u00b7 Await confirmation",
+    "phase": "Entry",
+    "note": "No artwork shuffle before confirmed payment. Repeated taps do not create another entry.",
+    "next": "S04",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S04",
+    "title": "Random selection \u00b7 The quick draw",
+    "phase": "Entry",
+    "note": "0.85 s proposed shuffle from the player\u2019s eligible gallery. Animation reveals a persisted server selection; it never chooses locally.",
+    "next": "S05",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S05",
+    "title": "Entry locked \u00b7 Your contender",
+    "phase": "Entry",
+    "note": "Selected artwork ID remains attached to the paid entry across refreshes. No redraw control.",
+    "next": "S06",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S06",
+    "title": "Waiting \u00b7 Your place is held",
+    "phase": "Entry",
+    "note": "Waiting is a persistent tournament state. The countdown is a mock server deadline.",
+    "next": "S07",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S07",
+    "title": "Match found \u00b7 Three",
+    "phase": "Match",
+    "note": "Artworks arrive over 180 ms; identity and score initialize before controls unlock.",
+    "next": "S08",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S08",
+    "title": "Match introduction \u00b7 Two",
+    "phase": "Match",
+    "note": "A short shared entrance; competitor names and image positions remain stable.",
+    "next": "S09",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S09",
+    "title": "Match introduction \u00b7 One",
+    "phase": "Match",
+    "note": "One final beat. On a late join, skip this ceremony and show the current clock.",
+    "next": "S09b",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S09b",
+    "title": "BATTLE \u00b7 Voting opens",
+    "phase": "Match",
+    "note": "Controls activate only when the match is open according to authoritative state.",
+    "next": "S10",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S10",
+    "title": "Active match \u00b7 Early voting",
+    "phase": "Match",
+    "note": "Spectator perspective. Both images share scale and inspection access. No audience-count or crowd-action fabrication.",
+    "next": "S11",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S11",
+    "title": "Close battle \u00b7 Either side can take it",
+    "phase": "Match",
+    "note": "50.2 / 49.8. Tension lives in the seam and score, not image distortion.",
+    "next": "S12",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S12",
+    "title": "Vote sent \u00b7 Await acknowledgement",
+    "phase": "Match",
+    "note": "Local tap feedback is immediate. Score stays unchanged until an authoritative update.",
+    "next": "S13",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S13",
+    "title": "Vote confirmed \u00b7 Keep watching",
+    "phase": "Match",
+    "note": "Illustrative one locked vote per spectator. Pending policy confirmation; an ACK, not a local animation, locks the choice.",
+    "next": "S14",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S14",
+    "title": "Lead change \u00b7 Noor takes the lead",
+    "phase": "Match",
+    "note": "Names do not swap sides. The bar and lead label move together on an authoritative score update.",
+    "next": "S15",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S15",
+    "title": "Final ten \u00b7 Tension rises",
+    "phase": "Match",
+    "note": "Warm perimeter, larger timer, bounded single pulses. No flashing artwork and no fabricated score boosts.",
+    "next": "S16",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S16",
+    "title": "Final three \u00b7 3",
+    "phase": "Match",
+    "note": "Mira retakes the lead. Clock beats stay short and leave both works readable.",
+    "next": "T02",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S17",
+    "title": "Voting closed \u00b7 Sudden stillness",
+    "phase": "Resolution",
+    "note": "Clock at zero disables voting immediately. Frozen last-confirmed bar. Winner is not revealed.",
+    "next": "S18",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S18",
+    "title": "Tally \u00b7 Let the numbers settle",
+    "phase": "Resolution",
+    "note": "1,284 / 1,193 is the example authoritative tally. Once received, no later decorative vote changes.",
+    "next": "S19",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S19",
+    "title": "Judge \u00b7 The Witness activates",
+    "phase": "Resolution",
+    "note": "A ceremonial optical instrument announces the backend decision. No extra aesthetic score or hidden judge votes.",
+    "next": "S20",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S20",
+    "title": "Winner \u00b7 Stored energy releases",
+    "phase": "Resolution",
+    "note": "Winner becomes dominant; losing work, identity and final votes remain visible.",
+    "next": "S21",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S21",
+    "title": "Competitor \u00b7 You won",
+    "phase": "Resolution",
+    "note": "Result is recorded. No invented advancement, immediate ELO or elimination claim.",
+    "next": "S24",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S24",
+    "title": "Next battle \u00b7 Recharge in place",
+    "phase": "Resolution",
+    "note": "10-second intermission. The arena remains open; no forced lobby detour.",
+    "next": "N03",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "N03",
+    "title": "Next match intro \u00b7 3",
+    "phase": "Next match",
+    "note": "Same arena, new competitors. The countdown ends in voting-open authority, then the event continues.",
+    "next": "N02",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "N02",
+    "title": "Next match intro \u00b7 2",
+    "phase": "Next match",
+    "note": "Same arena, new competitors. The countdown ends in voting-open authority, then the event continues.",
+    "next": "N01",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "N01",
+    "title": "Next match intro \u00b7 1",
+    "phase": "Next match",
+    "note": "Same arena, new competitors. The countdown ends in voting-open authority, then the event continues.",
+    "next": "N00",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "N00",
+    "title": "Next match intro \u00b7 BATTLE",
+    "phase": "Next match",
+    "note": "Same arena, new competitors. The countdown ends in voting-open authority, then the event continues.",
+    "next": "S25",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S25",
+    "title": "Next matchup \u00b7 The loop continues",
+    "phase": "Match",
+    "note": "After the next intro, Sol and Ivo occupy the same arena. The ongoing voter can be a competitor from another match.",
+    "next": "S26",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S26",
+    "title": "Tournament complete \u00b7 The room exhales",
+    "phase": "Finale",
+    "note": "Only after all scheduled matches are officially resolved. Then standings, not an immediate lobby return.",
+    "next": "S27",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S27",
+    "title": "Final ranking \u00b7 The official order",
+    "phase": "Finale",
+    "note": "Ordered rank exists. The repository does not establish a multi-match elimination tree, so the review does not fabricate one.",
+    "next": "S28",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S28",
+    "title": "Tournament history \u00b7 How it unfolded",
+    "phase": "Finale",
+    "note": "A proposed match-history view beside the supported ranking model. Schedule and tournament linkage remain an integration requirement.",
+    "next": "S29",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S29",
+    "title": "Top three \u00b7 Artwork on the podium",
+    "phase": "Finale",
+    "note": "Art takes center stage. Positions use recorded ranks; rewards resolve afterward.",
+    "next": "S30",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S30",
+    "title": "Personal ELO \u00b7 Positive movement",
+    "phase": "Personal",
+    "note": "1,240 \u2192 1,275 (+35) is illustrative. A career-rating SQL view exists; confirmed before/after tournament snapshots are still needed.",
+    "next": "S31",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S31",
+    "title": "Credit win \u00b7 The actual consequence",
+    "phase": "Personal",
+    "note": "1,420 before entry \u2192 1,370 after entry \u2192 1,970 settled. +600 award, \u221250 entry, +550 net. Display authoritative receipt amounts.",
+    "next": "S32",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S32",
+    "title": "Battle complete \u00b7 Take it with you",
+    "phase": "Personal",
+    "note": "Selected work, placement, ELO and net credits together. No unsupported per-tournament match-win statistic.",
+    "next": "S33",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "S33",
+    "title": "Return home \u00b7 One more round",
+    "phase": "Personal",
+    "note": "Same account, updated confirmed rating and balance, latest result and next event. No ephemeral reset.",
+    "next": "S01",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "E01",
+    "title": "Competitor \u00b7 Defeated, still inside the event",
+    "phase": "Branches",
+    "note": "Noor\u2019s perspective on the same result. Continue spectating; elimination/advance depends on tournament format.",
+    "next": "S24",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "E02",
+    "title": "Competitor \u00b7 Watching your own match",
+    "phase": "Branches",
+    "note": "Your locked image stays visible. Self-voting policy is unresolved; this comp illustrates watch-only competitor controls.",
+    "next": "S17",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "E03",
+    "title": "Personal ELO \u00b7 Negative movement",
+    "phase": "Branches",
+    "note": "Alternative Mira outcome in a different tournament: 1,240 \u2192 1,225. Honest rating loss, not a broken-state treatment.",
+    "next": "E04",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "E04",
+    "title": "Credit loss \u00b7 A normal result",
+    "phase": "Branches",
+    "note": "Alternative no-prize receipt: \u221250 entry, +0 winnings, \u221250 net, 1,420 \u2192 1,370. Never debit the entry twice.",
+    "next": "S33",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "I01",
+    "title": "Inspect left artwork \u00b7 Keep the live context",
+    "phase": "Branches",
+    "note": "Inspection preserves match ID, timer and chosen side. Full image is visible without a vote being cast.",
+    "next": "S10",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "I02",
+    "title": "Inspect right artwork \u00b7 Independent focus",
+    "phase": "Branches",
+    "note": "Both images have equal inspection rights; inspection and voting are distinct actions.",
+    "next": "S10",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "X01",
+    "title": "Insufficient credits",
+    "phase": "Recovery",
+    "note": "Cannot enter: show required and available. No fictional purchase flow.",
+    "next": "X02",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "X02",
+    "title": "No eligible artwork",
+    "phase": "Recovery",
+    "note": "No debit. Eligibility criteria are not invented; the future authoritative gallery eligibility contract decides.",
+    "next": "X03",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "X03",
+    "title": "Payment failed",
+    "phase": "Recovery",
+    "note": "No selection begins. Check the existing entry status before permitting a new attempt.",
+    "next": "X05",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "X05",
+    "title": "Selection failed after payment",
+    "phase": "Recovery",
+    "note": "Never abandon a paid entry. Recover the persisted entry; no second debit or local redraw.",
+    "next": "X10",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "X10",
+    "title": "Results confirmed \u00b7 Rewards processing",
+    "phase": "Recovery",
+    "note": "Rank can be confirmed before economic receipt. Do not calculate pending awards client-side.",
+    "next": "X11",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "X11",
+    "title": "Rating still updating",
+    "phase": "Recovery",
+    "note": "Do not animate a guessed ELO delta. Continue with confirmed parts of the outcome.",
+    "next": "X04",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "X04",
+    "title": "Create something \u2192 Return to enter",
+    "phase": "Recovery",
+    "note": "A design bridge to Rooms; generation and Battle Royale entry remain distinct. Return context is preserved.",
+    "next": "S01",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "X06",
+    "title": "Match loading \u00b7 No invented opponents",
+    "phase": "Recovery",
+    "note": "Blank image positions until the current match and competitors are known together. No fake timer.",
+    "next": "S10",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "X07",
+    "title": "Vote failed \u00b7 Your tap did not count",
+    "phase": "Recovery",
+    "note": "Explicit rejection. Retry only if the server says voting is open and no vote is recorded; reconcile ambiguous outcomes first.",
+    "next": "S12",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "X08",
+    "title": "Connection interrupted \u00b7 Hold the match",
+    "phase": "Recovery",
+    "note": "Preserve match identity and confirmed vote; mark score stale, disable voting, do not keep simulating the clock.",
+    "next": "X09",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "X09",
+    "title": "Late join / reconnect \u00b7 Catch the real now",
+    "phase": "Recovery",
+    "note": "Refresh reads the current match, actual deadline and prior vote. No restart at 3 / 2 / 1.",
+    "next": "S15",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "X12",
+    "title": "Tie \u00b7 Wait for the official ruling",
+    "phase": "Recovery",
+    "note": "The backend recognizes TIE. No client coin flip or invented overtime. Current entry-refund handling needs review; show pending until confirmed.",
+    "next": "X10",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "R01",
+    "title": "Vote right \u00b7 Pending acknowledgement",
+    "phase": "Branches",
+    "note": "Right-side selection gets its own pending state. The score is unchanged until confirmation.",
+    "next": "R02",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "R02",
+    "title": "Vote right \u00b7 Noor confirmed",
+    "phase": "Branches",
+    "note": "Alternative voter choice. The right side is marked and locked; not silently redirected to a left vote.",
+    "next": "S17",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "T02",
+    "title": "Final countdown \u00b7 2",
+    "phase": "Motion frames",
+    "note": "A single 160 ms pulse inside the one-second beat.",
+    "next": "T01",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "T01",
+    "title": "Final countdown \u00b7 1",
+    "phase": "Motion frames",
+    "note": "On zero, lock controls; wait for the tally and ruling.",
+    "next": "S17",
+    "classes": "",
+    "mobile": false
+  },
+  {
+    "id": "M01",
+    "title": "Home \u00b7 An event in your hand",
+    "phase": "Mobile",
+    "note": "390 \u00d7 844. Equal opposed image windows; independent inspection opens the full artwork. Primary vote controls remain in thumb reach.",
+    "next": "M02",
+    "classes": "",
+    "mobile": true
+  },
+  {
+    "id": "M02",
+    "title": "Entry \u00b7 A focused payment sheet",
+    "phase": "Mobile",
+    "note": "390 \u00d7 844. Equal opposed image windows; independent inspection opens the full artwork. Primary vote controls remain in thumb reach.",
+    "next": "M03",
+    "classes": "",
+    "mobile": true
+  },
+  {
+    "id": "M03",
+    "title": "Selected artwork \u00b7 Locked",
+    "phase": "Mobile",
+    "note": "390 \u00d7 844. Equal opposed image windows; independent inspection opens the full artwork. Primary vote controls remain in thumb reach.",
+    "next": "M04",
+    "classes": "",
+    "mobile": true
+  },
+  {
+    "id": "M04",
+    "title": "Active battle \u00b7 Two opposing image windows",
+    "phase": "Mobile",
+    "note": "390 \u00d7 844. Equal opposed image windows; independent inspection opens the full artwork. Primary vote controls remain in thumb reach.",
+    "next": "M05",
+    "classes": "",
+    "mobile": true
+  },
+  {
+    "id": "M05",
+    "title": "Your vote \u00b7 Acknowledged",
+    "phase": "Mobile",
+    "note": "390 \u00d7 844. Equal opposed image windows; independent inspection opens the full artwork. Primary vote controls remain in thumb reach.",
+    "next": "M06",
+    "classes": "",
+    "mobile": true
+  },
+  {
+    "id": "M06",
+    "title": "Final countdown \u00b7 Central tension",
+    "phase": "Mobile",
+    "note": "390 \u00d7 844. Equal opposed image windows; independent inspection opens the full artwork. Primary vote controls remain in thumb reach.",
+    "next": "M07",
+    "classes": "",
+    "mobile": true
+  },
+  {
+    "id": "M07",
+    "title": "Voting closed \u00b7 Both images stay",
+    "phase": "Mobile",
+    "note": "390 \u00d7 844. Equal opposed image windows; independent inspection opens the full artwork. Primary vote controls remain in thumb reach.",
+    "next": "M08",
+    "classes": "",
+    "mobile": true
+  },
+  {
+    "id": "M08",
+    "title": "The Witness \u00b7 Center authority",
+    "phase": "Mobile",
+    "note": "390 \u00d7 844. Equal opposed image windows; independent inspection opens the full artwork. Primary vote controls remain in thumb reach.",
+    "next": "M09",
+    "classes": "",
+    "mobile": true
+  },
+  {
+    "id": "M09",
+    "title": "Winner \u00b7 Same arena, new hierarchy",
+    "phase": "Mobile",
+    "note": "390 \u00d7 844. Equal opposed image windows; independent inspection opens the full artwork. Primary vote controls remain in thumb reach.",
+    "next": "M10",
+    "classes": "",
+    "mobile": true
+  },
+  {
+    "id": "M10",
+    "title": "Results \u00b7 Ranking and ceremony",
+    "phase": "Mobile",
+    "note": "390 \u00d7 844. Equal opposed image windows; independent inspection opens the full artwork. Primary vote controls remain in thumb reach.",
+    "next": "M11",
+    "classes": "",
+    "mobile": true
+  },
+  {
+    "id": "M11",
+    "title": "ELO \u00b7 Personal movement",
+    "phase": "Mobile",
+    "note": "390 \u00d7 844. Equal opposed image windows; independent inspection opens the full artwork. Primary vote controls remain in thumb reach.",
+    "next": "M12",
+    "classes": "",
+    "mobile": true
+  },
+  {
+    "id": "M12",
+    "title": "Credits \u00b7 Confirmed settlement",
+    "phase": "Mobile",
+    "note": "390 \u00d7 844. Equal opposed image windows; independent inspection opens the full artwork. Primary vote controls remain in thumb reach.",
+    "next": "M13",
+    "classes": "",
+    "mobile": true
+  },
+  {
+    "id": "M13",
+    "title": "Reconnect \u00b7 Preserve the matchup",
+    "phase": "Mobile",
+    "note": "390 \u00d7 844. Equal opposed image windows; independent inspection opens the full artwork. Primary vote controls remain in thumb reach.",
+    "next": "M14",
+    "classes": "",
+    "mobile": true
+  },
+  {
+    "id": "M14",
+    "title": "Right vote \u00b7 Noor acknowledged",
+    "phase": "Mobile",
+    "note": "Alternative voter choice. The same match stays visible; Noor is the confirmed selection.",
+    "next": "M07",
+    "classes": "",
+    "mobile": true
+  }
+]

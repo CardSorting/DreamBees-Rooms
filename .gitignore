@@ -41,3 +41,7 @@ supabase/.temp/
 .wrangler/
 .dev.vars*
 .env.cloudflare*
+
+# Reproducible design exports and local review captures
+/design-review/**/*.pdf
+/.impeccable/review/

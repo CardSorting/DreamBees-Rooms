@@ -1,0 +1,254 @@
+[
+  [
+    "Entry selection",
+    "850 ms total",
+    [
+      [
+        "S03",
+        "0 ms \u00b7 Payment confirmed"
+      ],
+      [
+        "S04",
+        "120\u2013650 ms \u00b7 Gallery cycles"
+      ],
+      [
+        "S05",
+        "850 ms \u00b7 Selected work locks"
+      ]
+    ],
+    "Three fast image passes; 24 px travel, then one 4 px settle. Never slow down into a slot-machine tease.",
+    "Anticipation belongs to the reveal. Selection ID comes from the paid entry, not the animation.",
+    "Reduced motion: direct reveal in 100 ms. If selection is unresolved, show entry recovery rather than a new draw."
+  ],
+  [
+    "Match intro",
+    "3 one-second beats + 180 ms BATTLE",
+    [
+      [
+        "S07",
+        "3 \u00b7 Artworks enter"
+      ],
+      [
+        "S08",
+        "2 \u00b7 Names and clock settle"
+      ],
+      [
+        "S09b",
+        "1 \u2192 BATTLE \u00b7 Controls open"
+      ]
+    ],
+    "Both works translate inward 24 px over 180 ms. The 3 / 2 / 1 type changes in place. BATTLE clears in 180 ms.",
+    "Side identity never swaps. Voting unlock follows authoritative match-open state.",
+    "Late joins skip the intro. Reduced motion: static beat replacement; no zoom, scale or screen shake."
+  ],
+  [
+    "Vote received",
+    "80 ms touch \u00b7 220 ms confirmed pulse",
+    [
+      [
+        "S11",
+        "Ready \u00b7 Score 624 / 618"
+      ],
+      [
+        "S12",
+        "Sent \u00b7 Score unchanged"
+      ],
+      [
+        "S13",
+        "ACK \u00b7 Choice locked"
+      ]
+    ],
+    "Touch compresses the chosen control by 2 px. Only a confirmed vote sends one small pulse toward the score rail.",
+    "The pulse is acknowledgement, not an extra vote. Numbers follow the next authoritative score update.",
+    "Reduced motion: checkmark plus \u201cYour vote\u201d. Rejected vote shows retry only if permitted; ambiguous vote is reconciled first."
+  ],
+  [
+    "Lead change",
+    "240 ms bar travel \u00b7 300 ms emphasis",
+    [
+      [
+        "S13",
+        "Mira leads \u00b7 625 / 618"
+      ],
+      [
+        "S14",
+        "Noor leads \u00b7 625 / 642"
+      ],
+      [
+        "S14",
+        "Stable \u00b7 Same sides"
+      ]
+    ],
+    "Interpolate the bar between confirmed proportions; numeral rolls settle within 240 ms. Divider brightens once, then rests.",
+    "Change emphasis and the leader label together. Ties read \u201cTied\u201d; no visual coin flip. A large lead never shrinks the opponent below readable size.",
+    "Reduced motion: replace exact totals and bar instantly. Batch high-frequency updates; no continuous shake."
+  ],
+  [
+    "Final ten / final three",
+    "10 seconds \u00b7 160 ms on each last beat",
+    [
+      [
+        "S15",
+        "10 \u00b7 Warmer perimeter"
+      ],
+      [
+        "S16",
+        "3 \u00b7 Central beat"
+      ],
+      [
+        "T01",
+        "1 \u00b7 Last instant"
+      ]
+    ],
+    "Timer grows 12%; low-opacity perimeter warms. Last three numerals each receive a 160 ms scale/brightness beat.",
+    "Competition remains legible. No countdown over a face or the center of both artworks; no strobing or rapid flashing.",
+    "Reduced motion: plain large numerals with the final-seconds label. Clock follows event deadline; reconnect never invents elapsed time."
+  ],
+  [
+    "Voting closed",
+    "0 ms lock \u00b7 600 ms stillness",
+    [
+      [
+        "T01",
+        "1 \u00b7 Last instant"
+      ],
+      [
+        "S17",
+        "0 \u00b7 VOTING CLOSED"
+      ],
+      [
+        "S18",
+        "Tally begins"
+      ]
+    ],
+    "Disable controls at the deadline. Remove ambient movement immediately; hold both images and last confirmed bar.",
+    "Stillness makes room for suspense. Do not show the winner before the final tally and ruling.",
+    "Reduced motion uses the same stillness. If tally is delayed, hold \u201cWaiting for final tally\u201d; do not force the next scene."
+  ],
+  [
+    "Judge appearance",
+    "650 ms reveal \u00b7 800 ms readable hold",
+    [
+      [
+        "S18",
+        "Final totals settle"
+      ],
+      [
+        "S19",
+        "The Witness opens"
+      ],
+      [
+        "S19",
+        "Await official decision"
+      ]
+    ],
+    "Artworks move outward 18 px. Orbital lens reveals through a horizontal aperture, then holds; no gaze-based score simulation.",
+    "The Witness is an announcer. It cannot add votes, override the official result or create a second score.",
+    "Reduced motion: static lens and decision status. If the ruling is delayed, stop the suspense motion rather than loop indefinitely."
+  ],
+  [
+    "Winner reveal",
+    "120 ms impact \u00b7 600 ms expansion \u00b7 1.5 s hold",
+    [
+      [
+        "S19",
+        "Authority confirmed"
+      ],
+      [
+        "S20",
+        "Winner expands"
+      ],
+      [
+        "S21",
+        "Personal result context"
+      ]
+    ],
+    "Winning work advances 24 px and scales from .92 to 1.0. A bounded burst of 18 light flecks disperses around its edge.",
+    "Losing artwork remains visible with final tally. Reserve space for optional future sound; default review is silent.",
+    "Reduced motion: immediate winner layout and text. No particles or camera movement. Wait for official result before release."
+  ],
+  [
+    "Next match",
+    "500 ms reset \u00b7 10-second countdown",
+    [
+      [
+        "S20",
+        "Previous winner recedes"
+      ],
+      [
+        "S24",
+        "Upcoming pair \u00b7 00:10"
+      ],
+      [
+        "S25",
+        "Next intro \u2192 Live"
+      ]
+    ],
+    "Arena brightness returns to neutral. Upcoming identities occupy the same left/right anchors. Countdown runs into the next intro.",
+    "Do not navigate to the lobby. Keep a small persistent entry identity while spectating other matches.",
+    "Reduced motion: content replacement. If schedule is missing, show \u201cNext matchup pending\u201d instead of fake competitors or zero-reset loop."
+  ],
+  [
+    "Tournament victory",
+    "800 ms atmosphere clear \u00b7 900 ms podium",
+    [
+      [
+        "S26",
+        "Tournament complete"
+      ],
+      [
+        "S27",
+        "Official order"
+      ],
+      [
+        "S29",
+        "Top-three ceremony"
+      ]
+    ],
+    "Clear the arena, reveal the recorded order, then raise podium artwork sequentially: third, second, first, 160 ms apart.",
+    "The event has a climax before personal economics. Rank comes from the result, not a decorative bracket.",
+    "Reduced motion: final podium shown immediately. Accessible focus moves to tournament-complete heading, not three announcements at once."
+  ],
+  [
+    "ELO change",
+    "650 ms value roll \u00b7 1 s hold",
+    [
+      [
+        "S29",
+        "Leave the ceremony"
+      ],
+      [
+        "S30",
+        "1,240 \u2192 1,275"
+      ],
+      [
+        "E03",
+        "Alternate loss: 1,240 \u2192 1,225"
+      ]
+    ],
+    "Keep the previous rating visible. Roll the new value once, then show the signed delta and confirmed placement.",
+    "Negative movement uses the same hierarchy and duration. Never animate an estimated rating. The third frame is an alternate outcome.",
+    "Reduced motion: show old, new and delta together. No audio penalty or error-red treatment for losing."
+  ],
+  [
+    "Credit settlement",
+    "Pending hold \u00b7 550 ms confirmed settle",
+    [
+      [
+        "X10",
+        "Results confirmed / Rewards processing"
+      ],
+      [
+        "S31",
+        "Award +600 / Entry \u221250 / Net +550"
+      ],
+      [
+        "E04",
+        "Alternate loss: Entry \u221250 / Award +0"
+      ]
+    ],
+    "Pending state holds without ticking balances. Confirmed receipt enters; roll balance once and expose entry, award and net separately.",
+    "The entry was already debited. 1,420 \u2192 1,370 \u2192 1,970; net +550. Alternative loss ends at 1,370. No double charge.",
+    "Reduced motion: replace with final receipt. Do not display a guessed payout or replay settlement animation as another credit on refresh."
+  ]
+]

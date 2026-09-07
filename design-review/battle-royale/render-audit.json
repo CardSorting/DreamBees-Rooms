@@ -1,0 +1,12 @@
+{
+  "screens": 75,
+  "errors": [],
+  "bounds": [],
+  "hotspot": "S02 / Entry confirmation \u00b7 Explicit commitment",
+  "reel": "Beat 2 / 35 \u00b7 Pay \u00b7 Await confirmation \u00b7 Mock event: intermediate waiting time is condensed.",
+  "reduced": "true",
+  "productionFilesChanged": [],
+  "pdfPages": 90,
+  "interactiveReplay": "Advanced to beat 3 after 2.5 seconds; no runtime errors",
+  "animaticSeconds": 59.4
+}

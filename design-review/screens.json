@@ -1,0 +1,704 @@
+[
+  {
+    "id": "L01",
+    "title": "Community Stream",
+    "theme": "living",
+    "note": "Shared table and peripheral conversation.",
+    "group": "L",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "L02",
+    "title": "Compose an image",
+    "theme": "living",
+    "note": "Same prompt and room style, different action placement.",
+    "group": "L",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "L03",
+    "title": "Generating",
+    "theme": "living",
+    "note": "No fabricated percentage, queue position or completion estimate.",
+    "group": "L",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "L04",
+    "title": "Completed creation",
+    "theme": "living",
+    "note": "A visual reveal, then publication or another creation.",
+    "group": "L",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "L05",
+    "title": "Battle discovery",
+    "theme": "living",
+    "note": "The same account-funded catalog; no invented artwork contest.",
+    "group": "L",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "L06",
+    "title": "Battle participation",
+    "theme": "living",
+    "note": "Review the spend before reserving a place.",
+    "group": "L",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "L07",
+    "title": "My Studio",
+    "theme": "living",
+    "note": "Personal identity and work; no invented XP or rankings.",
+    "group": "L",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "G01",
+    "title": "Community Stream",
+    "theme": "game",
+    "note": "Creation takes the stage; room activity sits at its edges.",
+    "group": "G",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "G02",
+    "title": "Compose an image",
+    "theme": "game",
+    "note": "Same prompt and room style, different action placement.",
+    "group": "G",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "G03",
+    "title": "Generating",
+    "theme": "game",
+    "note": "No fabricated percentage, queue position or completion estimate.",
+    "group": "G",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "G04",
+    "title": "Completed creation",
+    "theme": "game",
+    "note": "A visual reveal, then publication or another creation.",
+    "group": "G",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "G05",
+    "title": "Battle discovery",
+    "theme": "game",
+    "note": "The same account-funded catalog; no invented artwork contest.",
+    "group": "G",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "G06",
+    "title": "Battle participation",
+    "theme": "game",
+    "note": "Review the spend before reserving a place.",
+    "group": "G",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "G07",
+    "title": "My Studio",
+    "theme": "game",
+    "note": "Personal identity and work; no invented XP or rankings.",
+    "group": "G",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "I01",
+    "title": "Community Stream",
+    "theme": "canvas",
+    "note": "A spatial field of artwork; controls gather near the current focus.",
+    "group": "I",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "I02",
+    "title": "Compose an image",
+    "theme": "canvas",
+    "note": "Same prompt and room style, different action placement.",
+    "group": "I",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "I03",
+    "title": "Generating",
+    "theme": "canvas",
+    "note": "No fabricated percentage, queue position or completion estimate.",
+    "group": "I",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "I04",
+    "title": "Completed creation",
+    "theme": "canvas",
+    "note": "A visual reveal, then publication or another creation.",
+    "group": "I",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "I05",
+    "title": "Battle discovery",
+    "theme": "canvas",
+    "note": "The same account-funded catalog; no invented artwork contest.",
+    "group": "I",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "I06",
+    "title": "Battle participation",
+    "theme": "canvas",
+    "note": "Review the spend before reserving a place.",
+    "group": "I",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "I07",
+    "title": "My Studio",
+    "theme": "canvas",
+    "note": "Personal identity and work; no invented XP or rankings.",
+    "group": "I",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "A01",
+    "title": "Land inside DreamBees",
+    "theme": "living",
+    "note": "Guest sees real room content before committing. Join leads to account sign-in.",
+    "group": "A",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "A02",
+    "title": "Understand the room",
+    "theme": "living",
+    "note": "Alternate empty-room state. The product can start without fabricated activity.",
+    "group": "A",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "A03",
+    "title": "Sign in to join",
+    "theme": "living",
+    "note": "Email sign-in with return context. Account is not creator identity.",
+    "group": "A",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "A04",
+    "title": "Email sent \u2192 return",
+    "theme": "living",
+    "note": "External email step is explicit; this board does not send email.",
+    "group": "A",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "A05",
+    "title": "Establish creator identity",
+    "theme": "living",
+    "note": "Supported fields: display name, unique handle and optional bio.",
+    "group": "A",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "A06",
+    "title": "Identity ready \u2192 join",
+    "theme": "living",
+    "note": "Identity exists; membership is still an explicit choice.",
+    "group": "A",
+    "next": "A06b",
+    "mobile": false
+  },
+  {
+    "id": "A06b",
+    "title": "Joined and ready",
+    "theme": "living",
+    "note": "The composer, conversation and room audio become available.",
+    "group": "A",
+    "next": "A07",
+    "mobile": false
+  },
+  {
+    "id": "A07",
+    "title": "Enter an image prompt",
+    "theme": "living",
+    "note": "Room style is inherited. One image, 1024 \u00d7 1024; no app credits spent.",
+    "group": "A",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "A08",
+    "title": "Generation in progress",
+    "theme": "living",
+    "note": "Indeterminate response. Preserve request receipt; no fake streamed image.",
+    "group": "A",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "A09",
+    "title": "Inspect the result",
+    "theme": "living",
+    "note": "A completed artwork already belongs to the room. Publication is separate.",
+    "group": "A",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "A10",
+    "title": "Choose public publication",
+    "theme": "living",
+    "note": "Explicit disclosure before image, prompt and creator become public.",
+    "group": "A",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "A11",
+    "title": "Published \u2192 next opportunity",
+    "theme": "living",
+    "note": "Return to the community, remix the prompt, or visit My Studio.",
+    "group": "A",
+    "next": "B01",
+    "mobile": false
+  },
+  {
+    "id": "B01",
+    "title": "Re-enter a populated room",
+    "theme": "living",
+    "note": "Room context, artwork and conversation share one place.",
+    "group": "B",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "B02",
+    "title": "Browse community creations",
+    "theme": "living",
+    "note": "Gallery / Published community changes source; room context stays visible.",
+    "group": "B",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "B03",
+    "title": "Remix the prompt",
+    "theme": "living",
+    "note": "Readable source artwork supplies prompt lineage. Text-to-image; not image editing.",
+    "group": "B",
+    "next": "A08",
+    "mobile": false
+  },
+  {
+    "id": "B04",
+    "title": "Inspect your new creation",
+    "theme": "living",
+    "note": "Generation and reveal use A08 \u2192 A09; the artwork becomes the focus.",
+    "group": "B",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "B05",
+    "title": "React around the artwork",
+    "theme": "living",
+    "note": "Like, comment and follow are persisted creator actions.",
+    "group": "B",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "B06",
+    "title": "Bring the idea into conversation",
+    "theme": "living",
+    "note": "Room conversation is distinct from artwork comments.",
+    "group": "B",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "B07",
+    "title": "Move naturally to My Studio",
+    "theme": "living",
+    "note": "Find the same artwork under your identity, then return to its room.",
+    "group": "B",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "C01",
+    "title": "Discover available battles",
+    "theme": "living",
+    "note": "Mock battle catalog. Values, names, dates and occupancy are illustrative.",
+    "group": "C",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "C02",
+    "title": "Inspect requirements and pool",
+    "theme": "living",
+    "note": "Real fields: capacity, deadline, entry amount, fee, shares and funded bonus.",
+    "group": "C",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "C03",
+    "title": "Confirm the credit spend",
+    "theme": "living",
+    "note": "Entry submits battle ID + CREDITS only. No artwork selection or creator setup requirement.",
+    "group": "C",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "C04",
+    "title": "Wait for entry confirmation",
+    "theme": "living",
+    "note": "No success until entryId is returned. Prevent repeated entry taps.",
+    "group": "C",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "C05",
+    "title": "Entry confirmed",
+    "theme": "living",
+    "note": "A place is reserved and account credits are debited atomically.",
+    "group": "C",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "C06",
+    "title": "Pending outcome",
+    "theme": "living",
+    "note": "Catalog supports open / locked / settled / cancelled; not a playable match screen.",
+    "group": "C",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "C07",
+    "title": "Completed, receipt unavailable",
+    "theme": "living",
+    "note": "Production-safe result: settled state is known; personal rank and return are not available.",
+    "group": "C",
+    "next": "B01",
+    "mobile": false
+  },
+  {
+    "id": "C08",
+    "title": "Conditional receipt exploration",
+    "theme": "living",
+    "note": "GAP: wallet receipt is gated off in production. This example cannot ship against the current production API.",
+    "group": "C",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "C09",
+    "title": "Insufficient credits",
+    "theme": "living",
+    "note": "Rejected entry: no invented top-up button or successful reservation.",
+    "group": "C",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "C10",
+    "title": "Cancellation and refund visibility",
+    "theme": "living",
+    "note": "Refund policy is supported; show a confirmed refund only when its receipt is available.",
+    "group": "C",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "D01",
+    "title": "Open your personal body of work",
+    "theme": "living",
+    "note": "Artwork is read through room permissions. My Studio brings together your work across rooms.",
+    "group": "D",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "D02",
+    "title": "Review generation history",
+    "theme": "living",
+    "note": "Artwork is read through room permissions. My Studio brings together your work across rooms.",
+    "group": "D",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "D03",
+    "title": "Inspect and manage publication",
+    "theme": "living",
+    "note": "Artwork is read through room permissions. My Studio brings together your work across rooms.",
+    "group": "D",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "D03b",
+    "title": "Confirm removing the public release",
+    "theme": "living",
+    "note": "Author-only action. Publication removal is not artwork deletion or a change to public-room access.",
+    "group": "D",
+    "next": "D01",
+    "mobile": false
+  },
+  {
+    "id": "D04",
+    "title": "Edit creator identity",
+    "theme": "living",
+    "note": "Artwork is read through room permissions. My Studio brings together your work across rooms.",
+    "group": "D",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "D05",
+    "title": "Return to the room that made it",
+    "theme": "living",
+    "note": "The room is the creation context; Studio is the personal view.",
+    "group": "D",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "E01",
+    "title": "Discover an artwork worth keeping",
+    "theme": "living",
+    "note": "Save is adjacent to the work, independent of likes or publication.",
+    "group": "E",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "E02",
+    "title": "Saved confirmation in context",
+    "theme": "living",
+    "note": "Immediate state change; continue exploring without losing your place.",
+    "group": "E",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "E03",
+    "title": "Return later to Saved",
+    "theme": "living",
+    "note": "Private artwork and room bookmarks. Source creator and room remain visible.",
+    "group": "E",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "E04",
+    "title": "Rediscover and inspect",
+    "theme": "living",
+    "note": "Open the work, then return to its room or creator.",
+    "group": "E",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "E05",
+    "title": "Saved room \u2192 creation",
+    "theme": "living",
+    "note": "Room bookmarks form a direct return loop, not a copied artwork feed.",
+    "group": "E",
+    "next": "B01",
+    "mobile": false
+  },
+  {
+    "id": "F01",
+    "title": "Accept a private room invitation",
+    "theme": "living",
+    "note": "Additional supported loop: invitations, private membership, room ownership and audio roles.",
+    "group": "F",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "F02",
+    "title": "Create with a smaller group",
+    "theme": "living",
+    "note": "Additional supported loop: invitations, private membership, room ownership and audio roles.",
+    "group": "F",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "F03",
+    "title": "Owner: shape the room direction",
+    "theme": "living",
+    "note": "Additional supported loop: invitations, private membership, room ownership and audio roles.",
+    "group": "F",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "F04",
+    "title": "Join audio as a listener",
+    "theme": "living",
+    "note": "Additional supported loop: invitations, private membership, room ownership and audio roles.",
+    "group": "F",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "X01",
+    "title": "Generation outcome unconfirmed",
+    "theme": "living",
+    "note": "Preserve the prompt and receipt. Never silently replay an uncertain provider request.",
+    "group": "X",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "X02",
+    "title": "Generation unavailable before reservation",
+    "theme": "living",
+    "note": "Preserve the prompt and receipt. Never silently replay an uncertain provider request.",
+    "group": "X",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "X03",
+    "title": "Hourly generation limit reached",
+    "theme": "living",
+    "note": "Preserve the prompt and receipt. Never silently replay an uncertain provider request.",
+    "group": "X",
+    "next": null,
+    "mobile": false
+  },
+  {
+    "id": "M01",
+    "title": "Room: artwork first",
+    "theme": "living",
+    "note": "390 \u00d7 844 \u00b7 Thumb-level action; stable five-destination navigation.",
+    "group": "M",
+    "next": null,
+    "mobile": true
+  },
+  {
+    "id": "M02",
+    "title": "Compose: focused bottom sheet",
+    "theme": "living",
+    "note": "390 \u00d7 844 \u00b7 Thumb-level action; stable five-destination navigation.",
+    "group": "M",
+    "next": null,
+    "mobile": true
+  },
+  {
+    "id": "M03",
+    "title": "Generation: persistent receipt",
+    "theme": "living",
+    "note": "390 \u00d7 844 \u00b7 Thumb-level action; stable five-destination navigation.",
+    "group": "M",
+    "next": null,
+    "mobile": true
+  },
+  {
+    "id": "M04",
+    "title": "Result: image then decisions",
+    "theme": "living",
+    "note": "390 \u00d7 844 \u00b7 Thumb-level action; stable five-destination navigation.",
+    "group": "M",
+    "next": null,
+    "mobile": true
+  },
+  {
+    "id": "M05",
+    "title": "Battles: one invitation at a time",
+    "theme": "living",
+    "note": "390 \u00d7 844 \u00b7 Thumb-level action; stable five-destination navigation.",
+    "group": "M",
+    "next": null,
+    "mobile": true
+  },
+  {
+    "id": "M06",
+    "title": "Detail: scroll before spend",
+    "theme": "living",
+    "note": "390 \u00d7 844 \u00b7 Thumb-level action; stable five-destination navigation.",
+    "group": "M",
+    "next": null,
+    "mobile": true
+  },
+  {
+    "id": "M07",
+    "title": "Entry: protected confirmation sheet",
+    "theme": "living",
+    "note": "390 \u00d7 844 \u00b7 Thumb-level action; stable five-destination navigation.",
+    "group": "M",
+    "next": null,
+    "mobile": true
+  },
+  {
+    "id": "M08",
+    "title": "Confirmed: keep the ticket",
+    "theme": "living",
+    "note": "390 \u00d7 844 \u00b7 Thumb-level action; stable five-destination navigation.",
+    "group": "M",
+    "next": null,
+    "mobile": true
+  },
+  {
+    "id": "M09",
+    "title": "Locked: outcome pending",
+    "theme": "living",
+    "note": "390 \u00d7 844 \u00b7 Thumb-level action; stable five-destination navigation.",
+    "group": "M",
+    "next": null,
+    "mobile": true
+  },
+  {
+    "id": "M10",
+    "title": "Settled: receipt unavailable",
+    "theme": "living",
+    "note": "390 \u00d7 844 \u00b7 Thumb-level action; stable five-destination navigation.",
+    "group": "M",
+    "next": null,
+    "mobile": true
+  }
+]

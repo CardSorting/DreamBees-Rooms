@@ -1,0 +1,19 @@
+{
+  "screens": 121,
+  "mobile": 47,
+  "errors": [],
+  "bounds": [],
+  "missing": [],
+  "hotspot": "D02 \u00b7 Crossing the threshold",
+  "replay": "Beat 2 / 31 \u00b7 Crossing the threshold",
+  "reduced": "true",
+  "productionFilesChanged": [],
+  "coverage": "Full121screen coverage across main render and3corrected return-state captures",
+  "independentReview": "All5identified review issues resolved in bounded confirmation pass",
+  "pdfPagesExpected": 110,
+  "badHotspots": {},
+  "missingScreens": [],
+  "animaticSeconds": 51.466667,
+  "pdfPagesVerified": 110,
+  "pdfPagesWithoutExtractableText": []
+}

@@ -1,0 +1,146 @@
+[
+  [
+    "Enter the Hive",
+    "D01",
+    "D02",
+    "D03",
+    "650 ms",
+    "Landing imagery stretches inward; the interior frame replaces the horizon. Keep a shared artwork visible across the threshold.",
+    "Immediate interior reveal; no zoom or stretch."
+  ],
+  [
+    "The host greets you",
+    "D02",
+    "D03",
+    "D04",
+    "450 ms arrival / hold until action",
+    "Dreamer Bee rises a little into the light and settles beside the greeting. The host never obscures the entry action.",
+    "Static host with the greeting visible."
+  ],
+  [
+    "Credits unlock the gate",
+    "D04P",
+    "D05",
+    "D06",
+    "600 ms after acceptance",
+    "The gate parts, four empty collection cells briefly catch the light, and the host invites the next step. Never start before payment is confirmed.",
+    "Show accepted entry and the two paths directly."
+  ],
+  [
+    "A style takes hold",
+    "D07",
+    "D08",
+    "D10",
+    "180 ms selection / 400 ms propagation",
+    "Selected preview gains a clear edge; its ambient color spreads gently into the Hive. No full-screen flash.",
+    "Selection label and a static background update."
+  ],
+  [
+    "CHAOS reforms the environment",
+    "D06",
+    "D09",
+    "D10",
+    "700 ms",
+    "Three visual fragments shift and overlap, then settle into the dreaming stage. Unfamiliar territory is shown visually; no hidden recipe or randomization log.",
+    "One composed CHAOS image, then the waiting cells."
+  ],
+  [
+    "Eight images emerge",
+    "D10",
+    "D11",
+    "D12",
+    "350 ms per received image / 90 ms stagger",
+    "A waiting membrane yields to an actual received artwork. Preserve completed images while others arrive. No artificial preview maturation or percentage.",
+    "Replace each waiting cell immediately, announce arrivals once per batch."
+  ],
+  [
+    "The full dream appears",
+    "D12",
+    "D13",
+    "D14",
+    "450 ms settle / 1.2 s optional hold",
+    "All eight receive equal light. The player may pause or advance to the first pair. Do not force a short reading window.",
+    "Full reveal remains until the player advances."
+  ],
+  [
+    "The first two come forward",
+    "D13",
+    "D14",
+    "D15",
+    "320 ms",
+    "The first fixed pair enlarges symmetrically. The other six recede without implying elimination.",
+    "Switch directly to two equally sized artworks."
+  ],
+  [
+    "An instinctive choice",
+    "D14",
+    "D15",
+    "D16",
+    "80 ms press / 160 ms release",
+    "The chosen artwork responds immediately; the other recedes. Waiting for acknowledgment must never look like an accepted saved choice.",
+    "Clear Selected locally / confirming state, then authoritative fill."
+  ],
+  [
+    "A HoneyComb cell fills",
+    "D15",
+    "D16",
+    "D17",
+    "400 ms after choice acknowledgment",
+    "A small copy travels to the corresponding empty cell, which retains the actual image. This is collection energy, not a per-choice Honey reward.",
+    "Fill the correct cell and move to the next fixed pair."
+  ],
+  [
+    "The next pair arrives",
+    "D18",
+    "D19",
+    "D20",
+    "280 ms / no lobby detour",
+    "The old pair separates; the next two images enter together. Keep the HoneyComb in place. No Continue action is required during play.",
+    "Immediate pair swap with collection unchanged."
+  ],
+  [
+    "The fourth selection",
+    "D21",
+    "D22",
+    "D23",
+    "160 ms acknowledgment / 250 ms hold",
+    "The last cell closes, the collection holds briefly, then comes forward as one object. No rematch between selected images.",
+    "Fourth cell fills; display completed HoneyComb."
+  ],
+  [
+    "HoneyComb assembly",
+    "D22",
+    "D23",
+    "D24",
+    "750 ms",
+    "Four chosen images nest into four luminous cells. The frame clarifies one visit while each image remains recognizable and inspectable.",
+    "Show the already-assembled object."
+  ],
+  [
+    "Honey is earned",
+    "D24",
+    "D25",
+    "D27",
+    "650 ms after settlement",
+    "A single luminous trace converges; +25 appears and180 becomes205 only once. If pending, hold the kept collection and old balance.",
+    "Display authoritative delta and new balance without counting animation."
+  ],
+  [
+    "The host celebrates",
+    "D25",
+    "D26",
+    "D27",
+    "450 ms entrance / 1.2 s quiet hold",
+    "Dreamer Bee returns to the object, with one warm line. Both next actions remain available after the short reveal.",
+    "Static host and both actions."
+  ],
+  [
+    "Play again",
+    "D27",
+    "D31",
+    "D32",
+    "350 ms return to gate",
+    "The existing HoneyComb recedes into the collection. A new explicit entry review appears. Only a new accepted payment opens another visit.",
+    "Show new entry review with current balances."
+  ]
+]
