@@ -1,8 +1,9 @@
+import { putStudioImage, studioImageBucket } from '@/lib/studio/r2';
 import {
   createGatewayClient,
   generateGatewayImage,
 } from "@/lib/studio/gateway";
-import { downloadImage, pngBytes } from "@/lib/studio/image-download";
+import { downloadWorkerImage, pngBytes } from "@/lib/studio/image-download";
 import { createAdminClient } from "@/utils/supabase/admin";
 import {
   studioClient,
@@ -43,6 +44,7 @@ export async function POST(request: Request) {
         },
         503,
       );
+    studioImageBucket(); // Fail before reserving or charging when the binding is missing.
     const input = await body(request);
     if (
       typeof input.prompt !== "string" ||
@@ -87,15 +89,11 @@ export async function POST(request: Request) {
     if (result?.b64_json) {
       if (result.b64_json.length > 28000000) throw new Error("Image too large");
       bytes = Buffer.from(result.b64_json, "base64");
-    } else if (result?.url) bytes = await downloadImage(result.url);
+    } else if (result?.url) bytes = await downloadWorkerImage(result.url);
     else throw new Error("Provider returned no image");
     pngBytes(bytes);
     const path = `${user.id}/${g.id}.png`;
-    checked(
-      await admin.storage
-        .from("studio-artworks")
-        .upload(path, bytes, { contentType: "image/png", upsert: false }),
-    );
+    await putStudioImage(path, bytes);
     const { data: artworkId } = checked(
       await admin.rpc("studio_finish_generation", { p_id: g.id, p_path: path }),
     );

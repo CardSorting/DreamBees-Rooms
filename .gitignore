@@ -35,3 +35,9 @@ supabase/.temp/
 .DS_Store
 *.pem
 *.tsbuildinfo
+
+# Cloudflare generated bundles, local bindings, and secrets
+.open-next/
+.wrangler/
+.dev.vars*
+.env.cloudflare*

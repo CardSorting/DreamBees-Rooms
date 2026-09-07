@@ -117,3 +117,13 @@ test("production route graph cannot import prototype data or simulators", async 
   }
   assert.ok(seen.size > 30, "Audit must traverse the route dependencies");
 });
+
+test('Worker image downloads reject unsafe URLs and oversized responses without following redirects', async () => {
+  const {downloadWorkerImage}=await import('../src/lib/studio/image-download.ts');
+  let calls=0;
+  const fetcher=async (_url,options)=>{calls++;assert.equal(options.redirect,'error');return new Response('png',{headers:{'content-length':'3'}});};
+  for(const url of ['http://example.com/a','https://127.0.0.1/a','https://localhost/a','https://user:pass@example.com/a','https://example.com:444/a'])await assert.rejects(()=>downloadWorkerImage(url,fetcher));
+  assert.equal(calls,0);
+  assert.equal((await downloadWorkerImage('https://example.com/a',fetcher)).toString(),'png');
+  await assert.rejects(()=>downloadWorkerImage('https://example.com/a',async()=>new Response('x',{headers:{'content-length':'20971521'}})),/too large/);
+});

@@ -56,7 +56,7 @@ insert into public.studio_publications(artwork_id,user_id) select id,auth.uid() 
 reset role;
 set local role anon;
 select set_config('request.jwt.claim.sub','',true);
-do $$begin if not exists(select 1 from public.studio_artwork_cards where publication is not null and not liked and not bookmarked and like_count=1) or not exists(select 1 from storage.objects) then raise exception 'Published artwork unavailable';end if;end $$;
+do $$begin if not exists(select 1 from public.studio_artwork_cards where publication is not null and not liked and not bookmarked and like_count=1) or exists(select 1 from storage.objects) then raise exception 'Published metadata unavailable or legacy storage leaked';end if;end $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','38000000-0000-4000-8000-000000000002',true);

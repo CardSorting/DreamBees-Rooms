@@ -113,18 +113,8 @@ export async function GET(
       const byId = new Map(creators.map((creator) => [creator.id, creator]));
       for (const row of rows) row.creator = byId.get(row.user_id) || null;
     }
-    if (resource === "artworks" && rows.length) {
-      const signed =
-        checked(
-          await db.storage.from("studio-artworks").createSignedUrls(
-            rows.map((row) => row.storage_path),
-            3600,
-          ),
-        ).data || [];
-      const byPath = new Map(signed.map((item) => [item.path, item.signedUrl]));
-      for (const row of rows)
-        row.image_url = byPath.get(row.storage_path) || null;
-    }
+    if (resource === "artworks")
+      for (const row of rows) row.image_url = `/api/studio/images/${row.id}`;
     return json({ data: rows });
   } catch (error) {
     return failure(error);

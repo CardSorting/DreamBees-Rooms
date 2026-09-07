@@ -2,6 +2,10 @@
 
 The studio is separate from the frozen Solana, finance, judge, and battle systems. Migrations `202609070038_studio_workspace.sql` , `202609070039_studio_collaboration.sql`, `202609070040_studio_private_room_returning.sql`, and `202609070041_studio_read_models.sql` add only `public.studio_*` objects and the private `studio-artworks` storage bucket. No finance tables or financial transactions are used for generation. The gateway's account pays for requests; the studio does not debit wallet credits.
 
+## Current image storage
+
+Migration 042 moves the application storage boundary to private Cloudflare R2. Image bytes use the existing `dreambees` bucket under `studio-artworks/<storage_path>`. `/api/studio/images/<artwork UUID>` checks Supabase RLS for every request before streaming R2 bytes, with `private, no-store` caching. Browser reads of the old Supabase bucket are disabled; the empty source bucket is retained. Earlier Supabase signing descriptions below are historical and superseded by this section. See [Cloudflare deployment](cloudflare-deployment.md) for the current status and commands.
+
 ## Relationships
 
 “One-to-one action mapping” means every UI action has a database operation. Actual relational cardinality follows the data: a user has many rooms and requests, while a successful request has exactly one artwork (`unique(generation_id)`).

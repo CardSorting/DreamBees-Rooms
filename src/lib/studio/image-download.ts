@@ -80,3 +80,20 @@ export function pngBytes(value: Buffer) {
     throw new Error("Provider must return a PNG image up to 20 MB");
   return value;
 }
+
+// Workers fetch enforces public-network destinations via global_fetch_strictly_public.
+// Never follow provider redirects; stop reading once the image limit is exceeded.
+export async function downloadWorkerImage(value: string, fetcher: typeof fetch = fetch): Promise<Buffer> {
+  const url = new URL(value);
+  if (url.protocol !== 'https:' || url.port || url.username || url.password || isIP(url.hostname) || url.hostname === 'localhost') throw new Error('Invalid image URL');
+  const response = await fetcher(url, {redirect:'error', signal:AbortSignal.timeout(30000)});
+  if (!response.ok || !response.body) throw new Error('Image download failed');
+  if (Number(response.headers.get('content-length')) > 20971520) { await response.body.cancel(); throw new Error('Image too large'); }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = []; let length = 0;
+  try {
+    while (true) { const {done,value:chunk} = await reader.read(); if (done) break; length += chunk.byteLength; if (length > 20971520) throw new Error('Image too large'); chunks.push(chunk); }
+  } catch (error) { await reader.cancel(); throw error; }
+  finally { reader.releaseLock(); }
+  return Buffer.concat(chunks, length);
+}
