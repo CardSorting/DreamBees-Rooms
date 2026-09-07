@@ -1,11 +1,17 @@
 project_id = "DreamBees-Rooms"
 
 [auth]
-site_url = "http://localhost:3000"
-additional_redirect_urls = ["http://localhost:3000/", "http://localhost:3000/profile", "http://localhost:3000/profile/", "http://localhost:3000/auth/callback"]
+site_url = "https://dreambeesai.com"
+additional_redirect_urls = [
+  "https://dreambeesai.com/", "https://dreambeesai.com/profile", "https://dreambeesai.com/auth/callback",
+  "https://www.dreambeesai.com/", "https://www.dreambeesai.com/profile", "https://www.dreambeesai.com/auth/callback",
+  "http://localhost:3000/", "http://localhost:3000/profile", "http://localhost:3000/profile/", "http://localhost:3000/auth/callback",
+  "http://localhost:3100/", "http://localhost:3100/profile", "http://localhost:3100/auth/callback"
+]
 
 [auth.web3.solana]
-enabled = true
+# Frozen until operational testing resumes.
+enabled = false
 
 [auth.rate_limit]
 web3 = 10
@@ -15,3 +21,13 @@ web3 = 10
 # enabled = true
 # provider = "turnstile"
 # secret = "env(TURNSTILE_SECRET)"
+
+# Preserve the hosted project's existing account-security settings on config push.
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[auth.email]
+enable_confirmations = true
+max_frequency = "1m"
+otp_length = 8

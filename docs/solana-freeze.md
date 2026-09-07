@@ -22,3 +22,9 @@ This is an application-route freeze. It does not alter Supabase's hosted Auth pr
 The existing `playwright.config.mjs` explicitly opts into local preview so preserved wallet regression tests remain executable. It is not the production configuration.
 
 Application changes must be deployed to take effect on the hosted web site; the database needs no migration for this freeze.
+
+## Hosted configuration synchronization — 7 September 2026
+
+The subsequent setup push synchronized `supabase/config.toml` to `njrpbaormgcmqivdtrsq`. Auth now uses `https://dreambeesai.com` with explicit production/www and local callback allowlists; the config declares Solana Web3 disabled. Existing TOTP enrollment/verification, email confirmation, one-minute email frequency, and eight-digit OTP settings were preserved explicitly to avoid CLI defaults changing them. A repeat config push reported API, database, Auth, and Storage up to date. Public Auth settings confirmed email enabled and automatic email confirmation disabled. No database migrations were outstanding: all 41 were already recorded.
+
+This hosted Auth configuration update is separate from deploying the Next.js application. GALX credentials and TURN configuration are still absent and were not invented or uploaded.
