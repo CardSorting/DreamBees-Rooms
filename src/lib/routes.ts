@@ -16,7 +16,7 @@ export interface TournamentQueryParams {
   modal?: string;
   room?: string;
   opponent?: string;
-  role?: 'audience' | 'challenger' | 'judge' | string;
+  role?: 'audience' | 'challenger' | string;
 }
 
 export interface DerivativesQueryParams {

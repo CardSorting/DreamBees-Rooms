@@ -15,7 +15,7 @@ function simulateJudgeSettleMatch({
   activeWagers = [],
   feeBps = 250,
   existingRuling = null,
-  callerId = 'judge-uuid',
+  callerId = 'service_role',
   competitorIds = [],
   creatorId = null,
   forceSolvencyDeficit = false
@@ -28,7 +28,9 @@ function simulateJudgeSettleMatch({
     throw new Error('judge_competitor_conflict_of_interest');
   }
 
-  if (creatorId && callerId && callerId !== creatorId && callerId !== 'service_role') {
+  // The host is NOT the judge. Judging is automatic in the backend.
+  // Only the automated backend service_role is authorized to execute settlement.
+  if (callerId !== 'service_role') {
     throw new Error('unauthorized_judge');
   }
 
@@ -414,7 +416,7 @@ test('referee integrity rejects competitor presiding as judge over own match', (
   }, /judge_competitor_conflict_of_interest/);
 });
 
-test('arbiter authorization rejects unauthorized third-party caller if host assigned', () => {
+test('host is not the judge: rejects host and regular users; only automated backend service_role can settle', () => {
   const hostId = 'h0000000-0000-4000-8000-000000000001';
   const intruderId = 'i0000000-0000-4000-8000-000000000002';
 
@@ -426,13 +428,14 @@ test('arbiter authorization rejects unauthorized third-party caller if host assi
     });
   }, /unauthorized_judge/);
 
-  // Host and service-role are authorized
-  const hostRuling = simulateJudgeSettleMatch({
-    winningSide: 'A',
-    creatorId: hostId,
-    callerId: hostId
-  });
-  assert.equal(hostRuling.success, true);
+  // Host is NOT the judge: host attempts to rule are rejected
+  assert.throws(() => {
+    simulateJudgeSettleMatch({
+      winningSide: 'A',
+      creatorId: hostId,
+      callerId: hostId
+    });
+  }, /unauthorized_judge/);
 
   const serviceRuling = simulateJudgeSettleMatch({
     winningSide: 'A',
@@ -491,5 +494,248 @@ test('refunded prediction stakes grant on-chain withdrawal rights', () => {
   const onlyLosers = [{ id: 'w3', status: 'lost', amount: 100_000_000n }];
   assert.equal(isEligibleForWithdrawal(onlyLosers), false, 'Users with only lost wagers cannot withdraw');
 });
+
+/**
+ * Simulates server-authoritative adjudication (migration 035)
+ */
+function simulateAdjudicateBattleAutomatically({
+  battleId = '10000000-0000-4000-8000-000000000001',
+  battleState = 'locked',
+  closesAt = Date.now() - 10000,
+  now = Date.now(),
+  actions = [],
+  activeWagers = [],
+  callerId = 'service_role',
+  claimedWinningSide = null,
+  force = false,
+  existingRuling = null
+}) {
+  if (callerId !== 'service_role') {
+    throw new Error('unauthorized_judge');
+  }
+
+  if (battleState === 'settled' && existingRuling) {
+    return {
+      success: true,
+      battleId,
+      status: 'already_settled',
+      winningSide: existingRuling.winningSide,
+      resolutionType: existingRuling.resolutionType
+    };
+  }
+
+  let votesA = 0;
+  let votesB = 0;
+  for (const a of actions) {
+    if (a.targetSide === 'A') votesA += a.points || 1;
+    if (a.targetSide === 'B') votesB += a.points || 1;
+  }
+
+  const delta = Math.abs(votesA - votesB);
+  const total = votesA + votesB;
+  const isTko = total >= 30 && ((Math.max(votesA, votesB) / total) >= 0.75) && delta >= 24;
+
+  // Anti-griefing: cannot settle open battle before closesAt unless TKO
+  if (!force && battleState === 'open' && closesAt > now && !isTko) {
+    throw new Error('premature_adjudication_rejected');
+  }
+
+  const computedWinningSide = votesA > votesB ? 'A' : (votesB > votesA ? 'B' : 'TIE');
+
+  // Anti-tampering: assert client claim matches authoritative reality
+  if (claimedWinningSide && claimedWinningSide !== computedWinningSide && actions.length > 0) {
+    throw new Error('adjudication_conflict_claimed_winning_side_mismatch');
+  }
+
+  const resolutionType = isTko ? 'tko' : (delta >= 12 || (total > 0 && Math.max(votesA, votesB) / total >= 0.58) ? 'unanimous' : 'split');
+
+  return {
+    ...simulateJudgeSettleMatch({
+      battleId,
+      battleState,
+      winningSide: computedWinningSide,
+      resolutionType,
+      officialStoppageTime: isTko ? 'Stoppage (Technical Knockout)' : '3:00 / 3:00 (Full Regulation)',
+      activeWagers,
+      callerId,
+      existingRuling
+    }),
+    audit: {
+      votesA,
+      votesB,
+      delta,
+      totalActions: actions.length
+    }
+  };
+}
+
+test('server-authoritative automated adjudication computes winning side directly from recorded actions', () => {
+  const actions = [
+    { targetSide: 'A', points: 10 },
+    { targetSide: 'A', points: 15 },
+    { targetSide: 'B', points: 8 },
+    { targetSide: 'A', points: 20 },
+    { targetSide: 'B', points: 12 }
+  ]; // A: 45, B: 20 -> A wins, delta 25
+
+  const result = simulateAdjudicateBattleAutomatically({
+    battleState: 'locked',
+    actions
+  });
+
+  assert.equal(result.success, true);
+  assert.equal(result.winningSide, 'A');
+  assert.equal(result.resolutionType, 'unanimous');
+  assert.equal(result.audit.votesA, 45);
+  assert.equal(result.audit.votesB, 20);
+});
+
+test('anti-tampering rejects client claims that mismatch authoritative ledger outcomes', () => {
+  const actions = [
+    { targetSide: 'B', points: 50 },
+    { targetSide: 'A', points: 10 }
+  ]; // Ledger truth: B wins
+
+  // Fraudulent client claims A won
+  assert.throws(() => {
+    simulateAdjudicateBattleAutomatically({
+      battleState: 'locked',
+      actions,
+      claimedWinningSide: 'A'
+    });
+  }, /adjudication_conflict_claimed_winning_side_mismatch/);
+
+  // Honest client matches ledger truth
+  const honest = simulateAdjudicateBattleAutomatically({
+    battleState: 'locked',
+    actions,
+    claimedWinningSide: 'B'
+  });
+  assert.equal(honest.winningSide, 'B');
+});
+
+test('anti-griefing rejects premature adjudication on open matches without early stoppage qualification', () => {
+  const actions = [
+    { targetSide: 'A', points: 5 },
+    { targetSide: 'B', points: 4 }
+  ]; // 9 total votes, delta 1, match open with 2 minutes left
+
+  assert.throws(() => {
+    simulateAdjudicateBattleAutomatically({
+      battleState: 'open',
+      closesAt: Date.now() + 120000,
+      now: Date.now(),
+      actions,
+      force: false
+    });
+  }, /premature_adjudication_rejected/);
+
+  // But if TKO threshold is reached (e.g. 75 votes to 10), early stoppage is permitted
+  const tkoActions = [
+    { targetSide: 'A', points: 75 },
+    { targetSide: 'B', points: 10 }
+  ];
+  const tkoResult = simulateAdjudicateBattleAutomatically({
+    battleState: 'open',
+    closesAt: Date.now() + 120000,
+    now: Date.now(),
+    actions: tkoActions,
+    force: false
+  });
+  assert.equal(tkoResult.success, true);
+  assert.equal(tkoResult.resolutionType, 'tko');
+});
+
+test('persistent idempotency engine returns cached response and rejects hash conflicts', () => {
+  const idempotencyStore = new Map();
+
+  function acquireIdempotencyKey(key, requestHash) {
+    if (idempotencyStore.has(key)) {
+      const existing = idempotencyStore.get(key);
+      if (existing.requestHash !== requestHash) {
+        throw new Error('idempotency_conflict_hash_mismatch');
+      }
+      return { replay: true, statusCode: existing.statusCode, responseBody: existing.responseBody };
+    }
+    return { replay: false };
+  }
+
+  function saveIdempotencyKey(key, requestHash, statusCode, responseBody) {
+    idempotencyStore.set(key, { requestHash, statusCode, responseBody });
+  }
+
+  const key = 'idem-key-12345';
+  const originalPayload = { battleId: 'b1', winningSide: 'A' };
+  const originalHash = createHash('sha256').update(JSON.stringify(originalPayload)).digest('hex');
+
+  // First call: not a replay
+  const firstAcquire = acquireIdempotencyKey(key, originalHash);
+  assert.equal(firstAcquire.replay, false);
+
+  const mockResponse = { success: true, winningSide: 'A', settlementDigest: 'abc' };
+  saveIdempotencyKey(key, originalHash, 200, mockResponse);
+
+  // Second call with same key and hash: exact replay
+  const secondAcquire = acquireIdempotencyKey(key, originalHash);
+  assert.equal(secondAcquire.replay, true);
+  assert.equal(secondAcquire.statusCode, 200);
+  assert.deepEqual(secondAcquire.responseBody, mockResponse);
+
+  // Third call with same key but different payload hash: conflict rejected
+  const conflictPayload = { battleId: 'b1', winningSide: 'B' };
+  const conflictHash = createHash('sha256').update(JSON.stringify(conflictPayload)).digest('hex');
+  assert.throws(() => {
+    acquireIdempotencyKey(key, conflictHash);
+  }, /idempotency_conflict_hash_mismatch/);
+});
+
+test('authoritative action ingestion gating rejects actions when battle is closed or expired', () => {
+  function simulateRecordRelationalAction({ battleState, closesAt, now = Date.now(), sequenceNum = 1 }) {
+    if (sequenceNum <= 0) throw new Error('invalid_sequence_number');
+    if (battleState !== 'open') throw new Error('battle_not_open_for_actions');
+    if (closesAt <= now) throw new Error('battle_deadline_expired');
+    return { recorded: true, sequenceNum };
+  }
+
+  const now = Date.now();
+
+  // 1. Open battle with active deadline: passes
+  assert.equal(simulateRecordRelationalAction({ battleState: 'open', closesAt: now + 60000, now }).recorded, true);
+
+  // 2. Locked battle: rejected
+  assert.throws(() => {
+    simulateRecordRelationalAction({ battleState: 'locked', closesAt: now + 60000, now });
+  }, /battle_not_open_for_actions/);
+
+  // 3. Settled battle: rejected
+  assert.throws(() => {
+    simulateRecordRelationalAction({ battleState: 'settled', closesAt: now + 60000, now });
+  }, /battle_not_open_for_actions/);
+
+  // 4. Expired deadline: rejected
+  assert.throws(() => {
+    simulateRecordRelationalAction({ battleState: 'open', closesAt: now - 1000, now });
+  }, /battle_deadline_expired/);
+});
+
+test('transactional outbox emits structured events on adjudication, TKO, and cancellation', () => {
+  const outbox = [];
+  function emitJudgeOutboxEvent(battleId, eventType, payload) {
+    outbox.push({ battleId, eventType, payload, createdAt: new Date().toISOString() });
+  }
+
+  // Settle regulation match
+  emitJudgeOutboxEvent('b1', 'match.adjudicated', { winningSide: 'A', resolutionType: 'unanimous' });
+  // Stoppage TKO
+  emitJudgeOutboxEvent('b2', 'match.tko', { winningSide: 'B', resolutionType: 'tko' });
+  // Abandoned lobby refund
+  emitJudgeOutboxEvent('b3', 'match.refunded_abandoned', { state: 'cancelled' });
+
+  assert.equal(outbox.length, 3);
+  assert.equal(outbox[0].eventType, 'match.adjudicated');
+  assert.equal(outbox[1].eventType, 'match.tko');
+  assert.equal(outbox[2].eventType, 'match.refunded_abandoned');
+});
+
 
 

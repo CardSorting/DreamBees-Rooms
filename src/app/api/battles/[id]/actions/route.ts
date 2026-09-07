@@ -2,47 +2,82 @@ import { cookies } from 'next/headers';
 import { createClient } from '@/utils/supabase/server';
 import { AccountSessionError, requireAccount } from '@/lib/account-session';
 import { readBoundedJson } from '@/lib/bounded-json';
+import { makeProblemResponse, ERROR_CODES } from '@/lib/problem-details';
 
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const headers = { 'Cache-Control': 'private, no-store' };
-  const reply = (error: string, status: number) => Response.json({ error }, { status, headers });
 
   if (request.headers.get('origin') !== new URL(request.url).origin) {
-    return reply('Request origin not allowed.', 403);
+    return makeProblemResponse({
+      title: 'Forbidden Origin',
+      status: 403,
+      code: ERROR_CODES.REQUEST_ORIGIN_FORBIDDEN,
+      detail: 'Request origin not allowed.',
+    }, headers);
   }
 
   const { id } = await params;
   if (id.length !== 36 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
-    return reply('Battle not found.', 404);
+    return makeProblemResponse({
+      title: 'Battle Not Found',
+      status: 404,
+      code: ERROR_CODES.BATTLE_NOT_FOUND,
+      detail: 'Battle not found.',
+      instance: `/api/battles/${id}/actions`,
+    }, headers);
   }
 
   try {
     const cookieStore = await cookies();
     const supabase = createClient(cookieStore);
-    const user = await requireAccount(supabase.auth);
+    await requireAccount(supabase.auth);
 
     // Limit payload to 4 KiB with 5 second timeout
     const body = await readBoundedJson(request, 4096, AbortSignal.timeout(5000));
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
-      return reply('Invalid action payload.', 400);
+      return makeProblemResponse({
+        title: 'Invalid Action Payload',
+        status: 400,
+        code: 'INVALID_PAYLOAD',
+        detail: 'Invalid action payload.',
+        instance: `/api/battles/${id}/actions`,
+      }, headers);
     }
 
     const { sequenceNum, actionType, payload, clientTimestamp } = body as Record<string, unknown>;
 
     if (typeof sequenceNum !== 'number' || !Number.isInteger(sequenceNum) || sequenceNum < 1) {
-      return reply('Invalid sequence number.', 400);
+      return makeProblemResponse({
+        title: 'Invalid Sequence Number',
+        status: 400,
+        code: 'INVALID_SEQUENCE_NUMBER',
+        detail: 'Sequence number must be a positive integer.',
+        instance: `/api/battles/${id}/actions`,
+      }, headers);
     }
 
     if (typeof actionType !== 'string' || !['move', 'score', 'submission', 'timeout'].includes(actionType)) {
-      return reply('Invalid action type.', 400);
+      return makeProblemResponse({
+        title: 'Invalid Action Type',
+        status: 400,
+        code: 'INVALID_ACTION_TYPE',
+        detail: 'Invalid action type.',
+        instance: `/api/battles/${id}/actions`,
+      }, headers);
     }
 
     const rawPayload = (body as Record<string, unknown>).payload;
     if (rawPayload !== undefined && (typeof rawPayload !== 'object' || Array.isArray(rawPayload) || rawPayload === null)) {
-      return reply('Invalid action payload structure.', 400);
+      return makeProblemResponse({
+        title: 'Invalid Payload Structure',
+        status: 400,
+        code: 'INVALID_PAYLOAD_STRUCTURE',
+        detail: 'Invalid action payload structure.',
+        instance: `/api/battles/${id}/actions`,
+      }, headers);
     }
 
     // Extract strongly typed relational fields from action request
@@ -68,10 +103,32 @@ export async function POST(
     });
 
     if (rpcError) {
-      if (rpcError.message.includes('not_entered_in_battle')) {
-        return reply('You are not registered in this battle.', 403);
+      const msg = rpcError.message || '';
+      if (msg.includes('not_entered_in_battle')) {
+        return makeProblemResponse({
+          title: 'Not Entered In Battle',
+          status: 403,
+          code: 'NOT_ENTERED_IN_BATTLE',
+          detail: 'You are not registered in this battle.',
+          instance: `/api/battles/${id}/actions`,
+        }, headers);
       }
-      return reply('Failed to record match action.', 500);
+      if (msg.includes('battle_not_open_for_actions') || msg.includes('battle_deadline_expired')) {
+        return makeProblemResponse({
+          title: 'Action Ingestion Closed',
+          status: 422,
+          code: ERROR_CODES.ACTION_INGESTION_CLOSED,
+          detail: 'Battle is locked, closed, or expired. Action ingestion has closed.',
+          instance: `/api/battles/${id}/actions`,
+        }, headers);
+      }
+      return makeProblemResponse({
+        title: 'Action Ingestion Failed',
+        status: 500,
+        code: ERROR_CODES.INTERNAL_SERVICE_ERROR,
+        detail: 'Failed to record match action.',
+        instance: `/api/battles/${id}/actions`,
+      }, headers);
     }
 
     return Response.json(
@@ -85,8 +142,18 @@ export async function POST(
     );
   } catch (error) {
     if (error instanceof AccountSessionError) {
-      return reply(error.status === 401 ? 'Sign in before submitting actions.' : error.message, error.status);
+      return makeProblemResponse({
+        title: 'Authentication Required',
+        status: error.status,
+        code: ERROR_CODES.AUTHENTICATION_REQUIRED,
+        detail: error.status === 401 ? 'Sign in before submitting actions.' : error.message,
+      }, headers);
     }
-    return reply('Connection error. Please try again.', 503);
+    return makeProblemResponse({
+      title: 'Service Unavailable',
+      status: 503,
+      code: ERROR_CODES.SERVICE_UNAVAILABLE,
+      detail: 'Connection error. Please try again.',
+    }, headers);
   }
 }

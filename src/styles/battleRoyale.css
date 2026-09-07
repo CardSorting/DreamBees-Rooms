@@ -2264,8 +2264,7 @@
   margin-bottom: 12px;
 }
 
-/* 9.7 Presiding Judge Gavel & Call Time Button */
-.judge-gavel-btn,
+/* 9.7 Fast-Forward Control & Judge Clock Badge */
 .fast-forward-btn {
   display: inline-flex;
   align-items: center;
@@ -2285,7 +2284,6 @@
   user-select: none;
 }
 
-.judge-gavel-btn:hover,
 .fast-forward-btn:hover {
   background: linear-gradient(135deg, rgba(245, 158, 11, 0.35) 0%, rgba(217, 119, 6, 0.5) 100%);
   border-color: #fde047;
@@ -2294,21 +2292,9 @@
   box-shadow: 0 0 22px rgba(251, 191, 36, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
-.judge-gavel-btn:active,
 .fast-forward-btn:active {
   transform: translateY(1px) scale(0.98);
   box-shadow: 0 0 8px rgba(245, 158, 11, 0.4);
-}
-
-.judge-gavel-icon {
-  font-size: 13px;
-  filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.6));
-  animation: gavelHoverFloat 2s ease-in-out infinite alternate;
-}
-
-@keyframes gavelHoverFloat {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(-12deg); }
 }
 
 .judge-clock-badge {
@@ -2324,48 +2310,6 @@
   margin-left: 6px;
   display: inline-block;
   vertical-align: middle;
-}
-
-/* Two-Stage Gavel Lifecycle States */
-.judge-gavel-btn.is-sparring {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(30, 58, 138, 0.2) 100%);
-  border-color: rgba(96, 165, 250, 0.4);
-  color: #93c5fd;
-  box-shadow: 0 0 8px rgba(59, 130, 246, 0.2);
-  cursor: not-allowed;
-  opacity: 0.85;
-}
-
-.judge-gavel-btn.is-sparring .judge-gavel-icon {
-  animation: none;
-  filter: drop-shadow(0 0 4px rgba(96, 165, 250, 0.5));
-}
-
-.judge-gavel-btn.is-armed {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28) 0%, rgba(217, 119, 6, 0.45) 100%);
-  border-color: #fbbf24;
-  color: #ffffff;
-  box-shadow: 0 0 20px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  animation: armedGavelPulse 1.8s ease-in-out infinite;
-}
-
-.judge-gavel-btn.is-countdown {
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.35) 0%, rgba(185, 28, 28, 0.55) 100%);
-  border-color: #f87171;
-  color: #ffffff;
-  box-shadow: 0 0 25px rgba(239, 68, 68, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  animation: gavelCountdownStrobe 0.5s ease-in-out infinite alternate;
-}
-
-@keyframes gavelCountdownStrobe {
-  0% { transform: scale(1); box-shadow: 0 0 14px rgba(239, 68, 68, 0.5); }
-  100% { transform: scale(1.05); box-shadow: 0 0 30px rgba(248, 113, 113, 0.9), 0 0 10px #ffffff; }
-}
-
-@keyframes armedGavelPulse {
-  0% { box-shadow: 0 0 12px rgba(245, 158, 11, 0.3); }
-  50% { box-shadow: 0 0 24px rgba(251, 191, 36, 0.65), 0 0 4px #fbbf24; }
-  100% { box-shadow: 0 0 12px rgba(245, 158, 11, 0.3); }
 }
 
 /* 150ms Stoppage Flash */
