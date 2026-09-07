@@ -1,0 +1,52 @@
+[
+  {
+    "device": "desktop",
+    "route": "/profile",
+    "status": 200,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "desktop",
+    "route": "/dream-hive",
+    "status": 200,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "desktop",
+    "route": "/tournament",
+    "status": 200,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "desktop",
+    "anonymousCreditsStatus": 401
+  },
+  {
+    "device": "mobile",
+    "route": "/profile",
+    "status": 200,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "mobile",
+    "route": "/dream-hive",
+    "status": 200,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "mobile",
+    "route": "/tournament",
+    "status": 200,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "mobile",
+    "anonymousCreditsStatus": 401
+  }
+]

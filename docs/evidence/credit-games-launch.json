@@ -1,0 +1,45 @@
+{
+  "at": "2026-09-07T20:30:59.483Z",
+  "welcome": 100,
+  "dailyDrip": 20,
+  "refillCap": 100,
+  "hiveFee": 40,
+  "honeyReward": 25,
+  "hiveGenerationEnabled": false,
+  "event": {
+    "id": "e8d46a21-aac4-4f2f-9048-6ecb3d600001",
+    "title": "Opening Night",
+    "entryFee": "10",
+    "startsAt": "2026-09-08T20:45:00+00:00",
+    "status": "open"
+  },
+  "appVersion": "bff64f23-42ea-484f-99d1-6d4e984810c2",
+  "provider": {
+    "credentialAliasSynchronized": true,
+    "streamingChatVerified": true,
+    "authenticatedImageChecks": [
+      {
+        "model": "openai-gpt-image-2",
+        "status": 504,
+        "contentType": "text/html; charset=UTF-8",
+        "elapsedMs": 60875
+      },
+      {
+        "model": "openai-gpt-image-1.5",
+        "status": 504,
+        "contentType": "text/html; charset=UTF-8",
+        "elapsedMs": 60628
+      }
+    ],
+    "validImageVerified": false
+  },
+  "validation": {
+    "unitTestsPassed": 184,
+    "ledgerAndConcurrency": "passed",
+    "browserChecks": "50 existing cases passed, including the rerun of an HMR-interrupted mobile journey; 2 new account-drip cases passed",
+    "productionSignup": "rollback-only verification passed; existing wallet coverage 1/1",
+    "lintErrors": 0,
+    "lintExistingWarnings": 11,
+    "cloudflareBuild": "passed; runtime credentials excluded"
+  }
+}

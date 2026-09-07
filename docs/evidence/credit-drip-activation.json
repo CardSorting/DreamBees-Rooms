@@ -1,0 +1,20 @@
+{
+  "project": "njrpbaormgcmqivdtrsq",
+  "at": "2026-09-07T20:26:29.004Z",
+  "migration": "supabase/migrations/202609070044_account_credit_drip.sql",
+  "sha256": "5439bc319b8d84d21f029f0fa6f12ecf7b0e4a9403b5a35b0f1caacfe1c2dfc0",
+  "before": [
+    {
+      "latest": "202609070043",
+      "credit_drips": null
+    }
+  ],
+  "after": [
+    {
+      "latest": "202609070044",
+      "credit_drips": "finance.credit_drips",
+      "account_wallets": 1,
+      "negative_user_accounts": 0
+    }
+  ]
+}

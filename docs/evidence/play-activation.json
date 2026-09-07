@@ -1,0 +1,72 @@
+{
+  "project": "njrpbaormgcmqivdtrsq",
+  "at": "2026-09-07T18:45:18.518Z",
+  "migration": "supabase/migrations/202609070043_play_games.sql",
+  "sha256": "ded877f56ecc67b94a9a953af01a7c77f490e705a5fcbb88388d2f3c30641087",
+  "before": [
+    {
+      "latest": "202609070042",
+      "play_config": null
+    }
+  ],
+  "after": [
+    {
+      "latest": "202609070043",
+      "play_config": "play.config",
+      "configuration_rows": 0,
+      "negative_user_accounts": 0
+    }
+  ],
+  "verifiedAt": "2026-09-07T20:15:41.432Z",
+  "app": {
+    "url": "https://dreambeesai.com",
+    "version": "7586b7d1-fa77-4344-888c-cba6884665f3",
+    "liveRoutes": [
+      "/dream-hive",
+      "/tournament",
+      "/api/play/hive",
+      "/api/play/tournaments"
+    ]
+  },
+  "runner": {
+    "url": "https://dreambees-play-runner.notsosuper688651.workers.dev",
+    "version": "dd80ae25-be22-43e6-854a-8f318167a2c5",
+    "status": {
+      "scheduler": {
+        "enabled": true,
+        "last": {
+          "at": "2026-09-07T20:15:40.247Z",
+          "status": 200
+        },
+        "next": 1788812166247
+      },
+      "images-a": {
+        "enabled": true,
+        "last": {
+          "at": "2026-09-07T20:15:38.110Z",
+          "status": 200
+        },
+        "next": 1788812441111
+      },
+      "images-b": {
+        "enabled": true,
+        "last": {
+          "at": "2026-09-07T20:15:38.333Z",
+          "status": 200
+        },
+        "next": 1788812441334
+      }
+    }
+  },
+  "provider": {
+    "catalog": "authenticated; image and text models advertised",
+    "text": "gpt-5.6-luna, gpt-5.6-sol and sol requests failed with router_dispatch_failed / upstream timeout",
+    "restricted": "gpt-5.6-terra unavailable on current seat",
+    "image": "request returned an HTML response; no valid image verified; not retried"
+  },
+  "paidEntryEnabled": false,
+  "pending": [
+    "User production Hive entry, Honey reward, Battle entry amounts",
+    "Successful provider inference verification"
+  ]
+}
