@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseWalletSummary } from '../src/lib/wallet-contract.ts';
@@ -7,7 +7,8 @@ import { parseWalletSummary } from '../src/lib/wallet-contract.ts';
 // Never accept a database URL or an existing cluster. Disable TCP entirely.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('PG') && key !== 'TEST_PG_SOCKET'));
-const bin = name => process.env.TEST_PG_BIN ? join(process.env.TEST_PG_BIN, name) : name;
+const pgBin = process.env.TEST_PG_BIN || ['/opt/homebrew/opt/postgresql@17/bin', '/usr/local/opt/postgresql@17/bin'].find(path => existsSync(join(path, 'initdb')));
+const bin = name => pgBin ? join(pgBin, name) : name;
 function run(command, args, extra = {}) {
   const result = spawnSync(command, args, { cwd: root, env, encoding: 'utf8', ...extra });
   if (result.error) throw result.error;
@@ -126,7 +127,7 @@ try {
   }
   run(bin('psql'), [...psql, '-f', 'supabase/verification/finance-postflight.sql']);
   console.log('PASS operator postflight in a PostgreSQL read-only transaction');
-  for (const test of ['ledger.sql', 'authorization.sql', 'invalid-intents.sql', 'custody-contracts.sql', 'pool-contracts.sql', 'admission-deadline.sql', 'receipt-integrity.sql', 'withdrawal-leases.sql', 'signed-wire.sql', 'battle-allocations.sql', 'treasury-snapshot.sql', 'judge-contract.sql']) {
+  for (const test of ['ledger.sql', 'authorization.sql', 'invalid-intents.sql', 'custody-contracts.sql', 'pool-contracts.sql', 'admission-deadline.sql', 'receipt-integrity.sql', 'withdrawal-leases.sql', 'signed-wire.sql', 'battle-allocations.sql', 'treasury-snapshot.sql', 'judge-contract.sql', 'studio.sql']) {
     run(bin('psql'), [...psql, '-f', `supabase/tests/${test}`]);
     console.log(`PASS ${test}`);
   }

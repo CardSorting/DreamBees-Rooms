@@ -12,8 +12,8 @@ reset role;
 select pg_temp.assert(not exists (
  select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
  where n.nspname='public' and (
- (p.proname not in ('enter_battle','wallet_summary','battle_catalog','request_sol_withdrawal') and has_function_privilege('authenticated',p.oid,'EXECUTE'))
- or (p.proname <> 'battle_catalog' and has_function_privilege('anon',p.oid,'EXECUTE')))
+ (p.proname not in ('enter_battle','wallet_summary','battle_catalog','request_sol_withdrawal','studio_can_read','studio_can_write','studio_art_read','studio_accept_invitation','studio_reserve_generation','studio_stage') and has_function_privilege('authenticated',p.oid,'EXECUTE'))
+ or (p.proname not in ('battle_catalog','studio_can_read','studio_can_write','studio_art_read') and has_function_privilege('anon',p.oid,'EXECUTE')))
 ), 'operator RPCs inaccessible to clients');
 set local role anon;
 do $$ begin

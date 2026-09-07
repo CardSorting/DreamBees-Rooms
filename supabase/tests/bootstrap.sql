@@ -32,3 +32,12 @@ create function test_support.wire(p_signature text) returns text language sql im
     when repeat('6',88) then 'Af548ljAraTcdjA2XKjFtaA/VqG9iZApMlIhVqC5EPZ5D0FB4P9w/jHYxlCRYtIZthqCnvDZWdMWdMWdMWdMWdMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
   end;
 $$;
+
+-- Supabase Storage contract for studio policies (disposable cluster only).
+create schema storage;
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text);
+alter table storage.objects enable row level security;
+grant usage on schema storage to anon,authenticated,service_role;
+grant select on storage.objects to anon,authenticated;
+grant all on storage.objects,storage.buckets to service_role;
