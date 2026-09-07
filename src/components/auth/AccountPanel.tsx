@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
 import styles from './account.module.css';
+import { solanaPreviewEnabled } from '@/lib/solana-release';
 import { Captcha } from './Captcha';
 import { connectSolanaWallet, installedSolanaWallets } from '@/utils/supabase/solana';
 
@@ -30,6 +31,7 @@ export function AccountPanel() {
   const captchaReady = !process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || Boolean(captchaToken);
 
   useEffect(() => {
+    if (!solanaPreviewEnabled) return;
     const discover = () => setWallets(installedSolanaWallets());
     discover();
     window.addEventListener('focus', discover);
@@ -117,6 +119,7 @@ export function AccountPanel() {
   }
 
   async function signInWithSolana(name: string) {
+    if (!solanaPreviewEnabled) return;
     if (busy.current || !captchaReady) return;
     const choice = wallets.find(wallet => wallet.name === name);
     if (!choice) return;
@@ -185,7 +188,7 @@ export function AccountPanel() {
         ) : user ? (
           <>
             <p className={styles.address}>{user.email || 'Your account is connected.'}</p>
-            {user.walletAddresses?.map(address => <p className={styles.address} key={address}>Solana: {address}</p>)}
+            {solanaPreviewEnabled && user.walletAddresses?.map(address => <p className={styles.address} key={address}>Solana: {address}</p>)}
             <button className={styles.secondary} disabled={pending} onClick={signOut}>
               {pending ? 'Signing out…' : 'Sign out on this device'}
             </button>
@@ -193,13 +196,13 @@ export function AccountPanel() {
         ) : (
           <>
           <div className={styles.form}>
-            <p>Use a Solana wallet or an email link. Wallet sign-in proves ownership and never moves funds.</p>
+            <p>Sign in with an email link.</p>
             <Captcha onToken={setCaptchaToken} reset={captchaReset} />
-            {wallets.map(wallet => <button key={wallet.name} className={styles.secondary}
+            {solanaPreviewEnabled && wallets.map(wallet => <button key={wallet.name} className={styles.secondary}
               disabled={pending || !captchaReady} onClick={() => signInWithSolana(wallet.name)}>
               {walletName === wallet.name ? 'Approve sign-in in your wallet…' : `Continue with ${wallet.name}`}
             </button>)}
-            {!wallets.length && <p>No Solana wallet detected. Open this page in your wallet’s browser, or use email below.</p>}
+            {solanaPreviewEnabled && !wallets.length && <p>No Solana wallet detected. Open this page in your wallet’s browser, or use email below.</p>}
           </div>
           <form onSubmit={sendLink} className={styles.form}>
             <p id="email-hint">We’ll email you a sign-in link. New here? The same link creates your account.</p>
@@ -222,12 +225,12 @@ export function AccountPanel() {
         )}
       </section>
       <section className={styles.section} aria-labelledby="preview-heading">
-        <h2 id="preview-heading">Explore the preview</h2>
-        <p>Your wallet page shows your account’s credit and SOL balances. The room artwork and practice battles remain previews; practice results never award account funds.</p>
+        <h2 id="preview-heading">Your workspace</h2>
+        <p>Create in shared rooms and manage your creator profile.</p>
         <div className={styles.links}>
           <Link href="/rooms/mainstream">Browse rooms</Link>
-          <Link href="/wallet">Open wallet</Link>
-          <Link href="/u/LeadDesigner">View demo portfolio</Link>
+          {solanaPreviewEnabled && <Link href="/wallet">Open wallet</Link>}
+          <Link href="/u/me">Your creator profile</Link>
         </div>
       </section>
     </main>

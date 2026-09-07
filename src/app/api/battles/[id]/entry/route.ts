@@ -1,3 +1,4 @@
+import { solanaPreviewEnabled, frozenSolanaResponse } from '@/lib/solana-release';
 import { cookies } from 'next/headers';
 import { createClient } from '@/utils/supabase/server';
 import { EntryRequestError, readEntryAsset } from '@/lib/entry-request';
@@ -16,6 +17,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (id.length !== 36 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return reply('Battle not found.', 404);
   try {
     const asset = await readEntryAsset(request);
+    if (!solanaPreviewEnabled && asset !== "CREDITS") return frozenSolanaResponse();
     const supabase = createClient(await cookies());
     await requireAccount(supabase.auth);
     const { data, error } = await supabase.rpc('enter_battle', { p_battle: id, p_asset: asset });

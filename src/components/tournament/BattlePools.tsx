@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { solanaPreviewEnabled } from '@/lib/solana-release';
 import { formatAmount, type Asset, type Battle } from '@/lib/money';
 import styles from '../auth/account.module.css';
 
@@ -34,12 +35,12 @@ export function BattlePools() {
   }
   return <section className={`${styles.account} ${styles.poolSection}`} aria-labelledby="paid-pools-heading">
     <h2 id="paid-pools-heading">Account-funded battles</h2>
-    <p>Choose your entry asset. Each pool pays its own eligible finishers; credits never convert to SOL.</p>
+    <p>{solanaPreviewEnabled ? "Choose your entry asset. Each pool pays its own eligible finishers; credits never convert to SOL." : "Enter available battles with app credits."}</p>
     {state === 'loading' && <p role="status">Loading battle pools…</p>}
     {state === 'error' && <p role="alert">Battle pools couldn’t load.</p>}
     <button className={styles.secondary} onClick={() => setAttempt(value => value + 1)} disabled={state === 'loading' || Boolean(pending)}>Refresh pools</button>
-    {state === 'ready' && !battles.length && <p>No funded battles are open. The arena below is a practice simulation and does not charge or pay your account.</p>}
-    {state === 'ready' && battles.map(battle => {
+    {state === 'ready' && !battles.length && <p>No battles are available yet. Published battles will appear here when entries open.</p>}
+    {state === 'ready' && battles.filter(battle => battle.pools.length > 0).map(battle => {
       const selected = battle.entered_asset || choice[battle.id] || battle.pools[0].asset;
       const pool = battle.pools.find(p => p.asset === selected)!;
       const open = battle.state === 'open' && Date.now() >= Date.parse(battle.opens_at) && Date.now() < Date.parse(battle.closes_at) && battle.entrants < battle.capacity;
@@ -58,6 +59,6 @@ export function BattlePools() {
       </div>;
     })}
     <p role="status" aria-live="polite">{feedback}</p>
-    <div className={styles.links}><Link href="/wallet">View balances and activity</Link><Link href="/profile">Sign in</Link></div>
+    <div className={styles.links}>{solanaPreviewEnabled && <Link href="/wallet">View balances and activity</Link>}<Link href="/profile">Sign in</Link></div>
   </section>;
 }

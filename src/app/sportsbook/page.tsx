@@ -1,5 +1,2 @@
 import { redirect } from 'next/navigation';
-
-export default function SportsbookPage() {
-  redirect('/predictions');
-}
+export default function Page() { redirect('/tournament'); }

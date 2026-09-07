@@ -1,3 +1,4 @@
+import { solanaPreviewEnabled } from '@/lib/solana-release';
 import { cookies } from 'next/headers';
 import { createClient } from '@/utils/supabase/server';
 import { verifiedSolanaAddresses } from '@/lib/solana-contract';
@@ -9,7 +10,7 @@ export async function GET() {
     const supabase = createClient(await cookies());
     const user = await requireAccount(supabase.auth);
     const walletAddresses = verifiedSolanaAddresses(user);
-    return Response.json({ user: { id: user.id, email: user.email, walletAddresses } }, { headers });
+    return Response.json({ user: { id: user.id, email: user.email, ...(solanaPreviewEnabled ? { walletAddresses } : {}) } }, { headers });
   } catch (error) {
     if (error instanceof AccountSessionError && error.status === 401) {
       return Response.json({ user: null }, { status: 401, headers });

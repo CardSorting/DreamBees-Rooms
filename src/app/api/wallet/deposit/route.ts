@@ -1,3 +1,4 @@
+import { solanaPreviewEnabled, frozenSolanaResponse } from '@/lib/solana-release';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
@@ -8,6 +9,7 @@ import { createSolanaWitnesses } from '@/lib/solana-rpc';
 import { verifyWitnessedSolanaTransfer } from '@/lib/solana-deposit';
 
 export async function POST(request: Request) {
+  if (!solanaPreviewEnabled) return frozenSolanaResponse();
   const headers = { 'Cache-Control': 'private, no-store' };
   const reply = (error: string, status: number, details?: Record<string, unknown>) =>
     NextResponse.json({ error, ...details }, { status, headers });

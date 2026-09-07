@@ -1,8 +1,10 @@
+import { solanaPreviewEnabled, frozenSolanaResponse } from '@/lib/solana-release';
 import { cookies } from 'next/headers';
 import { createClient } from '@/utils/supabase/server';
 import { AccountSessionError, requireAccount } from '@/lib/account-session';
 import { parseWalletSummary } from '@/lib/wallet-contract';
 export async function GET() {
+  if (!solanaPreviewEnabled) return frozenSolanaResponse();
   const headers = { 'Cache-Control': 'private, no-store' };
   try {
     const supabase = createClient(await cookies());

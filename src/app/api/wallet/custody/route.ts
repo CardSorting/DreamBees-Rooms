@@ -1,8 +1,10 @@
+import { solanaPreviewEnabled, frozenSolanaResponse } from '@/lib/solana-release';
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/utils/supabase/admin';
 import { solanaGenesis } from '@/lib/solana-contract';
 
 export async function GET() {
+  if (!solanaPreviewEnabled) return frozenSolanaResponse();
   const headers = { 'Cache-Control': 'public, max-age=15, stale-while-revalidate=60' };
 
   try {

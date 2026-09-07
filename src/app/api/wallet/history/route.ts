@@ -1,9 +1,11 @@
+import { solanaPreviewEnabled, frozenSolanaResponse } from '@/lib/solana-release';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
 import { AccountSessionError, requireAccount } from '@/lib/account-session';
 
 export async function GET() {
+  if (!solanaPreviewEnabled) return frozenSolanaResponse();
   const headers = { 'Cache-Control': 'private, no-store' };
   const reply = (error: string, status: number) => NextResponse.json({ error }, { status, headers });
 

@@ -1,3 +1,4 @@
+import { solanaPreviewEnabled, frozenSolanaResponse } from '@/lib/solana-release';
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/utils/supabase/admin';
 import { isSolanaAsset, type SolanaAsset } from '@/lib/solana-contract';
@@ -20,6 +21,7 @@ function isAuthorizedAdmin(request: Request): boolean {
 }
 
 export async function GET(request: Request) {
+  if (!solanaPreviewEnabled) return frozenSolanaResponse();
   const headers = { 'Cache-Control': 'private, no-store' };
   const reply = (error: string, status: number) => NextResponse.json({ error }, { status, headers });
 
@@ -66,6 +68,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!solanaPreviewEnabled) return frozenSolanaResponse();
   const headers = { 'Cache-Control': 'private, no-store' };
   const reply = (error: string, status: number) => NextResponse.json({ error }, { status, headers });
 

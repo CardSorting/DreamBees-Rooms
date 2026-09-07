@@ -1,3 +1,4 @@
+import { solanaPreviewEnabled, frozenSolanaResponse } from '@/lib/solana-release';
 import { cookies } from 'next/headers';
 import { createClient } from '@/utils/supabase/server';
 import { AccountSessionError, requireAccount } from '@/lib/account-session';
@@ -8,6 +9,7 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if (!solanaPreviewEnabled) return frozenSolanaResponse();
   const headers = { 'Cache-Control': 'private, no-store' };
   const reply = (error: string, status: number) => Response.json({ error }, { status, headers });
 
@@ -140,6 +142,7 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if (!solanaPreviewEnabled) return frozenSolanaResponse();
   const headers = { 'Cache-Control': 'private, no-store' };
   const reply = (error: string, status: number) => Response.json({ error }, { status, headers });
 

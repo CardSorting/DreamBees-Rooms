@@ -29,11 +29,9 @@ export async function GET(request: Request) {
       const cookieStore = await cookies();
       const supabase = createClient(cookieStore);
 
-      // Verify database reachability via lightweight RPC call or select
-      const { error } = await supabase.from('finance.assets').select('code').limit(1);
-
-      // Note: RLS or permission check might return an expected code, but reachability is confirmed if Supabase responds
-      const isDbReachable = !error || error.code !== 'PGRST301'; // PGRST301 is JWT missing, which still proves connection
+      // Check the actual public API contract. Any query error makes readiness fail.
+      const { data, error } = await supabase.from('studio_room_cards').select('id').eq('slug', 'mainstream').limit(1);
+      const isDbReachable = !error && data?.length === 1;
 
       return NextResponse.json(
         {

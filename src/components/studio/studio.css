@@ -1,0 +1,316 @@
+.studio-root {
+  min-height: 100vh;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-size: 16px;
+}
+.studio-root nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 5%;
+  border-bottom: 1px solid var(--border-medium);
+}
+.studio-root a {
+  color: var(--text-accent);
+  text-underline-offset: 4px;
+}
+.studio-root .studio-brand {
+  font-family: var(--font-display);
+  font-size: 24px;
+  color: var(--text-header);
+  margin-inline-end: auto;
+}
+.studio-workspace {
+  max-width: 1400px;
+  margin: auto;
+  padding: 40px 5% 100px;
+  overflow-wrap: anywhere;
+}
+.studio-workspace h1 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 44px);
+  line-height: 1.15;
+  margin-bottom: 12px;
+}
+.studio-workspace h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  margin-bottom: 16px;
+}
+.studio-workspace p {
+  margin-block: 12px;
+  max-width: 75ch;
+}
+.studio-heading,
+.studio-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.studio-workspace section,
+.studio-workspace details {
+  margin-top: 36px;
+}
+.studio-workspace summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 12px 0;
+}
+.studio-room-list,
+.studio-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.studio-room-list a {
+  padding: 10px 0;
+  margin-inline-end: 16px;
+}
+.studio-room-list a[aria-current="page"] {
+  color: var(--text-header);
+  text-decoration: underline;
+}
+.studio-workspace button {
+  font: inherit;
+  padding: 10px 16px;
+  min-height: 44px;
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-elevated);
+  color: var(--text-header);
+  cursor: pointer;
+}
+.studio-workspace button:hover:not(:disabled) {
+  background: var(--bg-card-hover);
+  border-color: var(--text-accent);
+}
+.studio-workspace button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.studio-workspace :focus-visible {
+  outline: 2px solid var(--text-accent);
+  outline-offset: 4px;
+}
+.studio-form {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+  margin-block: 24px;
+}
+.studio-form label {
+  display: grid;
+  gap: 8px;
+}
+.studio-workspace input,
+.studio-workspace textarea,
+.studio-workspace select {
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  padding: 12px;
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-sm);
+  width: 100%;
+  min-width: 0;
+  caret-color: var(--text-accent);
+}
+.studio-workspace input[type="checkbox"] {
+  width: auto;
+}
+.studio-workspace textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+.studio-composer {
+  max-width: none;
+  padding-block: 24px;
+  border-block: 1px solid var(--border-medium);
+}
+.studio-composer button {
+  justify-self: start;
+}
+.studio-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 32px;
+  margin-top: 24px;
+}
+.studio-gallery article {
+  min-width: 0;
+}
+.studio-gallery img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+.studio-error {
+  color: #fda4af;
+}
+.studio-request {
+  padding-block: 16px;
+  border-bottom: 1px solid var(--border-medium);
+}
+@media (max-width: 600px) {
+  .studio-root nav {
+    gap: 16px;
+    padding: 16px 5%;
+  }
+  .studio-root .studio-brand {
+    width: 100%;
+  }
+  .studio-workspace {
+    padding-top: 28px;
+  }
+  .studio-heading {
+    align-items: flex-start;
+  }
+  .studio-section-heading label {
+    width: 100%;
+  }
+}
+/* The legacy shell scrolls inside a viewport-height body. Studio uses document scrolling. */
+body:has(.studio-root) {
+  height: auto;
+  min-height: 100%;
+  overflow-x: clip;
+}
+.studio-workspace textarea::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+/* Persistent navigation and focused room workspaces. */
+.studio-root {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+.studio-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  padding: 32px 20px;
+  border-right: 1px solid var(--border-medium);
+}
+.studio-sidebar .studio-brand {
+  display: block;
+  text-decoration: none;
+  padding: 0 12px 32px;
+}
+.studio-brand span {
+  display: block;
+  font: 12px var(--font-sans);
+  color: var(--text-secondary);
+  margin-top: 8px;
+}
+.studio-sidebar nav {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+}
+.studio-sidebar nav a {
+  padding: 12px;
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  color: var(--text-secondary);
+}
+.studio-sidebar nav a[aria-current],
+.studio-sidebar nav a:hover {
+  background: var(--bg-surface-elevated);
+  color: var(--text-header);
+}
+.studio-content {
+  min-width: 0;
+}
+.studio-skip {
+  position: fixed;
+  left: 12px;
+  top: -100px;
+  z-index: 100;
+  padding: 12px;
+  background: var(--bg-surface-elevated);
+}
+.studio-skip:focus {
+  top: 12px;
+}
+.studio-root :focus-visible {
+  outline: 2px solid var(--text-accent);
+  outline-offset: 4px;
+}
+.studio-workspace .studio-tabs {
+  padding: 0;
+  gap: 28px;
+  margin-top: 28px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border-medium);
+}
+.studio-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  text-decoration: none;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+}
+.studio-tabs a[aria-current] {
+  color: var(--text-header);
+  border-bottom-color: var(--text-accent);
+}
+.studio-destination {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.studio-composer {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+}
+.studio-composer p {
+  margin: 0;
+}
+.studio-workspace [hidden] {
+  display: none !important;
+}
+@media (max-width: 800px) {
+  .studio-root {
+    display: block;
+  }
+  .studio-sidebar {
+    position: static;
+    height: auto;
+    padding: 16px 5%;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-medium);
+  }
+  .studio-sidebar .studio-brand {
+    padding: 0 0 16px;
+    font-size: 22px;
+  }
+  .studio-brand span {
+    display: none;
+  }
+  .studio-sidebar nav {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 4px;
+    padding: 0;
+  }
+  .studio-sidebar nav a {
+    flex-shrink: 0;
+    padding: 10px 12px;
+  }
+  .studio-workspace .studio-tabs {
+    padding: 0;
+  }
+}
