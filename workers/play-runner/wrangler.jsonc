@@ -1,0 +1,15 @@
+{
+ "$schema":"../../node_modules/wrangler/config-schema.json",
+ "name":"dreambees-play-runner",
+ "account_id":"33f8b2564698c222880cbad3e42decad",
+ "main":"index.mjs",
+ "compatibility_date":"2026-09-07",
+ "compatibility_flags":["nodejs_compat"],
+ "workers_dev":true,
+ "preview_urls":false,
+ "services":[{"binding":"APP","service":"dreambees-rooms"}],
+ "durable_objects":{"bindings":[{"name":"RUNNERS","class_name":"PlayRunner"}]},
+ "migrations":[{"tag":"v1","new_sqlite_classes":["PlayRunner"]}],
+ "triggers":{"crons":["* * * * *"]},
+ "observability":{"enabled":true}
+}

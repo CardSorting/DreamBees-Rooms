@@ -57,7 +57,7 @@ update finance.solana_custody set withdrawals_enabled=true;
 set local role authenticated;
 select public.request_sol_withdrawal('40000000-0000-4000-8000-000000000001','SOL_DEVNET',repeat('3',44),100);
 reset role;
-select pg_temp.assert((select balance=900 from finance.accounts where owner_id='00000000-0000-4000-8000-000000000001'),'withdrawal works with entry and deposit switches off');
+select pg_temp.assert((select balance=900 from finance.accounts where owner_id='00000000-0000-4000-8000-000000000001' and asset='SOL_DEVNET'),'withdrawal works with entry and deposit switches off');
 update finance.solana_custody set withdrawals_enabled=false;
 set local role authenticated;
 select public.request_sol_withdrawal('40000000-0000-4000-8000-000000000001','SOL_DEVNET',repeat('3',44),100);

@@ -100,7 +100,7 @@ select pg_sleep(0.1); commit;`);
 const deposits=await Promise.all([deposit(),deposit()]);
 assert.ok(deposits.every(result=>result.code===0),JSON.stringify(deposits));
 assert.equal(await checked(`select count(*) from finance.solana_deposits;
-select balance from finance.accounts where owner_id='${walletUser}';`),'1\n1000');
+select balance from finance.accounts where owner_id='${walletUser}' and asset='SOL_DEVNET';`),'1\n1000');
 const request=(id,amount)=>`set local role authenticated; select set_config('request.jwt.claim.sub','${walletUser}',true);
 select public.request_sol_withdrawal('${id}','SOL_DEVNET','${sender}',${amount}); reset role;`;
 const withdrawalIds=[randomUUID(),randomUUID()];
@@ -110,7 +110,7 @@ assert.match(withdrawals.find(result=>result.code!==0).error,/insufficient_funds
 const withdrawalId=withdrawalIds[withdrawals.findIndex(result=>result.code===0)];
 const withdrawalRetries=await Promise.all([sql(`begin; ${request(withdrawalId,700)} commit;`),sql(`begin; ${request(withdrawalId,700)} commit;`)]);
 assert.ok(withdrawalRetries.every(result=>result.code===0));
-assert.equal(await checked(`select count(*) from finance.withdrawals; select balance from finance.accounts where owner_id='${walletUser}';`),'1\n300');
+assert.equal(await checked(`select count(*) from finance.withdrawals; select balance from finance.accounts where owner_id='${walletUser}' and asset='SOL_DEVNET';`),'1\n300');
 console.log('PASS concurrent deposit replay, withdrawal overspend and withdrawal retries');
 
 // Prove the control and identity locks with observed database waiters, rather
@@ -146,7 +146,7 @@ const unlink=`delete from auth.identities where user_id='${walletUser}' and prov
 await orderedCustodyRace(unlink,request(randomUUID(),1),/unverified_wallet/);
 await checked(`insert into auth.identities(user_id,provider,provider_id) values('${walletUser}','web3','web3:solana:${sender}');`);
 await orderedCustodyRace(request(randomUUID(),1),unlink);
-assert.equal(await checked(`select count(*) from finance.withdrawals; select balance from finance.accounts where owner_id='${walletUser}';`),'3\n298');
+assert.equal(await checked(`select count(*) from finance.withdrawals; select balance from finance.accounts where owner_id='${walletUser}' and asset='SOL_DEVNET';`),'3\n298');
 assert.equal(await checked(`select public.ledger_reconciliation()->>'account_mismatches'; select public.ledger_reconciliation()->>'unbalanced_assets';`),'0\n0');
 console.log('PASS withdrawal/pause and withdrawal/identity-unlink races in both lock orders; balances reconcile');
 
@@ -216,3 +216,35 @@ assert.notEqual(stale.code,0); assert.match(stale.error,/withdrawal_lease_lost/)
 await checked(`set role service_role; select public.confirm_leased_sol_withdrawal('${reclaimed.id}','${reclaimed.lease_token}','${'6'.repeat(88)}');`);
 assert.equal(await checked(`select public.ledger_reconciliation()->>'receipt_mismatches'; select public.ledger_reconciliation()->>'account_mismatches';`),'0\n0');
 console.log('PASS concurrent distinct claims, signing/pause in both orders, expiry during confirmation, and fenced recovery with unchanged bytes');
+
+// Play admission: simultaneous different keys still produce exactly one paid visit.
+const playUser=randomUUID();
+await checked(`insert into auth.users(id) values('${playUser}');select public.grant_credits('${playUser}',100,'${randomUUID()}');select public.play_configure(40,25,true);select public.play_worker_heartbeat(true);`);
+const getPlayQuote=await checked(`begin;set local role authenticated;select set_config('request.jwt.claim.sub','${playUser}',true);select public.play_snapshot('hive')->'quote'->>'id';commit;`);
+const quote=getPlayQuote.split('\n').find(s=>/^[0-9a-f-]{36}$/.test(s)&&s!==playUser);
+assert.ok(quote);
+const enterHive=request=>sql(`begin;set local role authenticated;select set_config('request.jwt.claim.sub','${playUser}',true);select public.play_command('hive','${JSON.stringify({id:request,expectedVersion:0,type:'enter',quoteId:quote})}'::jsonb)->>'status';select pg_sleep(0.05);commit;`);
+const playRace=await Promise.all([enterHive(randomUUID()),enterHive(randomUUID())]);
+assert.ok(playRace.every(r=>r.code===0),playRace.map(r=>r.error).join('\n'));
+assert.equal(playRace.filter(r=>r.output.includes('accepted')).length,1);
+assert.equal(await checked(`select count(*) from play.hive_sessions where account_id='${playUser}';select play.credits('${playUser}');`),'1\n60');
+// Receipt tombstone and a late POST serialize; either one accepted entry or a definitive no-op.
+const receiptUser=randomUUID(),requestId=randomUUID();
+await checked(`insert into auth.users(id) values('${receiptUser}');select public.grant_credits('${receiptUser}',100,'${randomUUID()}');`);
+const receiptQuote=(await checked(`begin;set local role authenticated;select set_config('request.jwt.claim.sub','${receiptUser}',true);select public.play_snapshot('hive')->'quote'->>'id';commit;`)).split('\n').find(s=>/^[0-9a-f-]{36}$/.test(s)&&s!==receiptUser);
+const receiptRace=await Promise.all([
+ sql(`begin;set local role authenticated;select set_config('request.jwt.claim.sub','${receiptUser}',true);select public.play_receipt('hive','${requestId}')->>'status';commit;`),
+ sql(`begin;set local role authenticated;select set_config('request.jwt.claim.sub','${receiptUser}',true);select public.play_command('hive','${JSON.stringify({id:requestId,expectedVersion:0,type:'enter',quoteId:receiptQuote})}'::jsonb)->>'status';commit;`)
+]);
+assert.ok(receiptRace.every(r=>r.code===0));
+assert.equal(await checked(`select count(*)<=1 from play.hive_sessions where account_id='${receiptUser}';select play.credits('${receiptUser}') in (60,100);`),'t\nt');
+console.log('PASS concurrent Hive admission, exactly-one debit and receipt/late-command fencing');
+
+const dripUser=randomUUID();
+await checked(`insert into auth.users(id,email_confirmed_at) values('${dripUser}',now());
+select finance.post('drip-race-spend',finance.account('CREDITS','user','${dripUser}','${dripUser}'),finance.account('CREDITS','clearing','test'),40,'test');
+update finance.credit_drips set next_at=now()-interval '1 day' where user_id='${dripUser}';`);
+const drips=await Promise.all(Array.from({length:6},()=>sql(`begin;set local role authenticated;select set_config('request.jwt.claim.sub','${dripUser}',true);select public.account_credits();commit;`)));
+assert.ok(drips.every(r=>r.code===0),JSON.stringify(drips));
+assert.equal(await checked(`select play.credits('${dripUser}');select count(*) from finance.transfers where operation_key like 'credit-drip:${dripUser}:%';`),'80\n1');
+console.log('PASS concurrent daily drip grants exactly once');

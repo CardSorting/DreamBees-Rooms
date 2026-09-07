@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseSnapshot } from '../src/components/play/contracts.ts';
 import { parseWalletSummary } from '../src/lib/wallet-contract.ts';
 
 // Never accept a database URL or an existing cluster. Disable TCP entirely.
@@ -127,8 +128,9 @@ try {
   }
   run(bin('psql'), [...psql, '-f', 'supabase/verification/finance-postflight.sql']);
   console.log('PASS operator postflight in a PostgreSQL read-only transaction');
-  for (const test of ['ledger.sql', 'authorization.sql', 'invalid-intents.sql', 'custody-contracts.sql', 'pool-contracts.sql', 'admission-deadline.sql', 'receipt-integrity.sql', 'withdrawal-leases.sql', 'signed-wire.sql', 'battle-allocations.sql', 'treasury-snapshot.sql', 'judge-contract.sql', 'studio.sql']) {
-    run(bin('psql'), [...psql, '-f', `supabase/tests/${test}`]);
+  for (const test of ['ledger.sql', 'authorization.sql', 'invalid-intents.sql', 'custody-contracts.sql', 'pool-contracts.sql', 'admission-deadline.sql', 'receipt-integrity.sql', 'withdrawal-leases.sql', 'signed-wire.sql', 'battle-allocations.sql', 'treasury-snapshot.sql', 'judge-contract.sql', 'studio.sql', 'play.sql', 'credit-drip.sql']) {
+    const testOutput=run(bin('psql'), [...psql, '-f', `supabase/tests/${test}`]);
+    for(const line of testOutput.split('\n').filter(s=>s.startsWith('PLAY_SNAPSHOT:'))){const value=JSON.parse(line.slice(14));parseSnapshot(value,value.kind)}
     console.log(`PASS ${test}`);
   }
   const walletFixture = readFileSync(join(root, 'supabase/tests/ledger.sql'), 'utf8').replace('\nbegin;\n', '\n').replace(/rollback;\s*$/, '');

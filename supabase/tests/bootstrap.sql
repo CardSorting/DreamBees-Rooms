@@ -5,7 +5,7 @@ create role authenticated nologin;
 create role service_role nologin bypassrls;
 grant usage on schema public to anon, authenticated, service_role;
 create schema auth;
-create table auth.users (id uuid primary key);
+create table auth.users (id uuid primary key, email_confirmed_at timestamptz, phone_confirmed_at timestamptz, is_anonymous boolean default false);
 create table auth.identities (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id),

@@ -85,7 +85,7 @@ select pg_temp.assert(not exists(select asset from finance.accounts group by ass
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
 select public.request_sol_withdrawal('40000000-0000-4000-8000-000000000001','SOL_DEVNET',repeat('3',44),100000000);
 select public.request_sol_withdrawal('40000000-0000-4000-8000-000000000001','SOL_DEVNET',repeat('3',44),100000000);
-select pg_temp.assert((select balance=900000000 from finance.accounts where owner_id='00000000-0000-4000-8000-000000000003'),'withdrawal reserves exactly once');
+select pg_temp.assert((select balance=900000000 from finance.accounts where owner_id='00000000-0000-4000-8000-000000000003' and asset='SOL_DEVNET'),'withdrawal reserves exactly once');
 select public.save_signed_withdrawal('40000000-0000-4000-8000-000000000001',repeat('5',88),test_support.wire(repeat('5',88)),5678);
 do $$ begin
   begin perform public.cancel_unsigned_withdrawal('40000000-0000-4000-8000-000000000001'); raise exception 'unsafe signed refund';

@@ -1,3 +1,3 @@
-import { BattlePools } from '@/components/tournament/BattlePools';
-export const metadata = { title: 'Battle royale', description: 'Browse available battles and account-funded entry pools.' };
-export default function Page() { return <main className="studio-workspace"><h1>Battle royale</h1><BattlePools /></main>; }
+import { BattleRoyale } from '@/components/play/BattleRoyale';
+export const metadata={title:'Battle Royale',description:'One image from your world. A whole room watching.'};
+export default function Page(){return <BattleRoyale/>}

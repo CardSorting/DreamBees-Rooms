@@ -1,70 +1,14 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { solanaPreviewEnabled } from "@/lib/solana-release";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { createClient } from "@/utils/supabase/client";
 import "./studio.css";
+import "./living-room.css";
 import { AudioStage } from "./AudioStage";
-type Row = { id: string; [key: string]: any };
-async function api(
-  resource: string,
-  method = "GET",
-  values?: unknown,
-): Promise<any> {
-  const response = await fetch(`/api/studio/${resource}`, {
-    method,
-    cache: "no-store",
-    headers: values ? { "Content-Type": "application/json" } : undefined,
-    body: values ? JSON.stringify(values) : undefined,
-    signal: AbortSignal.timeout(resource === "generate" ? 300000 : 20000),
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "Request failed");
-  return result.data;
-}
-export function StudioNavigation({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const links = [
-    ["/rooms/mainstream", "Rooms"],
-    ["/watchlist", "Saved"],
-    ["/u/me", "My studio"],
-    ["/tournament", "Battle royale"],
-    ...(solanaPreviewEnabled ? [["/wallet", "Wallet"]] : []),
-    ["/profile", "Account"],
-  ];
-  return (
-    <div className="studio-root">
-      <a className="studio-skip" href="#workspace-content">
-        Skip to content
-      </a>
-      <aside className="studio-sidebar">
-        <Link className="studio-brand" href="/rooms/mainstream">
-          DreamBees<span>Shared creative spaces</span>
-        </Link>
-        <nav aria-label="Main navigation">
-          {links.map(([href, label]) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={
-                pathname === href ||
-                (href === "/rooms/mainstream" && pathname.startsWith("/rooms/"))
-                  ? "page"
-                  : undefined
-              }
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-      </aside>
-      <div id="workspace-content" className="studio-content" tabIndex={-1}>
-        {children}
-      </div>
-    </div>
-  );
-}
+import { studioApi as api, safeReturn, type Row } from './client';
+import { usePlayer } from './PlayerContext';
+import { ArtworkImage, CreatorIdentity, EmptyArtwork, GameIcon, GenerationPanel, ParticipationGate } from './PlayUI';
+import { useDraft } from './useDraft';
 
 export function StudioWorkspace({
   slug,
@@ -78,61 +22,84 @@ export function StudioWorkspace({
   saved?: boolean;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
+  const player = usePlayer();
+  const user = player.user?.id || null;
+  const requests = player.jobs;
+  const draft = useDraft(slug, user, player.status === 'ready');
+  const prompt = draft.prompt, parent = draft.parent;
+  const setPrompt = (prompt: string) => draft.update({ prompt });
+  const setParent = (parent: string | null) => draft.update({ parent });
+  const actionLock = useRef(false);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [reviewedAttempt, setReviewedAttempt] = useState(false);
+  const returnTo = safeReturn(searchParams.get('returnTo'));
+  const currentUrl = pathname + (searchParams.size ? `?${searchParams}` : '');
+  const updateQuery = (values: Record<string, string | null>, replace = false) => {
+    const params = new URLSearchParams(searchParams);
+    Object.entries(values).forEach(([key, value]) => value ? params.set(key, value) : params.delete(key));
+    router[replace ? 'replace' : 'push'](`${pathname}${params.size ? `?${params}` : ''}`, { scroll: false });
+  };
+  const sectionHref = (conversation: boolean) => {
+    const params = new URLSearchParams(searchParams);
+    if (conversation) params.set('section', 'conversation'); else params.delete('section');
+    return `${pathname}${params.size ? `?${params}` : ''}`;
+  };
   const loadRevision = useRef(0);
   const section =
     searchParams.get("section") === "conversation" ? "conversation" : "gallery";
-  const [user, setUser] = useState<string | null>(null),
-    [rooms, setRooms] = useState<Row[]>([]),
+  const [rooms, setRooms] = useState<Row[]>([]),
     [arts, setArts] = useState<Row[]>([]),
     [profiles, setProfiles] = useState<Row[]>([]);
+  const [dataUser, setDataUser] = useState<string | null | undefined>(undefined);
   const [messages, setMessages] = useState<Row[]>([]),
     [comments, setComments] = useState<Row[]>([]),
     [roomBookmarks, setRoomBookmarks] = useState<Row[]>([]),
     [members, setMembers] = useState<Row[]>([]),
-    [requests, setRequests] = useState<Row[]>([]),
     [follows, setFollows] = useState<Row[]>([]),
     [invites, setInvites] = useState<Row[]>([]);
   const [error, setError] = useState(""),
+    [actionError, setActionError] = useState(''),
+    [artError, setArtError] = useState(''),
+    [conversationError, setConversationError] = useState(''),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
-    [prompt, setPrompt] = useState(""),
-    [parent, setParent] = useState<string | null>(null),
-    [offset, setOffset] = useState(0),
     [search, setSearch] = useState(searchParams.get("q") || "");
-  const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
+  const searchQuery = searchParams.get('q') || '';
+  const offsetValue = Number(searchParams.get('offset'));
+  const offset = Number.isSafeInteger(offsetValue) && offsetValue >= 0 && offsetValue <= 100000 ? offsetValue : 0;
+  const setOffset = (value: number) => updateQuery({ offset: value ? String(value) : null });
+  useEffect(() => { setSearch(searchQuery); }, [searchQuery]);
   useEffect(() => {
+    if (search === searchQuery) return;
     const timer = setTimeout(() => {
-      setSearchQuery(search);
-      setOffset(0);
+      updateQuery({ q: search || null, offset: null }, true);
     }, 300);
     return () => clearTimeout(timer);
-  }, [search]);
-  const [presets, setPresets] = useState<Row[]>([]),
-    [feed, setFeed] = useState("room");
-  const [generationKey, setGenerationKey] = useState<string | null>(null);
-  const room = rooms.find((r) => r.slug === slug),
+  }, [search, searchQuery]);
+  const [presets, setPresets] = useState<Row[]>([]);
+  const feed = searchParams.get('feed') === 'published' ? 'published' : 'room';
+  const loadScope = `${slug || ''}|${artId || ''}|${handle || ''}|${saved}|${user}|${offset}|${feed}|${searchQuery}`;
+  const currentScope = useRef(loadScope); currentScope.current = loadScope;
+  const setFeed = (value: string) => updateQuery({ feed: value === 'published' ? value : null, offset: null });
+  const room = dataUser === user ? rooms.find((r) => r.slug === slug) : undefined,
     profile =
       handle === "me"
         ? profiles.find((p) => p.id === user)
         : profiles.find(
             (p) => p.handle.toLowerCase() === handle?.toLowerCase(),
           );
-  const me = profiles.find((p) => p.id === user),
+  const me = player.creator,
     name = (id: string) =>
       profiles.find((p) => p.id === id)?.display_name || "Creator";
   const load = useCallback(async () => {
+    if (currentScope.current !== loadScope) return;
     const revision = ++loadRevision.current;
+    let artworkFailure = '', messageFailure = '';
     try {
-      const authResponse = await fetch("/api/auth/me", {
-        cache: "no-store",
-        signal: AbortSignal.timeout(20000),
-      });
-      if (!authResponse.ok && authResponse.status !== 401)
-        throw new Error("Account service unavailable. Try again.");
-      const authData = await authResponse.json();
-      const uid = authData.user?.id || null;
+      const uid = user;
       if (revision !== loadRevision.current) return;
       const [rs, ps] = await Promise.all([api("rooms"), api("profiles")]);
       if (slug && !rs.some((r: Row) => r.slug === slug))
@@ -171,15 +138,14 @@ export function StudioWorkspace({
         mb,
         presetsData,
         commentsData,
-        generations,
         invitations,
         ownMembership,
       ] = await Promise.all([
-        saved && !uid
+        (saved && !uid) || (slug && !current)
           ? []
           : api(
               `artworks?${saved ? "saved=1" : feed === "published" ? "" : query}&offset=${offset}&q=${encodeURIComponent(searchQuery)}${feed === "published" ? "&published=1" : ""}`,
-            ),
+            ).catch(e => { artworkFailure = e.message; return []; }),
         uid
           ? api(
               `room_bookmarks?user_id=${uid}${current ? `&room_id=${current.id}` : ""}`,
@@ -188,20 +154,25 @@ export function StudioWorkspace({
         uid && target
           ? api(`follows?user_id=${uid}&followed_id=${target.id}`)
           : [],
-        current ? api(`messages?room_id=${current.id}`) : [],
+        current ? api(`messages?room_id=${current.id}`).catch(e => { messageFailure = e.message; return []; }) : [],
         current ? api(`members?room_id=${current.id}`) : [],
         current ? api(`presets?room_id=${current.id}`) : [],
         artId ? api(`comments?artwork_id=${encodeURIComponent(artId)}`) : [],
-        uid ? api(`generations?user_id=${uid}`) : [],
         uid ? api(`invitations?invited_user_id=${uid}`) : [],
         uid && current
           ? api(`members?room_id=${current.id}&user_id=${uid}`)
           : [],
       ]);
+      if (artId && as[0] && !rs.some((r: Row) => r.id === as[0].room_id)) rs.push(...await api(`rooms?id=${as[0].room_id}`));
+      if (saved) {
+        const missing = rbs.filter((b: Row) => !rs.some((r: Row) => r.id === b.room_id));
+        const resolved = await Promise.all(missing.map((b: Row) => api(`rooms?id=${b.room_id}`)));
+        rs.push(...resolved.flat());
+      }
       // Commit only a complete response for the current route and identity.
-      if (revision !== loadRevision.current) return;
-      setUser(uid);
+      if (revision !== loadRevision.current || currentScope.current !== loadScope) return;
       setRooms(rs);
+      setDataUser(uid);
       setProfiles(ps);
       setArts(as);
       setRoomBookmarks(rbs);
@@ -216,88 +187,63 @@ export function StudioWorkspace({
       ]);
       setPresets(presetsData);
       setComments(commentsData.reverse());
-      setRequests(generations);
       setInvites(invitations);
+      setArtError(artworkFailure); setConversationError(messageFailure);
       setError("");
     } catch (e) {
-      if (revision === loadRevision.current)
+      if (revision === loadRevision.current && currentScope.current === loadScope)
         setError(e instanceof Error ? e.message : "Unable to load studio.");
     } finally {
-      if (revision === loadRevision.current) setLoading(false);
+      if (revision === loadRevision.current && currentScope.current === loadScope) setLoading(false);
     }
-  }, [slug, artId, handle, saved, offset, feed, searchQuery]);
-  useEffect(() => {
-    setPrompt("");
-    setParent(null);
-    setGenerationKey(null);
-  }, [slug]);
+  }, [slug, artId, handle, saved, offset, feed, searchQuery, user, loadScope]);
   useEffect(() => {
     const remix = searchParams.get("remix");
-    if (!slug || !remix) return;
+    if (!slug || !remix || player.status !== 'ready') return;
+    if (draft.parent === remix) return;
     let active = true;
     void api(`artworks?id=${encodeURIComponent(remix)}`)
       .then((rows) => {
         if (active && rows[0]) {
-          setPrompt(rows[0].prompt);
-          setParent(rows[0].id);
+          draft.update({ prompt: rows[0].prompt, parent: rows[0].id });
         }
       })
       .catch((e) => setError(e.message));
     return () => {
       active = false;
     };
-  }, [slug, searchParams]);
+  }, [slug, searchParams.get('remix'), player.status]);
   useEffect(() => {
     void load();
     const timer = setInterval(() => {
-      if (!document.hidden) void load();
+      if (!document.hidden && !actionLock.current) void load();
     }, 10000);
     return () => {
       clearInterval(timer);
       loadRevision.current++;
     };
   }, [load]);
+  useEffect(() => { void load(); }, [player.revision, load]);
   useEffect(() => {
-    const {
-      data: { subscription },
-    } = createClient().auth.onAuthStateChange((event) => {
-      if (
-        event === "SIGNED_OUT" ||
-        event === "SIGNED_IN" ||
-        event === "USER_UPDATED"
-      ) {
-        loadRevision.current++;
-        setUser(null);
-        setProfiles([]);
-        setMembers([]);
-        setPresets([]);
-        setFollows([]);
-        setRoomBookmarks([]);
-        setPrompt("");
-        setParent(null);
-        setGenerationKey(null);
-        setArts([]);
-        setRooms([]);
-        setRequests([]);
-        setMessages([]);
-        setComments([]);
-        setInvites([]);
-        setLoading(true);
-        setTimeout(() => void load(), 0);
-      }
-    });
-    return () => subscription.unsubscribe();
-  }, [load]);
+    setArts([]); setRooms([]); setProfiles([]); setMembers([]); setRoomBookmarks([]);
+    setMessages([]); setComments([]); setInvites([]); setLoading(true);
+    setActionError(''); setNotice('');
+  }, [user]);
   async function action(task: () => Promise<unknown>, message = "Saved") {
+    if (actionLock.current) return;
+    const scope = currentScope.current;
+    actionLock.current = true;
     setBusy(true);
-    setError("");
+    setActionError("");
     try {
       await task();
+      if (currentScope.current !== scope) return;
       setNotice(message);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Action failed");
+      if (currentScope.current === scope) setActionError(e instanceof Error ? e.message : "Action failed");
     } finally {
+      actionLock.current = false;
       setBusy(false);
     }
   }
@@ -309,7 +255,7 @@ export function StudioWorkspace({
   ) {
     void action(
       () => api(resource, selected ? "DELETE" : "POST", { [key]: id }),
-      selected ? "Removed" : "Saved",
+      resource === 'members' ? selected ? 'You left the room.' : 'You joined the room. You can now create and participate.' : selected ? "Removed" : "Saved",
     );
   }
   const isMember =
@@ -317,70 +263,72 @@ export function StudioWorkspace({
     !!room &&
     ((!!user && room.owner_id === user) ||
       members.some((m) => m.user_id === user));
-  const visible = arts.filter((a) =>
-    a.prompt.toLowerCase().includes(search.toLowerCase()),
-  );
+  const visible = arts;
+  const roomJobs = requests.filter(g => !room || g.room_id === room.id);
+  const latestJob = roomJobs[0];
+  const hasRunningJob = requests.some(g => g.status === 'running' && Date.now() - Date.parse(g.created_at) < 600000);
   const title =
     room?.title ||
     (saved
       ? "Saved artwork and rooms"
       : handle
-        ? profile?.display_name || "Creator studio"
+        ? handle === 'me' ? 'My studio' : profile?.display_name || "Creator studio"
         : artId
           ? "Artwork"
           : "Rooms");
   return (
-    <main className="studio-workspace">
+    <main className={`studio-workspace${room ? ' room-workspace' : ''}`}>
       <header className="studio-heading">
-        <div>
-          <h1>{title}</h1>
+        <div className="destination-heading">
+          <span className="destination-mark"><GameIcon name={slug ? 'rooms' : saved ? 'saved' : artId ? 'image' : 'studio'} size={28}/></span><div>
+          <h1>{room?.slug === 'mainstream' ? <>{title.split(' ').slice(0,-1).join(' ')} <em>{title.split(' ').at(-1)}</em></> : title}</h1>
           <p>
             {room?.description ||
               (saved
                 ? "Your bookmarks, synced to your account."
                 : profile?.bio ||
                   "Create together. Keep every idea connected.")}
-          </p>
+          </p></div>
         </div>
-        <button onClick={() => void load()} disabled={busy}>
-          Refresh
-        </button>
+        <div className="heading-actions">{room && <Link className="play-button create-in-room" href={`${sectionHref(false)}#studio-prompt`}>Create in this room <GameIcon name="arrow"/></Link>}<button className="quiet-button" onClick={() => { void load(); void player.refresh(); }} disabled={busy}>
+          <GameIcon name="refresh" size={16}/> Refresh
+        </button></div>
       </header>
       {error && (
         <p className="studio-error" role="alert">
           {error} <button onClick={() => void load()}>Try again</button>
         </p>
       )}
-      {notice && <p role="status">{notice}</p>}
-      {loading ? (
+      {notice && <p className="studio-notice" role="status"><GameIcon name="check"/>{notice}</p>}
+      {actionError && <div className="studio-error" role="alert"><p>{actionError}</p><p>Your changes were not confirmed. Your draft has been kept.</p><button onClick={() => { setActionError(''); void load(); }}>Refresh state</button></div>}
+      <div className={room ? 'room-layout' : ''}><div className="room-flow">
+      {loading || (dataUser !== user && !error) ? (
         <p role="status">Loading studio…</p>
-      ) : (
+      ) : error && !rooms.length ? null : (
         <>
-          {!user && (
-            <p>
-              <Link href="/profile">Sign in</Link> to create, join rooms, or
-              save artwork.
-            </p>
-          )}
-          {user && !me && (
-            <p>
-              Set up your <Link href="/u/me">creator profile</Link> before
-              creating or joining rooms.
-            </p>
-          )}
-          {handle === "me" && user && (
+          {!(handle === 'me' && user && !me && !player.creatorError) && <ParticipationGate room={room} member={isMember} returnTo={currentUrl}/>}
+          {handle === 'me' && me && <div className="studio-home-identity"><CreatorIdentity creator={me}/><div className="studio-actions"><Link className="play-button" href={returnTo}>Create in a room <GameIcon name="arrow"/></Link><Link href="/dream-hive/collection">My HoneyCombs</Link><button onClick={() => setEditingProfile(v => !v)}>{editingProfile ? 'Close profile editor' : 'Edit creator profile'}</button></div></div>}
+          {handle === 'me' && player.attempt && !requests.some(g => g.id === player.attempt?.id) && <div className="generation-panel" role="status"><GameIcon name="image"/><div><strong>{player.submitting ? 'Submitting request' : 'Request not confirmed'}</strong><p>{player.attempt.prompt}</p><p>{player.generationError || 'The image service has not confirmed a result. Your request ID is saved; no new request is started when you return.'}</p><small>Request {player.attempt.id}</small><p><Link href={`/rooms/${rooms.find(r => r.id === player.attempt?.room_id)?.slug || 'mainstream'}`}>Review in the originating room</Link></p></div></div>}
+          {handle === 'me' && user && searchParams.has('returnTo') && <p className="return-link"><Link href={returnTo}>Return to {returnTo.startsWith('/rooms/') ? 'your room' : 'your activity'} <GameIcon name="arrow" size={16}/></Link> Your room draft stays on this device.</p>}
+          {handle === "me" && user && !player.creatorError && (!me || editingProfile) && (
             <form
-              className="studio-form"
+              className="studio-form creator-setup"
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
                 void action(
-                  () => api("profiles", "POST", Object.fromEntries(f)),
+                  async () => {
+                    await api("profiles", "POST", Object.fromEntries(f));
+                    await player.refresh();
+                    setEditingProfile(false);
+                    if (!me) router.push(returnTo);
+                  },
                   "Profile saved",
                 );
               }}
             >
-              <h2>Your profile</h2>
+              <h2>{me ? 'Edit your creator profile' : 'Make a name for yourself'}</h2>
+              {!me && <p>Set up your creator profile before creating or joining rooms. This is the name people see alongside your images and messages.</p>}
               <label>
                 Handle
                 <input
@@ -390,6 +338,7 @@ export function StudioWorkspace({
                   maxLength={32}
                   defaultValue={me?.handle || ""}
                 />
+                <small>3–32 letters, numbers or underscores. This becomes your studio link.</small>
               </label>
               <label>
                 Display name
@@ -400,18 +349,18 @@ export function StudioWorkspace({
                   defaultValue={me?.display_name || ""}
                 />
               </label>
-              <label>
-                Bio
+              {me && <label>
+                Bio (optional)
                 <textarea
                   name="bio"
                   maxLength={2000}
                   defaultValue={me?.bio || ""}
                 />
-              </label>
-              <button disabled={busy}>Save profile</button>
+              </label>}
+              <button className="primary-button" disabled={busy}>{busy ? 'Saving profile…' : me ? 'Save profile' : 'Save profile and continue'}</button>
             </form>
           )}
-          {profile && (
+          {profile && (handle !== 'me' || profile.followers > 0 || profile.following > 0) && (
             <p>
               @{profile.handle} · {profile.followers} followers ·{" "}
               {profile.following} following{" "}
@@ -473,7 +422,7 @@ export function StudioWorkspace({
               ))}
             </section>
           )}
-          {!artId && !handle && (
+          {!artId && !handle && !saved && rooms.length > 1 && (
             <section className="studio-room-list" aria-label="Rooms">
               {rooms
                 .filter(
@@ -493,82 +442,45 @@ export function StudioWorkspace({
                 ))}
             </section>
           )}
+          {saved && user && <p className="collection-crosslink">Your Hive visits live in <Link href="/dream-hive/collection">My HoneyCombs <GameIcon name="arrow" size={16}/></Link>.</p>}{saved && user && <section className="saved-rooms"><h2>Saved rooms</h2>{!roomBookmarks.length && <p>No saved rooms yet. Save a room to keep a shortcut here.</p>}{roomBookmarks.map(bookmark => {
+            const savedRoom = rooms.find(r => r.id === bookmark.room_id);
+            return <div className="saved-room-row" key={bookmark.room_id}><GameIcon name="rooms"/><div>{savedRoom ? <><Link href={`/rooms/${savedRoom.slug}`}>{savedRoom.title}</Link><small>{savedRoom.visibility === 'private' ? 'Private room' : 'Public room'}{savedRoom.archived ? ' · Archived' : ''}</small></> : <><strong>Room unavailable</strong><small>This saved room was removed or is no longer accessible.</small></>}</div><button disabled={busy} onClick={() => toggle('room_bookmarks', 'room_id', bookmark.room_id, true)}>Unsave room</button></div>;
+          })}</section>}
           {slug && !room && (
             <p>This room does not exist or you do not have access.</p>
           )}
-          {slug && me && (
-            <details>
-              <summary>Create a room</summary>
-              <form
-                className="studio-form"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const f = Object.fromEntries(new FormData(e.currentTarget));
-                  void action(async () => {
-                    const r = await api("rooms", "POST", f);
-                    router.push(`/rooms/${r.slug}`);
-                  }, "Room created");
-                }}
-              >
-                <label>
-                  Title
-                  <input name="title" maxLength={120} required />
-                </label>
-                <label>
-                  URL slug
-                  <input
-                    name="slug"
-                    pattern="[a-z0-9][a-z0-9-]{2,79}"
-                    required
-                  />
-                </label>
-                <label>
-                  Description
-                  <textarea name="description" maxLength={4000} />
-                </label>
-                <label>
-                  Style direction
-                  <textarea name="style_prompt" maxLength={4000} />
-                </label>
-                <label>
-                  Visibility
-                  <select name="visibility">
-                    <option value="public">Public</option>
-                    <option value="private">Private · invitation only</option>
-                  </select>
-                </label>
-                <button disabled={busy}>Create room</button>
-              </form>
-            </details>
-          )}
           {room && (
             <>
-              <nav className="studio-tabs" aria-label="Room sections">
+              <div className="room-toolbar"><nav className="studio-tabs" aria-label="Room sections">
                 <Link
-                  href={`/rooms/${room.slug}`}
+                  href={sectionHref(false)}
+                  scroll={false}
                   aria-current={section === "gallery" ? "page" : undefined}
                 >
                   Gallery
                 </Link>
                 <Link
-                  href={`/rooms/${room.slug}?section=conversation`}
+                  href={sectionHref(true)}
+                  scroll={false}
                   aria-current={section === "conversation" ? "page" : undefined}
                 >
                   Conversation
                 </Link>
               </nav>
-              <div className="studio-actions">
+              <div className="studio-actions room-membership">
+                <span className="room-visibility">{room.visibility === 'private' ? 'Private room' : 'Public room'}</span>
                 <span>{room.member_count} members</span>
+                <span className={isMember ? 'membership-confirmed' : 'membership-browsing'}>{room.owner_id === user && user ? 'Room owner' : isMember ? 'Joined' : 'Browsing'}</span>
                 {user && me && (
                   <>
                     <button
                       disabled={
                         busy ||
                         room.archived ||
-                        (!!user && room.owner_id === user)
+                        (!!user && room.owner_id === user) || (!isMember && room.visibility === 'private')
                       }
                       onClick={() =>
-                        toggle("members", "room_id", room.id, isMember)
+                        (!isMember || window.confirm(`Leave ${room.title}? You will need to join again before creating or sending messages.`)) && toggle("members", "room_id", room.id, isMember)
                       }
                     >
                       {isMember ? "Leave room" : "Join room"}
@@ -590,7 +502,7 @@ export function StudioWorkspace({
                     </button>
                   </>
                 )}
-              </div>
+              </div></div>
               {!!user && room.owner_id === user && (
                 <details>
                   <summary>Room settings and invitations</summary>
@@ -697,7 +609,7 @@ export function StudioWorkspace({
                     ))}
                 </details>
               )}
-              <div hidden={section !== "gallery"}>
+              <div className="room-creation-zone" hidden={section !== "gallery"}>
                 {presets.length > 0 && (
                   <div className="studio-actions" aria-label="Prompt presets">
                     {presets.map((p) => (
@@ -705,7 +617,6 @@ export function StudioWorkspace({
                         <button
                           onClick={() => {
                             setPrompt(p.prompt);
-                            setGenerationKey(null);
                           }}
                         >
                           {p.title}
@@ -759,53 +670,25 @@ export function StudioWorkspace({
                   </details>
                 )}
                 <form
+                  id="room-composer"
                   className="studio-form studio-composer"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    const id = generationKey || crypto.randomUUID();
-                    setGenerationKey(id);
-                    void action(async () => {
-                      const result = await api("generate", "POST", {
-                        id,
-                        room_id: room.id,
-                        prompt,
-                        parent_id: parent,
-                      });
-                      if (result.status === "succeeded") {
-                        setPrompt("");
-                        setParent(null);
-                        setGenerationKey(null);
-                      } else if (
-                        result.status === "unknown" ||
-                        result.status === "failed"
-                      ) {
-                        throw new Error(
-                          result.error || "Generation needs review.",
-                        );
-                      } else
-                        setNotice(
-                          "Generation is running. Check request history.",
-                        );
-                    }, "Generation request recorded");
+                    if (!isMember || !me || room.archived) return;
+                    void player.generate(room.id, prompt, parent).then(complete => { if (complete && currentScope.current === loadScope) { setNotice('Your image is ready. Inspect it below.'); void load(); } });
                   }}
                 >
-                  <p className="studio-destination">
-                    Creating in <strong>{room.title}</strong> ·{" "}
-                    {room.visibility === "private"
-                      ? "Private room"
-                      : "Public room"}
-                  </p>
+                  <div className="composer-heading"><h2>What will you make?</h2><span>No app credits spent</span></div>
                   <label htmlFor="studio-prompt">Describe your image</label>
                   <textarea
                     id="studio-prompt"
                     value={prompt}
                     onChange={(e) => {
                       setPrompt(e.target.value);
-                      setGenerationKey(null);
                     }}
                     maxLength={12000}
                     required
-                    placeholder="What would you like to create?"
+                    placeholder="An impossible garden. A city inside a seashell. Take an idea somewhere new…"
                   />
                   {parent && (
                     <p>
@@ -816,32 +699,34 @@ export function StudioWorkspace({
                       </button>
                     </p>
                   )}
-                  <p>
-                    1024 × 1024 · One image per request. Room style direction is
-                    included.
-                  </p>
-                  <button disabled={busy || !isMember || room.archived || !me}>
-                    {busy ? "Working…" : "Generate image"}
-                  </button>
+                  {room.style_prompt && <p className="composer-style"><strong>Room style</strong> {room.style_prompt}</p>}
+                  <div className="composer-footer"><p>1024 × 1024 · One image per request<br/><small>Up to 20 requests per hour. One image at a time.</small></p><button className="primary-button" disabled={busy || !isMember || room.archived || !me || player.submitting || !!player.attempt || hasRunningJob || !!player.jobsError}>
+                    <GameIcon name="image"/>{player.submitting ? "Submitting image request…" : hasRunningJob ? 'Generation in progress' : 'Generate image'}
+                  </button></div>
                 </form>
+                {player.attempt && player.attempt.room_id === room.id && !roomJobs.some(g => g.id === player.attempt?.id) && <div className="generation-panel" role="status"><GameIcon name="image"/><div><strong>{player.submitting ? 'Submitting request' : 'Request not confirmed'}</strong><p>{player.attempt.prompt}</p><p>{player.submitting ? 'Waiting for the image service. Your draft and request ID are saved.' : 'Check the existing request before starting another. No image has been confirmed.'}</p><small>Request {player.attempt.id}</small></div></div>}
+                {latestJob && <GenerationPanel job={latestJob} room={room}/>}
+                {player.generationError && <div className="studio-error" role="alert"><p>{player.generationError}</p><button onClick={() => void player.refreshJobs()}>Check generation status</button></div>}
+                {player.jobsError && <p className="studio-error" role="alert">{player.jobsError} <button onClick={() => void player.refreshJobs()}>Check status</button></p>}
+                {player.attempt && !player.submitting && !hasRunningJob && <details className="generation-recovery"><summary>Review before creating again</summary><p>The previous request may have reached the image provider. Starting another request may incur a second provider charge. App credits are not used for room generation. For an unconfirmed outcome, contact support with your request ID first.</p><label><input type="checkbox" checked={reviewedAttempt} onChange={e => setReviewedAttempt(e.target.checked)}/> I have checked the previous request and understand a new request is separate.</label><button disabled={!reviewedAttempt} onClick={() => { player.acknowledgeAttempt(); setReviewedAttempt(false); }}>Allow a new request</button></details>}
               </div>
             </>
           )}
-          <section hidden={!!room && section !== "gallery"}>
+          <section className="artwork-section" hidden={!!slug && !room || !!room && section !== "gallery" || !!handle && handle === 'me' && !me}>
             {room?.slug === "mainstream" && (
               <div className="studio-actions">
                 <button
+                  aria-pressed={feed === 'room'}
                   onClick={() => {
                     setFeed("room");
-                    setOffset(0);
                   }}
                 >
                   Room creations
                 </button>
                 <button
+                  aria-pressed={feed === 'published'}
                   onClick={() => {
                     setFeed("published");
-                    setOffset(0);
                   }}
                 >
                   Published community artwork
@@ -849,39 +734,30 @@ export function StudioWorkspace({
               </div>
             )}
             <div className="studio-section-heading">
-              <h2>{artId ? "Image and lineage" : "Artwork"}</h2>
-              <label>
+              <h2>{artId ? "Image and lineage" : saved ? 'Saved artwork' : handle ? 'Creations' : feed === 'published' ? 'Published community artwork' : 'Room creations'}</h2>
+              {!artId && <label className="prompt-search">
                 Search prompts
                 <input
                   type="search"
+                  maxLength={200}
+                  placeholder="Find an idea…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
-              </label>
+              </label>}
             </div>
-            {!visible.length && (
-              <p>
-                {searchQuery
-                  ? "No artwork matches this search. Try a different phrase."
-                  : "No artwork here yet."}
-                {!searchQuery && room
-                  ? " Join the room and generate the first image."
-                  : ""}
-              </p>
+            {artError && <div className="studio-error" role="alert"><p>Artwork could not load. {artError}</p><button onClick={() => void load()}>Reload artwork</button></div>}
+            {!visible.length && !artError && (
+              artId ? <div className="artwork-empty"><h3>Artwork unavailable</h3><p>This image was removed or you no longer have access to its room.</p><Link href="/watchlist">Return to Saved</Link></div> : <EmptyArtwork room={room} search={searchQuery} studio={!!handle} saved={saved}/>
             )}
-            <div className="studio-gallery">
-              {visible.map((a) => (
-                <article key={a.id}>
-                  <Link href={`/art/${a.id}`}>
-                    <img
-                      src={a.image_url}
-                      alt={a.prompt}
-                      width={1024}
-                      height={1024}
-                      loading="lazy"
-                    />
+            {saved && <p className="saved-access-note">Only artwork you can still access appears here. Removed artwork and artwork in rooms you can no longer access may be hidden.</p>}
+            <div className={`studio-gallery${artId ? ' artwork-detail' : ''}`}>
+              {visible.map((a, index) => (
+                <article className="artwork-card" key={a.id}>
+                  <Link className="artwork-image" href={`/art/${a.id}`} aria-label={`Open image: ${a.prompt}`}>
+                    <ArtworkImage src={a.image_url} prompt={a.prompt} eager={index === 0}/>
                   </Link>
-                  <p>{a.prompt}</p>
+                  <div className="artwork-caption"><p className={artId ? 'full-prompt' : 'prompt-excerpt'}>{a.prompt}</p>
                   {a.favor && <p>Curator pick</p>}
                   {a.publication && (
                     <p>
@@ -889,12 +765,14 @@ export function StudioWorkspace({
                       {a.publication.note ? ` — ${a.publication.note}` : ""}
                     </p>
                   )}
-                  <p>
+                  <p className="artwork-byline">
                     <Link href={`/u/${a.creator?.handle || a.user_id}`}>
                       {a.creator?.display_name || name(a.user_id)}
                     </Link>{" "}
-                    · {new Date(a.created_at).toLocaleString()}
+                    <time dateTime={a.created_at}>{new Date(a.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</time>
                   </p>
+                  {artId && <p className="artwork-visibility">{a.publication ? 'Published to the community' : 'Not published to the community'}{a.room_visibility ? ` · ${a.room_visibility} room` : ''}</p>}
+                  {artId && <p>{rooms.find(r => r.id === a.room_id) ? <Link href={`/rooms/${rooms.find(r => r.id === a.room_id)?.slug}`}>Open originating room <GameIcon name="arrow" size={16}/></Link> : 'The originating room is not accessible.'}</p>}
                   {a.parent_id && (
                     <p>
                       Remixed prompt from{" "}
@@ -902,7 +780,7 @@ export function StudioWorkspace({
                     </p>
                   )}
                   <div className="studio-actions">
-                    {a.room_owner === user && a.user_id !== user && (
+                    {artId && a.room_owner === user && a.user_id !== user && (
                       <button
                         disabled={busy}
                         onClick={() =>
@@ -912,17 +790,17 @@ export function StudioWorkspace({
                         {a.favor ? "Remove curator pick" : "Curator pick"}
                       </button>
                     )}
-                    {a.user_id === user && a.publication && (
+                    {artId && a.user_id === user && a.publication && (
                       <button
                         disabled={busy}
                         onClick={() =>
-                          toggle("publications", "artwork_id", a.id, true)
+                          window.confirm(`Unpublish “${a.prompt.slice(0, 100)}”? It will remain visible according to its room access.`) && toggle("publications", "artwork_id", a.id, true)
                         }
                       >
                         Unpublish
                       </button>
                     )}
-                    <button
+                    <button className="artwork-save"
                       disabled={busy || !me}
                       onClick={() =>
                         toggle("likes", "artwork_id", a.id, a.liked)
@@ -930,7 +808,7 @@ export function StudioWorkspace({
                     >
                       {a.liked ? "Unlike" : "Like"} ({a.like_count})
                     </button>
-                    <button
+                    <button className="artwork-save"
                       disabled={busy || !me}
                       onClick={() =>
                         toggle(
@@ -943,22 +821,20 @@ export function StudioWorkspace({
                     >
                       {a.bookmarked ? "Unsave" : "Save"}
                     </button>
-                    <button
+                    {!artId && <Link className="inspect-link" href={`/art/${a.id}`}>Inspect <GameIcon name="arrow" size={16}/></Link>}
+                    {artId && <button
                       disabled={busy}
                       onClick={() => {
                         const r = rooms.find((r) => r.id === a.room_id);
                         if (room) {
-                          setPrompt(a.prompt);
-                          setParent(a.id);
-                          setGenerationKey(null);
+                          draft.update({ prompt: a.prompt, parent: a.id });
                           document.getElementById("studio-prompt")?.focus();
-                        } else if (r)
-                          router.push(`/rooms/${r.slug}?remix=${a.id}`);
+                        } else router.push(`/rooms/${r?.slug || 'mainstream'}?remix=${a.id}`);
                       }}
                     >
                       Remix prompt
-                    </button>
-                    <button
+                    </button>}
+                    {artId && <button
                       onClick={() =>
                         void action(
                           () =>
@@ -970,9 +846,9 @@ export function StudioWorkspace({
                       }
                     >
                       Copy link
-                    </button>
+                    </button>}
                   </div>
-                  {a.user_id === user && !a.publication && (
+                  {artId && a.user_id === user && !a.publication && (
                     <details>
                       <summary>Publish to community</summary>
                       <p>
@@ -1013,17 +889,18 @@ export function StudioWorkspace({
                       </form>
                     </details>
                   )}
-                </article>
+                  </div></article>
               ))}
             </div>
-            {!artId && (
-              <div className="studio-actions">
+            {!artId && (offset > 0 || arts.length >= 50) && (
+              <div className="studio-actions artwork-pagination" aria-label="Artwork pages">
                 <button
                   disabled={offset === 0}
                   onClick={() => setOffset(Math.max(0, offset - 50))}
                 >
                   Previous
                 </button>
+                <span>Page {Math.floor(offset / 50) + 1}</span>
                 <button
                   disabled={arts.length < 50}
                   onClick={() => setOffset(offset + 50)}
@@ -1037,9 +914,9 @@ export function StudioWorkspace({
             <section>
               <h2>Comments</h2>
               {comments.map((c) => (
-                <p key={c.id}>
+                <div className="conversation-message" key={c.id}>
                   <strong>{c.creator?.display_name || name(c.user_id)}</strong>{" "}
-                  {c.body}{" "}
+                  {c.created_at && <time dateTime={c.created_at}>{new Date(c.created_at).toLocaleString()}</time>}<p>{c.body}</p>
                   {c.user_id === user && (
                     <button
                       disabled={busy}
@@ -1053,7 +930,7 @@ export function StudioWorkspace({
                       Delete
                     </button>
                   )}
-                </p>
+                </div>
               ))}
               <form
                 className="studio-form"
@@ -1079,24 +956,17 @@ export function StudioWorkspace({
             </section>
           )}
           {room && section === "conversation" && (
-            <AudioStage
-              key={room.id}
-              roomId={room.id}
-              userId={user}
-              owner={!!user && room.owner_id === user}
-              enabled={isMember && !room.archived}
-            />
-          )}
-          {room && section === "conversation" && (
-            <section>
+            <section className="conversation-section">
               <h2>Room conversation</h2>
-              {!messages.length && (
+              <p>Share an idea, talk about a creation, or see where someone else takes it.</p>
+              {conversationError && <div className="studio-error" role="alert"><p>Conversation is unavailable. {conversationError}</p><button onClick={() => void load()}>Reload conversation</button></div>}
+              {!messages.length && !conversationError && (
                 <p>No messages yet. Start the conversation.</p>
               )}
               {messages.map((m) => (
-                <p key={m.id}>
+                <div className="conversation-message" key={m.id}>
                   <strong>{m.creator?.display_name || name(m.user_id)}</strong>{" "}
-                  {m.body}{" "}
+                  <time dateTime={m.created_at}>{m.created_at ? new Date(m.created_at).toLocaleString() : ''}</time><p>{m.body}</p>
                   {m.user_id === user && (
                     <button
                       disabled={busy}
@@ -1110,7 +980,7 @@ export function StudioWorkspace({
                       Delete
                     </button>
                   )}
-                </p>
+                </div>
               ))}
               <form
                 className="studio-form"
@@ -1122,41 +992,76 @@ export function StudioWorkspace({
                       room_id: room.id,
                       body: new FormData(form).get("body"),
                     });
-                    form.reset();
+                    draft.update({ message: '' });
                   }, "Message sent");
                 }}
               >
-                <label>
-                  Message
-                  <textarea name="body" required maxLength={4000} />
-                </label>
-                <button disabled={busy || !isMember || room.archived}>
-                  Send message
+                <label htmlFor="room-message">Message</label>
+                <textarea id="room-message" name="body" required maxLength={4000} value={draft.message} onChange={e => draft.update({ message: e.target.value })} placeholder="Bring an idea to the conversation…" />
+                <button disabled={busy || !isMember || room.archived || !!conversationError}>
+                  {busy ? 'Sending…' : 'Send message'}
                 </button>
               </form>
             </section>
           )}
-          {user && (
-            <details>
-              <summary>Generation history ({requests.length})</summary>
-              {requests.map((g) => (
-                <div className="studio-request" key={g.id}>
-                  <p>{g.prompt}</p>
-                  <p>
-                    {g.status === "running" &&
-                    Date.now() - Date.parse(g.created_at) > 600000
-                      ? "Unconfirmed — contact support"
-                      : g.status}{" "}
-                    · {new Date(g.created_at).toLocaleString()}
-                  </p>
-                  {g.error && <p>{g.error}</p>}
-                  <small>Request {g.id}</small>
-                </div>
-              ))}
+          {room && section === "conversation" && (
+            <details className="room-audio" open><summary>Room audio</summary><AudioStage
+              key={room.id}
+              roomId={room.id}
+              userId={user}
+              owner={!!user && room.owner_id === user}
+              enabled={isMember && !room.archived}
+            /></details>
+          )}
+          {slug && me && (
+            <details className="room-tools">
+              <summary>Create a room</summary>
+              <form
+                className="studio-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const f = Object.fromEntries(new FormData(e.currentTarget));
+                  void action(async () => {
+                    const r = await api("rooms", "POST", f);
+                    router.push(`/rooms/${r.slug}`);
+                  }, "Room created");
+                }}
+              >
+                <label>
+                  Title
+                  <input name="title" maxLength={120} required />
+                </label>
+                <label>
+                  URL slug
+                  <input
+                    name="slug"
+                    pattern="[a-z0-9][a-z0-9-]{2,79}"
+                    required
+                  />
+                </label>
+                <label>
+                  Description
+                  <textarea name="description" maxLength={4000} />
+                </label>
+                <label>
+                  Style direction
+                  <textarea name="style_prompt" maxLength={4000} />
+                </label>
+                <label>
+                  Visibility
+                  <select name="visibility">
+                    <option value="public">Public</option>
+                    <option value="private">Private · invitation only</option>
+                  </select>
+                </label>
+                <button disabled={busy}>Create room</button>
+              </form>
             </details>
           )}
+          {user && (handle === 'me' || room) && <details className="generation-history" open={handle === 'me'}><summary>Generation history ({roomJobs.length}{requests.length === 50 ? '+' : ''})</summary><p>Your recent personal requests. This history is separate from room artwork and community publication.</p>{player.jobsError && <p className="studio-error" role="alert">{player.jobsError}</p>}{!roomJobs.length && !player.jobsError && <p>No generation requests yet. Your first image starts in a room.</p>}{roomJobs.map(g => <GenerationPanel key={g.id} job={g} room={rooms.find(r => r.id === g.room_id)} compact/>)}</details>}
         </>
       )}
+      </div>{room && <aside className="room-context">{section === 'gallery' && <div className="room-conversation-preview"><div className="studio-section-heading"><h2>Conversation</h2><GameIcon name="chat"/></div>{conversationError ? <p>Conversation is unavailable. <button onClick={() => void load()}>Try again</button></p> : messages.length ? messages.slice(-3).map(m => <div className="conversation-message" key={m.id}><strong>{m.creator?.display_name || name(m.user_id)}</strong><p>{m.body}</p></div>) : <p>The room is listening. Bring the first idea.</p>}<Link href={sectionHref(true)}>Join the conversation <GameIcon name="arrow" size={16}/></Link></div>}<div><h3>Room direction</h3><p>{room.style_prompt || 'Open to every direction. Bring your own style and imagination.'}</p><small>{room.style_prompt ? 'This direction is included in every generation.' : 'No shared style is applied to your prompt.'}</small></div><div><h3>Where your image goes</h3><p>{room.visibility === 'private' ? 'Images stay accessible to this private room. Publishing is a separate choice that makes the image and prompt public.' : 'Room creations are visible to anyone who can browse this public room. Publishing to the community is a separate action.'}</p><Link href="/u/me">Find your work in My studio <GameIcon name="arrow" size={16}/></Link></div><div className="room-battle-link"><GameIcon name="battle" size={28}/><h3>In the mood to compete?</h3><p>Explore account-funded battles and review the entry details.</p><Link href="/tournament">Explore battles <GameIcon name="arrow" size={16}/></Link></div>{section === 'conversation' && latestJob && <GenerationPanel job={latestJob} room={room} compact/>}</aside>}</div>
     </main>
   );
 }

@@ -1,6 +1,6 @@
 .account {
-  width: min(calc(100% - 210px), 720px);
-  margin-inline-start: calc(210px + max(0px, (100vw - 210px - 720px) / 2));
+  width: min(100%, 800px);
+  margin-inline: auto;
   padding: clamp(24px, 5vw, 64px) clamp(20px, 4vw, 48px) 120px;
   font-size: 16px;
   overflow-wrap: anywhere;
@@ -308,7 +308,6 @@
   color: #fbbf24;
   border: 1px solid rgba(245, 158, 11, 0.3);
 }
-
 
 
 

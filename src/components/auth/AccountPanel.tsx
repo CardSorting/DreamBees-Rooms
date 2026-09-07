@@ -8,12 +8,21 @@ import styles from './account.module.css';
 import { solanaPreviewEnabled } from '@/lib/solana-release';
 import { Captcha } from './Captcha';
 import { connectSolanaWallet, installedSolanaWallets } from '@/utils/supabase/solana';
+import { CreditDisplay, CreatorIdentity, GameIcon } from '../studio/PlayUI';
+import { usePlayer } from '../studio/PlayerContext';
+import { readSession, safeReturn, writeSession } from '../studio/client';
 
 type Account = { id: string; email?: string; walletAddresses?: string[] };
 
 export function AccountPanel() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const player = usePlayer();
+  const [returnTo, setReturnTo] = useState('/rooms/mainstream');
+  useEffect(() => {
+    const destination = safeReturn(searchParams.get('returnTo') || readSession<string>('dreambees:returnTo', '/rooms/mainstream'));
+    setReturnTo(destination); writeSession('dreambees:returnTo', destination);
+  }, [searchParams]);
   const [user, setUser] = useState<Account | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -175,9 +184,8 @@ export function AccountPanel() {
   }
 
   return (
-    <main className={styles.account}>
-      <h1>Your account</h1>
-      <p className={styles.intro}>A place for your DreamBees identity.</p>
+    <main className={`${styles.account} studio-workspace account-workspace`}>
+      <header className="studio-heading"><div className="destination-heading"><span className="destination-mark"><GameIcon name="account" size={28}/></span><div><h1>Your account</h1><p className={styles.intro}>One account. Your rooms, creations and competitions.</p></div></div></header>
       <section className={styles.section} aria-labelledby="account-heading" aria-busy={loading || pending}>
         <h2 id="account-heading">{user ? 'Signed in' : 'Sign in to DreamBees'}</h2>
         {loading ? <p role="status">Checking your account…</p> : loadError ? (
@@ -188,6 +196,8 @@ export function AccountPanel() {
         ) : user ? (
           <>
             <p className={styles.address}>{user.email || 'Your account is connected.'}</p>
+            <p>Your account handles sign-in and credits. Your creator profile is the public identity attached to your images and messages.</p>
+            <Link className="play-button" href={returnTo}>Continue to {returnTo.startsWith('/rooms/') ? 'your room' : returnTo.startsWith('/tournament') ? 'your battle' : returnTo.startsWith('/dream-hive') ? 'the Hive' : 'your activity'} <GameIcon name="arrow"/></Link>
             {solanaPreviewEnabled && user.walletAddresses?.map(address => <p className={styles.address} key={address}>Solana: {address}</p>)}
             <button className={styles.secondary} disabled={pending} onClick={signOut}>
               {pending ? 'Signing out…' : 'Sign out on this device'}
@@ -224,13 +234,14 @@ export function AccountPanel() {
           <p className={styles.error} role="alert">{error || 'This sign-in link couldn’t be used. Request a new link and open it in the same browser.'}</p>
         )}
       </section>
+      {user && <section className={styles.section}><h2>App credits</h2><CreditDisplay detail/>{player.wallet && <div className="credit-activity"><h3>Recent credit activity</h3>{!player.wallet.activity.filter(a => a.asset === 'CREDITS').length && <p>No credit activity yet.</p>}{player.wallet.activity.filter(a => a.asset === 'CREDITS').map(a => <div className="credit-activity-row" key={a.id}><span>{a.kind.replaceAll('_', ' ')}<time dateTime={a.created_at}>{new Date(a.created_at).toLocaleString()}</time></span><strong>{a.incoming ? '+' : '−'}{BigInt(a.amount).toLocaleString()} credits</strong></div>)}</div>}</section>}
       <section className={styles.section} aria-labelledby="preview-heading">
-        <h2 id="preview-heading">Your workspace</h2>
-        <p>Create in shared rooms and manage your creator profile.</p>
+        <h2 id="preview-heading">Your creator identity</h2>
+        {player.creator ? <CreatorIdentity creator={player.creator}/> : <p>Choose the name people see in rooms. Setting up your creator profile is separate from signing in.</p>}
         <div className={styles.links}>
           <Link href="/rooms/mainstream">Browse rooms</Link>
           {solanaPreviewEnabled && <Link href="/wallet">Open wallet</Link>}
-          <Link href="/u/me">Your creator profile</Link>
+          <Link href={`/u/me?returnTo=${encodeURIComponent(returnTo)}`}>{player.creator ? 'Open My studio' : 'Set up creator profile'}</Link>
         </div>
       </section>
     </main>

@@ -1,0 +1,2131 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DreamBees Play frontend integration contract",
+    "version": "1.0.0-proposed",
+    "description": "Required backend work, not deployed endpoints. Financial and game invariants are specified in ../backend-game-integration.md. Local previews are synthetic and excluded from production."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/api/play/hive": {
+      "get": {
+        "operationId": "readHive",
+        "summary": "Read authoritative account-scoped snapshot; no mutation",
+        "security": [
+          {
+            "accountSession": []
+          },
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Consistent state and authoritative clock",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HiveSnapshot"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Read temporarily unavailable",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/play/hive/commands": {
+      "post": {
+        "operationId": "commandHive",
+        "security": [
+          {
+            "accountSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HiveCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Durable accepted/rejected disposition with current snapshot",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HiveReply"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Durably pending; do not replay",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HiveReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Definitive non-application; reconcile ambiguous effects instead",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Definitive non-application; reconcile ambiguous effects instead",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Definitive non-application; reconcile ambiguous effects instead",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Definitive non-application; reconcile ambiguous effects instead",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Definitive non-application; reconcile ambiguous effects instead",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Definitive non-application; reconcile ambiguous effects instead",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unknown/unavailable; reconcile receipt before retry",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/play/hive/commands/{id}": {
+      "get": {
+        "operationId": "receiptHive",
+        "security": [
+          {
+            "accountSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Account-owned command disposition; GET never mutates",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HiveReply"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Receipt not located; not evidence of non-application",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Retry reconciliation later",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/play/tournaments": {
+      "get": {
+        "operationId": "readBattle",
+        "summary": "Read authoritative account-scoped snapshot; no mutation",
+        "security": [
+          {
+            "accountSession": []
+          },
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Consistent state and authoritative clock",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BattleSnapshot"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Read temporarily unavailable",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/play/tournaments/commands": {
+      "post": {
+        "operationId": "commandBattle",
+        "security": [
+          {
+            "accountSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BattleCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Durable accepted/rejected disposition with current snapshot",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BattleReply"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Durably pending; do not replay",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BattleReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Definitive non-application; reconcile ambiguous effects instead",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Definitive non-application; reconcile ambiguous effects instead",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Definitive non-application; reconcile ambiguous effects instead",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Definitive non-application; reconcile ambiguous effects instead",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Definitive non-application; reconcile ambiguous effects instead",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Definitive non-application; reconcile ambiguous effects instead",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unknown/unavailable; reconcile receipt before retry",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/play/tournaments/commands/{id}": {
+      "get": {
+        "operationId": "receiptBattle",
+        "security": [
+          {
+            "accountSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Account-owned command disposition; GET never mutates",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BattleReply"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Receipt not located; not evidence of non-application",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Retry reconciliation later",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "accountSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "Supabase session",
+        "description": "Use existing Supabase SSR account session validation; actual cookie names are deployment-specific."
+      }
+    },
+    "schemas": {
+      "Amount": {
+        "type": "string",
+        "pattern": "^[0-9]{1,30}$"
+      },
+      "NetAmount": {
+        "type": "string",
+        "pattern": "^-?[0-9]{1,30}$"
+      },
+      "Vision": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^(https://|/(?!/))"
+          },
+          "title": {
+            "type": "string"
+          },
+          "creator": {
+            "type": "string"
+          },
+          "creatorId": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "artworkId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "title"
+        ]
+      },
+      "Wallet": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "credits": {
+            "$ref": "#/components/schemas/Amount"
+          },
+          "honey": {
+            "$ref": "#/components/schemas/Amount"
+          }
+        },
+        "required": [
+          "credits",
+          "honey"
+        ]
+      },
+      "Viewer": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "handle": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "handle"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "EntryQuote": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Amount"
+          },
+          "balanceAfter": {
+            "$ref": "#/components/schemas/Amount"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "reason": {
+            "enum": [
+              "insufficient_credits",
+              "no_artwork",
+              "closed",
+              "sign_in",
+              "creator_required"
+            ]
+          },
+          "reward": {
+            "$ref": "#/components/schemas/Amount"
+          }
+        },
+        "required": [
+          "id",
+          "amount",
+          "balanceAfter",
+          "expiresAt",
+          "eligible"
+        ]
+      },
+      "Style": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string",
+            "pattern": "^(https://|/(?!/))"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "image"
+        ]
+      },
+      "HoneyComb": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "style",
+              "chaos"
+            ]
+          },
+          "styleName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vision"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "reward": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "enum": [
+                  "pending",
+                  "settled"
+                ]
+              },
+              "amount": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Amount"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "balanceAfter": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Amount"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "amount",
+              "balanceAfter"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "title",
+          "mode",
+          "styleName",
+          "createdAt",
+          "images",
+          "reward"
+        ]
+      },
+      "HiveSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "mode",
+              "generating",
+              "generation_failed",
+              "generation_unknown",
+              "reveal",
+              "choosing",
+              "complete"
+            ]
+          },
+          "mode": {
+            "enum": [
+              null,
+              "style",
+              "chaos"
+            ]
+          },
+          "styleId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vision"
+            },
+            "maxItems": 8
+          },
+          "pairs": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "maxItems": 4
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "pairIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3
+                },
+                "imageId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "pairIndex",
+                "imageId"
+              ]
+            },
+            "maxItems": 4
+          },
+          "currentPair": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "entryAmount": {
+            "$ref": "#/components/schemas/Amount"
+          },
+          "title": {
+            "type": "string"
+          },
+          "combId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recoverable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "phase",
+          "mode",
+          "styleId",
+          "images",
+          "pairs",
+          "choices",
+          "currentPair",
+          "entryAmount",
+          "title",
+          "combId",
+          "recoverable"
+        ]
+      },
+      "Match": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "waiting",
+              "intro",
+              "live",
+              "closed",
+              "tally",
+              "judging",
+              "result",
+              "next"
+            ]
+          },
+          "left": {
+            "$ref": "#/components/schemas/Vision"
+          },
+          "right": {
+            "$ref": "#/components/schemas/Vision"
+          },
+          "leftVotes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "rightVotes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "nextAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vote": {
+            "enum": [
+              null,
+              "left",
+              "right"
+            ]
+          },
+          "canVote": {
+            "type": "boolean"
+          },
+          "votePolicy": {
+            "enum": [
+              "locked",
+              "changeable"
+            ]
+          },
+          "winner": {
+            "enum": [
+              null,
+              "left",
+              "right",
+              "tie"
+            ]
+          },
+          "finalTally": {
+            "type": "boolean"
+          },
+          "nextPair": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "left": {
+                    "$ref": "#/components/schemas/Vision"
+                  },
+                  "right": {
+                    "$ref": "#/components/schemas/Vision"
+                  }
+                },
+                "required": [
+                  "left",
+                  "right"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "phase",
+          "left",
+          "right",
+          "leftVotes",
+          "rightVotes",
+          "startsAt",
+          "endsAt",
+          "nextAt",
+          "vote",
+          "canVote",
+          "votePolicy",
+          "winner",
+          "finalTally",
+          "nextPair"
+        ]
+      },
+      "Rank": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "creatorId": {
+            "type": "string"
+          },
+          "creator": {
+            "type": "string"
+          },
+          "image": {
+            "$ref": "#/components/schemas/Vision"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "rank",
+          "creatorId",
+          "creator",
+          "image",
+          "score"
+        ]
+      },
+      "MatchRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "left": {
+            "$ref": "#/components/schemas/Vision"
+          },
+          "right": {
+            "$ref": "#/components/schemas/Vision"
+          },
+          "winner": {
+            "enum": [
+              "left",
+              "right",
+              "tie"
+            ]
+          },
+          "leftVotes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "rightVotes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "left",
+          "right",
+          "winner",
+          "leftVotes",
+          "rightVotes"
+        ]
+      },
+      "BattleResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "placement": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "elo": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "enum": [
+                  "pending",
+                  "settled"
+                ]
+              },
+              "before": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "after": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "before",
+              "after"
+            ]
+          },
+          "credits": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "enum": [
+                  "pending",
+                  "settled"
+                ]
+              },
+              "beforeEntry": {
+                "$ref": "#/components/schemas/Amount"
+              },
+              "entry": {
+                "$ref": "#/components/schemas/Amount"
+              },
+              "award": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Amount"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "net": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/NetAmount"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "after": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Amount"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "beforeEntry",
+              "entry",
+              "award",
+              "net",
+              "after"
+            ]
+          }
+        },
+        "required": [
+          "placement",
+          "elo",
+          "credits"
+        ]
+      },
+      "Tournament": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "waiting",
+              "active",
+              "complete",
+              "cancelled"
+            ]
+          },
+          "entrants": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "entryFee": {
+            "$ref": "#/components/schemas/Amount"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "prizePool": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Amount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rewardDescription": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EntryQuote"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entry": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Vision"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "selectionStatus": {
+                    "enum": [
+                      "pending",
+                      "locked",
+                      "failed"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "image",
+                  "selectionStatus"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Match"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ranking": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rank"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchRecord"
+            }
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BattleResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "entrants",
+          "capacity",
+          "entryFee",
+          "startsAt",
+          "closesAt",
+          "prizePool",
+          "rewardDescription",
+          "quote",
+          "entry",
+          "match",
+          "ranking",
+          "history",
+          "result"
+        ]
+      },
+      "HiveSnapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "hive"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "serverNow": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "viewer": {
+            "$ref": "#/components/schemas/Viewer"
+          },
+          "wallet": {
+            "$ref": "#/components/schemas/Wallet"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EntryQuote"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "styles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Style"
+            }
+          },
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HiveSession"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "collection": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HoneyComb"
+            }
+          },
+          "capabilities": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "entry": {
+                "type": "boolean"
+              },
+              "recovery": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "entry",
+              "recovery"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "version",
+          "serverNow",
+          "viewer",
+          "wallet",
+          "quote",
+          "styles",
+          "session",
+          "collection",
+          "capabilities"
+        ]
+      },
+      "BattleSnapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "tournament"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "serverNow": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "viewer": {
+            "$ref": "#/components/schemas/Viewer"
+          },
+          "wallet": {
+            "$ref": "#/components/schemas/Wallet"
+          },
+          "elo": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tournament"
+            }
+          },
+          "capabilities": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "entry": {
+                "type": "boolean"
+              },
+              "voting": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "entry",
+              "voting"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "version",
+          "serverNow",
+          "viewer",
+          "wallet",
+          "elo",
+          "events",
+          "capabilities"
+        ]
+      },
+      "HiveEnter": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "enum": [
+              "enter"
+            ]
+          },
+          "quoteId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "expectedVersion",
+          "type",
+          "quoteId"
+        ]
+      },
+      "HiveDreamStyle": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "enum": [
+              "dream"
+            ]
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "style"
+            ]
+          },
+          "styleId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "expectedVersion",
+          "type",
+          "sessionId",
+          "mode",
+          "styleId"
+        ]
+      },
+      "HiveDreamChaos": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "enum": [
+              "dream"
+            ]
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "chaos"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "expectedVersion",
+          "type",
+          "sessionId",
+          "mode"
+        ]
+      },
+      "HiveBeginChoices": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "enum": [
+              "begin_choices"
+            ]
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "expectedVersion",
+          "type",
+          "sessionId"
+        ]
+      },
+      "HiveChoose": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "enum": [
+              "choose"
+            ]
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "pairIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "imageId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "expectedVersion",
+          "type",
+          "sessionId",
+          "pairIndex",
+          "imageId"
+        ]
+      },
+      "HiveRecover": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "enum": [
+              "recover"
+            ]
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "expectedVersion",
+          "type",
+          "sessionId"
+        ]
+      },
+      "BattleEnter": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "enum": [
+              "enter"
+            ]
+          },
+          "eventId": {
+            "type": "string"
+          },
+          "quoteId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "expectedVersion",
+          "type",
+          "eventId",
+          "quoteId"
+        ]
+      },
+      "BattleVote": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "enum": [
+              "vote"
+            ]
+          },
+          "eventId": {
+            "type": "string"
+          },
+          "matchId": {
+            "type": "string"
+          },
+          "side": {
+            "enum": [
+              "left",
+              "right"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "expectedVersion",
+          "type",
+          "eventId",
+          "matchId",
+          "side"
+        ]
+      },
+      "BattleRecover": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "enum": [
+              "recover"
+            ]
+          },
+          "eventId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "expectedVersion",
+          "type",
+          "eventId"
+        ]
+      },
+      "HiveCommand": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/HiveEnter"
+          },
+          {
+            "$ref": "#/components/schemas/HiveDreamStyle"
+          },
+          {
+            "$ref": "#/components/schemas/HiveDreamChaos"
+          },
+          {
+            "$ref": "#/components/schemas/HiveBeginChoices"
+          },
+          {
+            "$ref": "#/components/schemas/HiveChoose"
+          },
+          {
+            "$ref": "#/components/schemas/HiveRecover"
+          }
+        ]
+      },
+      "HiveReply": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "requestId": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "accepted",
+              "pending",
+              "rejected"
+            ]
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/HiveSnapshot"
+          },
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "requestId",
+          "status",
+          "snapshot"
+        ]
+      },
+      "BattleCommand": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/BattleEnter"
+          },
+          {
+            "$ref": "#/components/schemas/BattleVote"
+          },
+          {
+            "$ref": "#/components/schemas/BattleRecover"
+          }
+        ]
+      },
+      "BattleReply": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "requestId": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "accepted",
+              "pending",
+              "rejected"
+            ]
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/BattleSnapshot"
+          },
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "requestId",
+          "status",
+          "snapshot"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      }
+    }
+  }
+}
