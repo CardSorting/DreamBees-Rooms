@@ -184,7 +184,7 @@ test("retired prototype URLs resolve to the real empty battle catalog", async ({
   await page.goto("/tournament/ranked/leaderboard");
   await expect(page).toHaveURL(/\/tournament$/);
   await expect(
-    page.getByRole("heading", { name: "Battle royale", exact: true }),
+    page.getByRole("heading", { name: /^Battle royale$/i }),
   ).toBeVisible();
   await expect(
     page.getByText("No battles are available yet.", { exact: false }),

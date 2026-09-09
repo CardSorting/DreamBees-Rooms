@@ -27,7 +27,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [wallet, setWallet] = useState<AccountWallet | null>(null);
   const [balanceState, setBalanceState] = useState<Player['balanceState']>('loading');
   const [revision, setRevision] = useState(0);
-  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [attempt, setAttemptState] = useState<Attempt | null>(null);
+  const attemptRef = useRef<Attempt | null>(null);
+  const setAttempt = useCallback((value: Attempt | null) => { attemptRef.current = value; setAttemptState(value); }, []);
   const [submitting, setSubmitting] = useState(false);
   const [generationError, setGenerationError] = useState('');
   const identity = useRef<string | null>(null);
@@ -46,12 +48,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const request = jobsController.current = new AbortController();
     try {
       const records = await studioApi(`generations?user_id=${uid}`, 'GET', undefined, request.signal);
-      const savedAttempt = readSession<Attempt | null>(`dreambees:attempt:${uid}`, null);
+      const savedAttempt = readSession<Attempt | null>(`dreambees:attempt:${uid}`, attemptRef.current?.user_id === uid ? attemptRef.current : null);
       if (savedAttempt && !records.some((g: Generation) => g.id === savedAttempt.id)) records.push(...await studioApi(`generations?id=${savedAttempt.id}`, 'GET', undefined, request.signal));
       if (mounted.current && identity.current === uid && current === jobsId.current) {
         setJobs(records); setJobsError('');
         // Receipts survive navigation; resolving them never repeats a POST.
-        const pending = readSession<Attempt | null>(`dreambees:attempt:${uid}`, null);
+        const pending = readSession<Attempt | null>(`dreambees:attempt:${uid}`, attemptRef.current?.user_id === uid ? attemptRef.current : null);
         if (pending) {
           const known = records.find((g: Generation) => g.id === pending.id);
           if (known?.status === 'succeeded') {
@@ -63,7 +65,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       if (mounted.current && identity.current === uid && current === jobsId.current && !request.signal.aborted) setJobsError(e instanceof Error ? e.message : 'Generation status unavailable.');
     }
-  }, []);
+  }, [setAttempt]);
 
   const refresh = useCallback(async () => {
     const current = ++loadId.current;
@@ -82,7 +84,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       if (!next) {
         setBalanceState('unavailable'); setCreatorError(''); setJobsError(''); setRevision(v => v + 1); return;
       }
-      setAttempt(readSession(`dreambees:attempt:${next.id}`, null));
+      setAttempt(readSession(`dreambees:attempt:${next.id}`, attemptRef.current?.user_id === next.id ? attemptRef.current : null));
       setBalanceState(previous => previous === 'ready' ? previous : 'loading');
       const results = await Promise.allSettled([
         studioApi(`profiles?id=${next.id}`, 'GET', undefined, request.signal),
@@ -103,7 +105,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       identity.current = null; setUser(null); setCreator(null); setJobs([]); setWallet(null); setAttempt(null);
       setStatus('error'); setBalanceState('error'); setError(e instanceof Error ? e.message : 'Account service unavailable.');
     }
-  }, [refreshJobs]);
+  }, [refreshJobs, setAttempt]);
 
   useEffect(() => {
     mounted.current = true;
@@ -120,15 +122,18 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     } catch { /* The HTTP account endpoint still provides a recoverable state. */ }
     const focus = () => { if (!document.hidden) void refresh(); };
     window.addEventListener('focus', focus);
+    window.addEventListener('online', focus);
+    document.addEventListener('visibilitychange', focus);
     const walletChanged = (e: Event) => { if ((e as CustomEvent).detail?.accountId === identity.current) void refresh(); };
     window.addEventListener('dreambees:wallet-changed', walletChanged);
     const timer = setInterval(() => { if (!document.hidden) void refresh(); }, 15000);
-    return () => { mounted.current = false; loadId.current++; jobsId.current++; controller.current?.abort(); jobsController.current?.abort(); unsubscribe(); clearInterval(timer); window.removeEventListener('focus', focus); window.removeEventListener('dreambees:wallet-changed', walletChanged); };
+    return () => { mounted.current = false; loadId.current++; jobsId.current++; controller.current?.abort(); jobsController.current?.abort(); unsubscribe(); clearInterval(timer); window.removeEventListener('focus', focus); window.removeEventListener('online', focus); document.removeEventListener('visibilitychange', focus); window.removeEventListener('dreambees:wallet-changed', walletChanged); };
   }, [refresh, refreshJobs]);
 
   async function generate(roomId: string, prompt: string, parent: string | null) {
     const uid = identity.current;
-    if (!uid || locked.current || attempt || jobs.some(g => g.status === 'running' && Date.now() - Date.parse(g.created_at) < 600000)) return false;
+    if (!uid || locked.current || attempt || jobsError || jobs.some(g => g.status === 'running' && Date.now() - Date.parse(g.created_at) < 600000)) return false;
+    if (!navigator.onLine) { setGenerationError('You are offline. Your draft is kept. Reconnect before creating an image.'); return false; }
     locked.current = true; setSubmitting(true); setGenerationError('');
     const receipt: Attempt = { id: crypto.randomUUID(), room_id: roomId, prompt: prompt.trim(), parent_id: parent, user_id: uid, created_at: new Date().toISOString() };
     writeSession(`dreambees:attempt:${uid}`, receipt); setAttempt(receipt);

@@ -1,9 +1,10 @@
+import { generationReceipt } from '@/lib/studio/generation-receipt';
 import { putStudioImage, studioImageBucket } from '@/lib/studio/r2';
 import {
   createGatewayClient,
   generateGatewayImage,
 } from "@/lib/studio/gateway";
-import { downloadWorkerImage, pngBytes } from "@/lib/studio/image-download";
+import { decodePngBase64 } from "@/lib/studio/image-download";
 import { createAdminClient } from "@/utils/supabase/admin";
 import {
   studioClient,
@@ -20,6 +21,9 @@ type GenerationReceipt = {
   room_id: string;
   prompt: string;
   parent_id: string | null;
+  created_at: string;
+  claimed_at: string | null;
+  completed_at: string | null;
 };
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -51,7 +55,9 @@ export async function POST(request: Request) {
       !input.prompt.trim() ||
       input.prompt.length > 12000 ||
       typeof input.id !== "string" ||
-      typeof input.room_id !== "string"
+      typeof input.room_id !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.id) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.room_id)
     )
       return json(
         { error: "A request ID, room, and prompt are required." },
@@ -69,7 +75,7 @@ export async function POST(request: Request) {
         .single<GenerationReceipt>(),
     );
     if (!g) throw new Error("Generation reservation returned no record");
-    if (g.status !== "running") return json({ data: g });
+    if (g.status !== "running") return json({ data: generationReceipt(g) });
     const { data: claim } = checked(
       await admin
         .from("studio_generations")
@@ -80,41 +86,37 @@ export async function POST(request: Request) {
         .select()
         .maybeSingle(),
     );
-    if (!claim) return json({ data: g }, 202);
+    if (!claim) return json({ data: generationReceipt(g) }, 202);
     claimedId = g.id;
     const openai = createGatewayClient(process.env.GALX_API_KEY);
-    const response = await generateGatewayImage(openai, g.effective_prompt);
+    const response = await generateGatewayImage(openai, g.effective_prompt, g.id);
     const result = response.data?.[0];
-    let bytes: Buffer;
-    if (result?.b64_json) {
-      if (result.b64_json.length > 28000000) throw new Error("Image too large");
-      bytes = Buffer.from(result.b64_json, "base64");
-    } else if (result?.url) bytes = await downloadWorkerImage(result.url);
-    else throw new Error("Provider returned no image");
-    pngBytes(bytes);
+    // The explicit inline contract needs no arbitrary URL fetch.
+    const bytes = decodePngBase64(result?.b64_json);
     const path = `${user.id}/${g.id}.png`;
     await putStudioImage(path, bytes);
     const { data: artworkId } = checked(
       await admin.rpc("studio_finish_generation", { p_id: g.id, p_path: path }),
     );
     return json(
-      { data: { ...g, status: "succeeded", artwork_id: artworkId } },
+      { data: generationReceipt({ ...g, status: "succeeded", artwork_id: artworkId }) },
       201,
     );
   } catch (error) {
     if (claimedId) {
       // Never retry an ambiguous paid call automatically. Preserve the durable receipt for reconciliation.
-      const admin = createAdminClient();
-      await admin
-        .from("studio_generations")
-        .update({
-          status: "unknown",
-          error:
-            "Generation could not be confirmed. Contact support before retrying.",
+      try {
+        const admin = createAdminClient();
+        const result = await admin.from('studio_generations').update({
+          status: 'unknown', error: 'Generation could not be confirmed. Contact support before retrying.',
           completed_at: new Date().toISOString(),
-        })
-        .eq("id", claimedId)
-        .eq("status", "running");
+        }).eq('id', claimedId).eq('status', 'running');
+        if (result.error) console.error('Generation receipt reconciliation deferred');
+      } catch { console.error('Generation receipt reconciliation unavailable'); }
+      return json({
+        error: 'Your request was submitted, but its image result could not be confirmed. Check status before creating again.',
+        code: 'generation_unconfirmed', request_id: claimedId,
+      }, 503);
     }
     return failure(error);
   }

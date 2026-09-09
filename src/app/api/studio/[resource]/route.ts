@@ -1,3 +1,4 @@
+import { generationReceipt } from '@/lib/studio/generation-receipt';
 import {
   studioClient,
   json,
@@ -83,6 +84,11 @@ export async function GET(
       .select("*")
       .order("created_at", { ascending: false })
       .range(offset, offset + 49);
+    if (resource === 'generations') {
+      const { data: { user }, error } = await db.auth.getUser();
+      if (error || !user) return json({ error: 'Sign in to view your image requests.' }, 401);
+      query = query.eq('user_id', user.id);
+    }
     for (const key of filters)
       if (url.searchParams.has(key))
         query = query.eq(key, url.searchParams.get(key)!);
@@ -99,6 +105,7 @@ export async function GET(
       query = query.ilike("prompt", `%${search.replace(/[\\%_]/g, "\\$&")}%`);
     }
     const rows = checked(await query).data || [];
+    if (resource === 'generations') return json({ data: rows.map(generationReceipt) });
     const creatorIds = [
       ...new Set(rows.map((row) => row.user_id).filter(Boolean)),
     ];

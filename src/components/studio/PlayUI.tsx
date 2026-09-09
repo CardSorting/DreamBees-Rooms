@@ -53,10 +53,13 @@ export function ParticipationGate({ room, member, returnTo }: { room?: Row; memb
   return null;
 }
 export function GenerationPanel({ job, room, compact = false }: { job: Generation; room?: Row; compact?: boolean }) {
+  const player = usePlayer();
+  const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<{ jobId: string; art: Row | null; error: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [copyNotice, setCopyNotice] = useState('');
   useEffect(() => {
-    setResult(null);
+    setResult(null); setCopyNotice('');
     if (job.status !== 'succeeded') return;
     const controller = new AbortController();
     void studioApi(`artworks?generation_id=${job.id}`, 'GET', undefined, controller.signal).then(rows => {
@@ -73,14 +76,16 @@ export function GenerationPanel({ job, room, compact = false }: { job: Generatio
   const label = generationLabel(job);
   return <article className={`generation-panel ${job.status === 'succeeded' ? 'completed' : ''} ${compact ? 'compact' : ''}`}>
     {art && <Link href={`/art/${art.id}`} className="generation-preview"><ArtworkImage src={art.image_url} prompt={job.prompt} width={160}/></Link>}
-    <div className="generation-description"><div className="generation-status"><GameIcon name={job.status === 'succeeded' ? 'check' : 'image'}/><strong>{label}</strong></div>
+    <div className="generation-description"><div className="generation-status" role="status" aria-live="polite" aria-atomic="true"><GameIcon name={job.status === 'succeeded' ? 'check' : 'image'}/><strong>{label}</strong></div>
       <p className="prompt-excerpt">{job.prompt}</p>
       {job.status === 'succeeded' && !currentResult && <p role="status">Loading completed image…</p>}
-      {job.status === 'running' && <p>{label === 'Outcome unconfirmed' ? 'This request has been running for over 10 minutes. Contact support with the request ID before trying again.' : job.claimed_at === null ? 'The request is reserved. Waiting for the image service to claim it.' : 'The image service is processing this request. You can leave this page and return to check it.'}</p>}
+      {job.status === 'running' && <p>{label === 'Outcome unconfirmed' ? 'This request has been running for over 10 minutes. Contact support with the request ID before trying again.' : job.claimed_at === null ? 'Your request is saved and waiting to start.' : 'The image service is processing this request. You can leave this page and return to check it.'}</p>}
+      {job.status === 'unknown' && <p>The result is not confirmed. Check this request before creating another image. Contact support with the request ID if it remains unresolved.</p>}
+      {(job.status === 'running' || job.status === 'unknown') && <button type="button" disabled={checking} onClick={() => { setChecking(true); void player.refreshJobs().finally(() => setChecking(false)); }}>{checking ? 'Checking status…' : 'Check status'}</button>}
       {job.error && <p className="studio-error">{job.error}</p>}
       {art && <><p>{art.publication ? 'Published to the community.' : room?.visibility === 'private' ? 'Visible in its private room. Not published to the community.' : 'Visible in its room. Not published to the community.'}</p><div className="studio-actions"><Link href={`/art/${art.id}`}>Inspect image <GameIcon name="arrow" size={16}/></Link><Link href="/u/me">Open My studio</Link></div></>}
       {error && <p>{error} <button onClick={() => setAttempt(a => a + 1)}>Check image</button></p>}
-      <details className="request-reference"><summary>Request details</summary><p>{job.id}</p><time dateTime={job.created_at}>{new Date(job.created_at).toLocaleString()}</time></details>
+      <details className="request-reference"><summary>Request details</summary><p>{job.id}</p><button type="button" onClick={() => { if (!navigator.clipboard) { setCopyNotice('Select and copy the request ID above.'); return; } void navigator.clipboard.writeText(job.id).then(() => setCopyNotice('Request ID copied')).catch(() => setCopyNotice('Select and copy the request ID above.')); }}>Copy request ID</button><span role="status">{copyNotice}</span><time dateTime={job.created_at}>{new Date(job.created_at).toLocaleString()}</time></details>
     </div>
   </article>;
 }

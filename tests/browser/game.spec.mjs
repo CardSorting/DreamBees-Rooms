@@ -342,3 +342,47 @@ test('account Credits and Honey show the daily drip without a connected external
   await expect(page.locator('.credit-detail')).toContainText('20 Credits refill daily');
   await expect(page.locator('.credit-detail')).toContainText('Missed days do not accumulate');
 });
+
+test('offline creation preserves the draft and sends no generation request', async ({page}, info) => {
+  const state = await setup(page);
+  await page.goto('/rooms/mainstream');
+  await page.getByLabel('Describe your image').fill('A quiet garden saved while offline');
+  await expect(page.getByRole('button', {name:'Generate image',exact:true})).toBeEnabled();
+  await page.evaluate(()=>Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false}));
+  await page.getByRole('button', {name:'Generate image',exact:true}).click();
+  await expect(page.getByText('You are offline. Your draft is kept. Reconnect before creating an image.')).toBeVisible();
+  await expect(page.getByLabel('Describe your image')).toHaveValue('A quiet garden saved while offline');
+  expect(state.calls.filter(c=>c.resource==='generate')).toHaveLength(0);
+  await page.screenshot({path:info.outputPath('offline-recovery.png'),fullPage:true});
+});
+
+test('uncertain request recovery is announced, readable and never repeats generation', async ({page}, info) => {
+  const id='68000000-0000-4000-8000-000000000091';
+  const prompt='A garden '+ '長い説明'.repeat(100);
+  const state=await setup(page,{jobs:[{id,user_id:uid,room_id:roomId,prompt,status:'unknown',created_at:new Date().toISOString()}]});
+  await page.goto('/rooms/mainstream');
+  const panel=page.locator('.generation-panel').first();
+  await expect(panel.getByRole('status').first()).toHaveText('Outcome unconfirmed');
+  await panel.getByText('Request details',{exact:true}).click();
+  await expect(panel.getByRole('button',{name:'Copy request ID'})).toBeVisible();
+  await expect(panel).toContainText(id);
+  await page.getByRole('button',{name:'Refresh',exact:true}).click();
+  expect(state.calls.filter(c=>c.resource==='generate')).toHaveLength(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.screenshot({path:info.outputPath('uncertain-recovery.png'),fullPage:true});
+});
+
+test('blocked session storage cannot erase an in-memory generation receipt during refresh', async ({page}) => {
+  await page.addInitScript(()=>{
+    Storage.prototype.setItem=function(){throw new DOMException('Storage blocked','SecurityError');};
+  });
+  const state=await setup(page);
+  await page.goto('/rooms/mainstream');
+  await page.getByLabel('Describe your image').fill('Keep this receipt even when storage is blocked');
+  await page.getByRole('button',{name:'Generate image',exact:true}).click();
+  await expect(page.getByText('Request accepted',{exact:true}).first()).toBeVisible();
+  state.jobs=[];
+  await page.getByRole('button',{name:'Refresh',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Generate image',exact:true})).toBeDisabled();
+  expect(state.calls.filter(c=>c.resource==='generate')).toHaveLength(1);
+});

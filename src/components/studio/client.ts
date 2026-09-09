@@ -1,3 +1,4 @@
+import { readBoundedJson } from '@/lib/bounded-json';
 // Browser integration only. Server contracts and financial rules live unchanged.
 export type Row = { id: string; [key: string]: any };
 export type Generation = Row & {
@@ -9,14 +10,16 @@ export class StudioError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
 export async function studioApi(resource: string, method = 'GET', values?: unknown, signal?: AbortSignal): Promise<any> {
+  const timeout = AbortSignal.timeout(resource === 'generate' ? 300000 : 20000);
+  const boundedSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   const response = await fetch(`/api/studio/${resource}`, {
     method, cache: 'no-store',
     headers: values === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: values === undefined ? undefined : JSON.stringify(values),
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(resource === 'generate' ? 300000 : 20000),
+    signal: boundedSignal,
   });
-  const result = await response.json().catch(() => null);
-  if (!response.ok) throw new StudioError(result?.error || 'The request could not be confirmed. Refresh to check its state.', response.status);
+  const result = await readBoundedJson(response, 1048576, boundedSignal).catch(() => null) as { error?: unknown; data?: unknown } | null;
+  if (!response.ok) throw new StudioError(typeof result?.error === 'string' ? result.error : 'The request could not be confirmed. Check its status before trying again.', response.status);
   if (!result || !('data' in result)) throw new Error('The service returned an incomplete response. Refresh to check its state.');
   return result.data;
 }

@@ -97,3 +97,12 @@ export async function downloadWorkerImage(value: string, fetcher: typeof fetch =
   finally { reader.releaseLock(); }
   return Buffer.concat(chunks, length);
 }
+
+/** Reject permissive base64 decoding and unexpected URL responses. */
+export function decodePngBase64(value: unknown): Buffer {
+  if (typeof value !== 'string' || !value.length || value.length > Math.ceil(20971520 / 3) * 4
+    || value.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) throw new Error('Invalid image encoding');
+  const bytes = Buffer.from(value, 'base64');
+  if (bytes.toString('base64') !== value) throw new Error('Invalid image encoding');
+  return pngBytes(bytes);
+}

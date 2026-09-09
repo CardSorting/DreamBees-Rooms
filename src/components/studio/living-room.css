@@ -106,3 +106,9 @@ body:has(.living-room){background:#f4f0e6}
  .living-room .room-workspace .artwork-caption .prompt-excerpt{font-size:19px;margin-block:0}
  .living-room .room-workspace .artwork-byline{margin-block:4px}
 }
+
+/* Keep recovery details legible at narrow widths and enlarged text. */
+.living-room .generation-description{min-width:0}
+.living-room .generation-panel .prompt-excerpt,.living-room .request-reference p{overflow-wrap:anywhere;white-space:pre-wrap}
+.living-room .request-reference button{min-height:44px;margin-inline-end:12px}
+.living-room .request-reference time{display:block;margin-block-start:8px}

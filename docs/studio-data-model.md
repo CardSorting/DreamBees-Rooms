@@ -77,7 +77,7 @@ Likes and follower counts are computed from persisted relations. Curator picks a
 1. Validate authenticated user, request body, server configuration, room membership and source access.
 2. Reserve a client UUID atomically. Same UUID and same payload returns the existing request; a conflicting payload fails. Serialize quota checks per user: at most 20 reservations/hour and one recent running request.
 3. Claim the request with a conditional `claimed_at IS NULL` update. A duplicate HTTP request cannot call the provider again.
-4. Use the OpenAI SDK with `baseURL: https://galx.ai/v1`, model `openai-gpt-image-2`, `size: 1024x1024`, `n: 1`. Prefix the user prompt with the persisted room style.
+4. Use the OpenAI SDK with `baseURL: https://galx.ai/v1`, model `openai-gpt-image-latest`, `response_format: b64_json`, `output_format: png`, `size: 1024x1024`, `n: 1`. Prefix the user prompt with the persisted room style.
 5. Accept PNG base64 or an HTTPS image URL. Downloads pin a resolved public IPv4 address, reject private/reserved destinations and redirects, cap bytes at 20 MiB, and verify PNG signature.
 6. Upload to private Storage at `<auth UUID>/<request UUID>.png`.
 7. Atomically create the artwork and set the request to `succeeded`. Completion is idempotent and server-only.
@@ -121,3 +121,27 @@ For an opt-in hosted check: `STUDIO_HOSTED_TEST_PROJECT=<project-ref> node --env
 Studio refreshes commit a complete response only if it still belongs to the active load revision. Sign-out clears private display state. Requests have timeouts; ambiguous paid calls retain their idempotency receipt. These are HTTP polling flows, not a durable background job system.
 
 The production dependency-graph test rejects imports of the old sample data, fake wallet/prestige state, and peer/generation simulators. Frozen prototype source remains in the repository for preservation, but is not reachable from production pages. Prototype tournament, prediction, and sportsbook routes redirect to the actual battle catalog; no invented rankings, matches, or wagering screens are rendered. Old fake room suggestions and image/statistic metadata have been removed from public error, manifest, and social pages.
+
+## Image capability correction — September 8, 2026
+
+GALX advertises one image-generation capability, `openai-gpt-image-latest`. Legacy Image 2 and Image 1.5 names do not establish two independently available models. The paired failures in `docs/evidence/credit-games-launch.json` are historical request observations, not a supported-model catalog. Never fall back between these names to retry an uncertain paid request.
+
+The studio requests explicit base64 JSON and PNG because its storage contract expects PNG bytes. The gateway defaults to binary output when JSON is not requested. Existing generation rows retain their historical model label; that stored label does not select the current gateway request. Paid admission remains gated on completed image verification.
+
+Deployment verification: Cloudflare version `4de078a7-36bb-4024-8aee-b15a9ed11d8b` includes the corrected client. A real client request returned HTTP 200 in 33.343 seconds with a fully decoded, visually inspected 1254×1254 PNG and no retained metadata. See [verification evidence](evidence/image-contract-repair.json). Paid Hive configuration was not changed. This verifies image delivery, not the complete paid-game transaction.
+
+## Resilience audit — 2026-09-08
+
+Internal maintainer notes. The following hardening is locally verified, not deployed.
+
+- Generation UUIDs are sent as idempotency keys. SDK retries remain disabled; status checks never create another image.
+- Receipt responses use a fixed public field projection. Generation reads require verified identity and an explicit owner filter; internal prompts, model fields and raw errors are excluded.
+- Once claimed, ambiguous errors return an unconfirmed request ID even if persisting the error fails. Inline PNG/base64 is validated and bounded; arbitrary response URLs are not fetched.
+- Offline submission preserves the draft. Pending receipts survive refresh in memory when browser storage is blocked. A full reload still requires working persistent storage.
+- Status announcements, a Check status action, copyable request IDs, long-text wrapping and honest variable image dimensions improve recovery without suggesting automatic regeneration.
+
+Validation: nine studio unit tests, 52 desktop/mobile browser tests, production build, and desktop/mobile visual inspection passed. Browser fixtures do not establish real paid-entry or database authorization behavior. The earlier real-image repair evidence remains in `evidence/image-contract-repair.json`; it predates this hardening. Paid Hive remains unchanged.
+
+The gateway's retry receipts are process-local and time-bounded. A server restart or a lost artifact can still require manual reconciliation. This release does not implement durable exactly-once synthesis or an asynchronous recovery worker.
+
+Patterns: [safe retries with request tokens](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/), [separate submission and status retrieval](https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply), and [accessible status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).

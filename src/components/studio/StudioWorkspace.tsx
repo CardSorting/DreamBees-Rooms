@@ -700,8 +700,8 @@ export function StudioWorkspace({
                     </p>
                   )}
                   {room.style_prompt && <p className="composer-style"><strong>Room style</strong> {room.style_prompt}</p>}
-                  <div className="composer-footer"><p>1024 × 1024 · One image per request<br/><small>Up to 20 requests per hour. One image at a time.</small></p><button className="primary-button" disabled={busy || !isMember || room.archived || !me || player.submitting || !!player.attempt || hasRunningJob || !!player.jobsError}>
-                    <GameIcon name="image"/>{player.submitting ? "Submitting image request…" : hasRunningJob ? 'Generation in progress' : 'Generate image'}
+                  <div className="composer-footer"><p>One PNG image per request · Dimensions may vary<br/><small>Up to 20 requests per hour. One image at a time.</small></p><button className="primary-button" disabled={busy || !isMember || room.archived || !me || player.submitting || !!player.attempt || hasRunningJob || !!player.jobsError}>
+                    <GameIcon name="image"/>{player.submitting ? "Creating image…" : hasRunningJob ? 'Generation in progress' : 'Generate image'}
                   </button></div>
                 </form>
                 {player.attempt && player.attempt.room_id === room.id && !roomJobs.some(g => g.id === player.attempt?.id) && <div className="generation-panel" role="status"><GameIcon name="image"/><div><strong>{player.submitting ? 'Submitting request' : 'Request not confirmed'}</strong><p>{player.attempt.prompt}</p><p>{player.submitting ? 'Waiting for the image service. Your draft and request ID are saved.' : 'Check the existing request before starting another. No image has been confirmed.'}</p><small>Request {player.attempt.id}</small></div></div>}

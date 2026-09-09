@@ -1,0 +1,18 @@
+{
+  "model": "openai-gpt-image-latest",
+  "responseFormat": "b64_json",
+  "outputFormat": "png",
+  "verified": true,
+  "httpStatus": 200,
+  "requestId": "f0c7302a-1d2e-432b-ac08-9784ec2c8848",
+  "elapsedMs": 33343,
+  "bytes": 2106942,
+  "width": 1254,
+  "height": 1254,
+  "metadataRemoved": true,
+  "sha256": "59b9d411c0928732a267beefb23bdfea2f97ffe117d5de5ae1af28d477da14b4",
+  "cloudflareVersion": "4de078a7-36bb-4024-8aee-b15a9ed11d8b",
+  "verificationScope": "Actual DreamBees gateway client against production GALX; PNG fully decoded and visually inspected. Does not verify the reservation/storage/paid-game transaction.",
+  "paidHiveConfigurationChanged": false,
+  "recordedAt": "2026-09-09T02:49:52.180104+00:00"
+}

@@ -43,7 +43,9 @@ test("GALX SDK request preserves the requested gateway, model and image paramete
     calls++;
     assert.equal(String(url), "https://galx.ai/v1/images/generations");
     assert.deepEqual(JSON.parse(options.body), {
-      model: "openai-gpt-image-2",
+      model: "openai-gpt-image-latest",
+      response_format: "b64_json",
+      output_format: "png",
       prompt: "Room style\nA garden",
       size: "1024x1024",
       n: 1,
@@ -126,4 +128,27 @@ test('Worker image downloads reject unsafe URLs and oversized responses without 
   assert.equal(calls,0);
   assert.equal((await downloadWorkerImage('https://example.com/a',fetcher)).toString(),'png');
   await assert.rejects(()=>downloadWorkerImage('https://example.com/a',async()=>new Response('x',{headers:{'content-length':'20971521'}})),/too large/);
+});
+
+const { generationReceipt } = await import('../src/lib/studio/generation-receipt.ts');
+const { decodePngBase64 } = await import('../src/lib/studio/image-download.ts');
+test('generation receipts discard private fields, provider errors, and future columns', () => {
+  const publicRow = generationReceipt({id:'request',user_id:'owner',room_id:'room',prompt:'A garden',status:'unknown',created_at:'2026-09-08',
+    effective_prompt:'private room configuration',error:'private upstream credential diagnostic',model:'internal-model',future_private_field:{token:'secret'}});
+  assert.deepEqual(Object.keys(publicRow).sort(), ['claimed_at','completed_at','created_at','error','id','parent_id','prompt','room_id','status','user_id']);
+  assert.doesNotMatch(JSON.stringify(publicRow), /private|credential|internal-model|secret/);
+});
+test('inline PNG decoding rejects malformed base64 and non-PNG output', () => {
+  for(const value of [undefined,'','a','!!!!','data:image/png;base64,AA==',Buffer.from('<html>bad</html>').toString('base64')]) assert.throws(()=>decodePngBase64(value));
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==','base64');
+  assert.deepEqual(decodePngBase64(png.toString('base64')),png);
+});
+test('the durable generation ID reaches the gateway and failures do not change it or repeat requests', async () => {
+  let calls=0;
+  const client=createGatewayClient('test-key',async(_url,init)=>{
+    calls++;assert.equal(new Headers(init.headers).get('idempotency-key'),'generation-receipt-1');
+    return Response.json({error:{code:'temporarily_unavailable',message:'Unavailable'}},{status:503,headers:{'retry-after':'1'}});
+  });
+  await assert.rejects(()=>generateGatewayImage(client,'A garden','generation-receipt-1'));
+  assert.equal(calls,1);
 });
