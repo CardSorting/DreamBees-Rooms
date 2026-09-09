@@ -20,7 +20,7 @@ export async function studioApi(resource: string, method = 'GET', values?: unkno
   });
   const result = await readBoundedJson(response, 1048576, boundedSignal).catch(() => null) as { error?: unknown; data?: unknown } | null;
   if (!response.ok) throw new StudioError(typeof result?.error === 'string' ? result.error : 'The request could not be confirmed. Check its status before trying again.', response.status);
-  if (!result || !('data' in result)) throw new Error('The service returned an incomplete response. Refresh to check its state.');
+  if (!result || typeof result !== 'object' || Array.isArray(result) || !('data' in result)) throw new Error('The service returned an incomplete response. Refresh to check its state.');
   return result.data;
 }
 export function safeReturn(value: string | null | undefined) {

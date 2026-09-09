@@ -1,5 +1,6 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { readBoundedJson } from '@/lib/bounded-json';
 import { createClient } from '@/utils/supabase/client';
 import { parseAccountWallet, type AccountWallet } from '@/lib/account-wallet';
 import { studioApi, readSession, writeSession, type Generation, type Row } from './client';
@@ -39,42 +40,53 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const mounted = useRef(true);
   const controller = useRef<AbortController | null>(null);
   const jobsController = useRef<AbortController | null>(null);
+  const jobsFlight = useRef<Promise<void> | null>(null);
 
-  const refreshJobs = useCallback(async () => {
-    const uid = identity.current;
-    if (!uid) return;
-    const current = ++jobsId.current;
-    jobsController.current?.abort();
-    const request = jobsController.current = new AbortController();
-    try {
-      const records = await studioApi(`generations?user_id=${uid}`, 'GET', undefined, request.signal);
-      const savedAttempt = readSession<Attempt | null>(`dreambees:attempt:${uid}`, attemptRef.current?.user_id === uid ? attemptRef.current : null);
-      if (savedAttempt && !records.some((g: Generation) => g.id === savedAttempt.id)) records.push(...await studioApi(`generations?id=${savedAttempt.id}`, 'GET', undefined, request.signal));
-      if (mounted.current && identity.current === uid && current === jobsId.current) {
-        setJobs(records); setJobsError('');
-        // Receipts survive navigation; resolving them never repeats a POST.
-        const pending = readSession<Attempt | null>(`dreambees:attempt:${uid}`, attemptRef.current?.user_id === uid ? attemptRef.current : null);
-        if (pending) {
-          const known = records.find((g: Generation) => g.id === pending.id);
-          if (known?.status === 'succeeded') {
-            writeSession(`dreambees:attempt:${uid}`, null); setAttempt(null); setGenerationError('');
+  const refreshJobs = useCallback((): Promise<void> => {
+    // Focus, polling and manual checks share an in-flight read; never starve a slow connection.
+    if (jobsFlight.current && !jobsController.current?.signal.aborted) return jobsFlight.current;
+    const run = async () => {
+      const uid = identity.current;
+      if (!uid) return;
+      const current = ++jobsId.current;
+      jobsController.current?.abort();
+      const request = jobsController.current = new AbortController();
+      try {
+        const records = await studioApi(`generations?user_id=${uid}`, 'GET', undefined, request.signal);
+        const savedAttempt = readSession<Attempt | null>(`dreambees:attempt:${uid}`, attemptRef.current?.user_id === uid ? attemptRef.current : null);
+        if (savedAttempt && !records.some((g: Generation) => g.id === savedAttempt.id)) records.push(...await studioApi(`generations?id=${savedAttempt.id}`, 'GET', undefined, request.signal));
+        if (mounted.current && identity.current === uid && current === jobsId.current) {
+          setJobs(records); setJobsError('');
+          // Receipts survive navigation; resolving them never repeats a POST.
+          const pending = readSession<Attempt | null>(`dreambees:attempt:${uid}`, attemptRef.current?.user_id === uid ? attemptRef.current : null);
+          if (pending) {
+            const known = records.find((g: Generation) => g.id === pending.id);
+            if (known?.status === 'succeeded') {
+              writeSession(`dreambees:attempt:${uid}`, null); setAttempt(null); setGenerationError('');
+            }
           }
+          setRevision(value => value + 1);
         }
-        setRevision(value => value + 1);
+      } catch (e) {
+        if (mounted.current && identity.current === uid && current === jobsId.current && !request.signal.aborted) setJobsError(e instanceof Error ? e.message : 'Generation status unavailable.');
       }
-    } catch (e) {
-      if (mounted.current && identity.current === uid && current === jobsId.current && !request.signal.aborted) setJobsError(e instanceof Error ? e.message : 'Generation status unavailable.');
-    }
+    };
+    const flight = run().finally(() => { if (jobsFlight.current === flight) jobsFlight.current = null; });
+    jobsFlight.current = flight;
+    return flight;
   }, [setAttempt]);
 
   const refresh = useCallback(async () => {
+    if (controller.current && !controller.current.signal.aborted) return;
     const current = ++loadId.current;
     controller.current?.abort();
     const request = controller.current = new AbortController();
     try {
-      const response = await fetch('/api/auth/me', { cache: 'no-store', signal: AbortSignal.any([request.signal, AbortSignal.timeout(15000)]) });
+      const accountSignal = AbortSignal.any([request.signal, AbortSignal.timeout(15000)]);
+      const response = await fetch('/api/auth/me', { cache: 'no-store', signal: accountSignal });
       if (!response.ok && response.status !== 401) throw new Error('Account service unavailable. Try again.');
-      const data = await response.json();
+      const data = await readBoundedJson(response, 65536, accountSignal) as { user?: Account | null };
+      if (!data || typeof data !== 'object' || (data.user && (typeof data.user.id !== 'string' || !data.user.id))) throw new Error('Account response could not be verified. Refresh to try again.');
       if (!mounted.current || current !== loadId.current) return;
       const next: Account | null = response.status === 401 ? null : data.user || null;
       if (identity.current !== next?.id) {
@@ -88,10 +100,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       setBalanceState(previous => previous === 'ready' ? previous : 'loading');
       const results = await Promise.allSettled([
         studioApi(`profiles?id=${next.id}`, 'GET', undefined, request.signal),
-        fetch('/api/credits', { cache: 'no-store', signal: AbortSignal.any([request.signal, AbortSignal.timeout(15000)]) }).then(async r => {
+        (async () => {
+          const balanceSignal = AbortSignal.any([request.signal, AbortSignal.timeout(15000)]);
+          const r = await fetch('/api/credits', { cache: 'no-store', signal: balanceSignal });
           if (!r.ok) throw new Error('Credit balance unavailable');
-          return parseAccountWallet(await r.json(), next.id);
-        }),
+          return parseAccountWallet(await readBoundedJson(r, 1048576, balanceSignal), next.id);
+        })(),
         refreshJobs(),
       ]);
       if (!mounted.current || current !== loadId.current) return;
@@ -100,10 +114,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       if (results[1].status === 'fulfilled') { setWallet(results[1].value); setBalanceState(results[1].value ? 'ready' : 'unavailable'); }
       else { setWallet(null); setBalanceState('error'); }
       setRevision(v => v + 1);
-    } catch (e) {
+    } catch {
       if (!mounted.current || current !== loadId.current || request.signal.aborted) return;
       identity.current = null; setUser(null); setCreator(null); setJobs([]); setWallet(null); setAttempt(null);
-      setStatus('error'); setBalanceState('error'); setError(e instanceof Error ? e.message : 'Account service unavailable.');
+      setStatus('error'); setBalanceState('error'); setError('Your account could not be checked. Refresh to try again.');
+    } finally {
+      if (controller.current === request) controller.current = null;
     }
   }, [refreshJobs, setAttempt]);
 
@@ -140,6 +156,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     try {
       const result = await studioApi('generate', 'POST', { id: receipt.id, room_id: roomId, prompt: receipt.prompt, parent_id: parent });
       if (identity.current !== uid) return false;
+      jobsId.current++; jobsController.current?.abort();
       const record = { ...receipt, ...result } as Generation;
       if (!['running', 'succeeded', 'failed', 'unknown'].includes(record.status)) throw new Error('Generation response was incomplete. Check its status before creating again.');
       setJobs(previous => [record, ...previous.filter(g => g.id !== record.id)]);

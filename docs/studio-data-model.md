@@ -145,3 +145,11 @@ Validation: nine studio unit tests, 52 desktop/mobile browser tests, production 
 The gateway's retry receipts are process-local and time-bounded. A server restart or a lost artifact can still require manual reconciliation. This release does not implement durable exactly-once synthesis or an asynchronous recovery worker.
 
 Patterns: [safe retries with request tokens](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/), [separate submission and status retrieval](https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply), and [accessible status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+### Follow-up: refresh concurrency and response bounds
+
+The next audit found that a 15-second refresh timer could repeatedly cancel 20-second status reads. Focus, reconnect and manual status checks now share the active read; account refreshes do not interrupt an active refresh. Explicit authentication changes still invalidate requests. A generation response invalidates older status reads before updating local receipts. This avoids stale read responses replacing a newer generation response without replaying generation.
+
+Account JSON is capped at 64 KiB and balance JSON at 1 MiB, with deadlines covering body consumption. Malformed account responses fail closed with recoverable customer wording. Studio response envelopes reject primitive and array payloads. These browser checks supplement server authorization; they do not establish identity themselves.
+
+The familiar product reference is [Google Docs' distinction between local and cloud-confirmed status](https://workspaceupdates.googleblog.com/2020/06/new-save-status-online-offline-google-docs.html). We retain explicit accepted, unconfirmed and completed image states; we do not claim Google's offline synchronization capabilities. This follow-up changes refresh behavior, not the visual identity or the durable recovery limitations above.

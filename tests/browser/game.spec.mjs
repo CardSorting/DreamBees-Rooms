@@ -386,3 +386,39 @@ test('blocked session storage cannot erase an in-memory generation receipt durin
   await expect(page.getByRole('button',{name:'Generate image',exact:true})).toBeDisabled();
   expect(state.calls.filter(c=>c.resource==='generate')).toHaveLength(1);
 });
+
+
+test('overlapping status checks share one request and preserve the accepted generation', async ({page}) => {
+  const state = await setup(page);
+  await page.goto('/rooms/mainstream');
+  await page.getByLabel('Describe your image').fill('A patient garden');
+  await page.getByRole('button',{name:'Generate image',exact:true}).click();
+  await expect(page.getByText('Request accepted',{exact:true}).first()).toBeVisible();
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  let reads = 0;
+  await page.route('**/api/studio/generations?**', async route => {
+    reads++;
+    await gate;
+    await route.fulfill({json:{data:state.jobs}});
+  });
+  await page.getByRole('button',{name:'Check status',exact:true}).first().click();
+  await expect.poll(()=>reads).toBe(1);
+  await page.evaluate(()=>{for(let i=0;i<6;i++){window.dispatchEvent(new Event('focus'));window.dispatchEvent(new Event('online'));}});
+  await page.waitForTimeout(300);
+  expect(reads).toBe(1);
+  release();
+  await expect(page.getByRole('button',{name:'Check status',exact:true}).first()).toBeEnabled();
+  await expect(page.getByText('Request accepted',{exact:true}).first()).toBeVisible();
+  expect(state.calls.filter(c=>c.resource==='generate')).toHaveLength(1);
+});
+
+
+test('oversized account response fails closed without rendering its contents', async ({page}) => {
+  await setup(page);
+  await page.route('**/api/auth/me', route=>route.fulfill({json:{user:{id:uid,email:'private-marker-'+ 'x'.repeat(70000)}}}));
+  await page.goto('/rooms/mainstream');
+  await expect(page.getByRole('button',{name:'Generate image',exact:true})).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText('private-marker-');
+  await expect(page.getByRole('button',{name:/refresh|try again/i}).first()).toBeVisible();
+});
